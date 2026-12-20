@@ -67,7 +67,7 @@ export function Mirror({ myTeam, opponent, allGames, roles, sample, series }: Pr
           <div className="mirror-strip" ref={strip} role="group" aria-label="Drafts, oldest to newest">
             {drafts.map((draft) => {
               const called = new Set(draft.called);
-              const picksLabel = draft.picks.map((pick) => `${pick}, ${called.has(pick) ? 'called' : 'not called'}`).join('; ');
+              const picksLabel = draft.picks.map((pick) => `${pick}, ${called.has(pick) ? 'predicted' : 'not predicted'}`).join('; ');
               return (
                 <button
                   className={`mirror-tile${draft === selected ? ' selected' : ''}`}
@@ -98,7 +98,7 @@ export function Mirror({ myTeam, opponent, allGames, roles, sample, series }: Pr
                   return (
                     <li key={`${pick}-${index}`}>
                       <strong>{pick}</strong>
-                      <span className={wasCalled ? 'mirror-status called' : 'mirror-status'}>{wasCalled ? 'Called' : 'Not called'}</span>
+                      <span className={wasCalled ? 'mirror-status called' : 'mirror-status'}>{wasCalled ? 'Predicted' : 'Not predicted'}</span>
                     </li>
                   );
                 })}
@@ -123,12 +123,12 @@ export function Mirror({ myTeam, opponent, allGames, roles, sample, series }: Pr
 
             <section className="panel">
               <h3>Our most predictable picks</h3>
-              {summary.called.length === 0 ? <p className="muted">No called picks in these drafts.</p> : (
+              {summary.called.length === 0 ? <p className="muted">No predicted picks in these drafts.</p> : (
                 <ol>
                   {summary.called.slice(0, 5).map((entry) => (
                     <li key={entry.champion}>
                       <strong>{entry.champion}</strong>
-                      <span className="evidence">called in {entry.count} of {summary.drafts} drafts</span>
+                      <span className="evidence">predicted in {entry.count} of {summary.drafts} drafts</span>
                     </li>
                   ))}
                 </ol>
