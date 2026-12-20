@@ -359,7 +359,7 @@ export default function App() {
         />
       )}
       {infoTab && <InfoPage page={infoTab} isDemo={isDemo} />}
-      <Footer gamesLoaded={`${allGames.length} ${isDemo ? 'made-up demo' : 'pro'} games loaded`} />
+      <Footer />
     </main>
   );
 }

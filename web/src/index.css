@@ -97,15 +97,18 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 }
 
 /* ---------- Footer, and the pages it opens ---------- */
-.site-foot { margin-top: 64px; padding-top: 36px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); text-align: center; }
-.foot-groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 72px; margin-bottom: 32px; }
-.foot-groups h2 { margin: 0 0 6px; font-size: 16px; }
+.site-foot { margin-top: 72px; padding-top: 40px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.site-foot p { margin: 0; }
+.foot-main { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px 64px; }
+.foot-brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--text); text-decoration: none; }
+.foot-brand .brand-name { font-size: 18px; }
+.foot-groups { display: flex; gap: 32px 72px; }
+.foot-groups h2 { margin: 0 0 8px; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--text); }
 .foot-groups ul { list-style: none; margin: 0; padding: 0; }
 .foot-groups li { margin: 0; }
 .foot-groups a { display: block; padding: 5px 0; color: var(--muted); text-decoration: none; }
 .foot-groups a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-.foot-groups h2 { color: var(--text); }
-.site-foot > p { margin: 0 auto 6px; max-width: 80ch; font-size: 13px; text-wrap: balance; }
+.foot-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 48px; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; }
 .info { max-width: 68ch; margin: 32px auto 0; }
 .info h2 { font-size: 30px; line-height: 1.15; }
 .info h3 { margin: 28px 0 6px; }
@@ -372,7 +375,7 @@ li { margin: 6px 0; }
   .points { margin-top: 56px; }
   .tested { padding: 24px 18px; }
   .stat-label { width: 120px; }
-  .foot-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .foot-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; width: 100%; }
   .foot-groups a { padding: 10px 0; }
   .pool-role { grid-template-columns: 64px 1fr 64px; }
   .pool-names { grid-column: 1 / -1; }

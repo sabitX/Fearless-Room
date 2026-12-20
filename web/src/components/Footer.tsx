@@ -4,15 +4,6 @@ const REPO = 'https://github.com/sabitX/Fearless-Room';
 
 const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
   {
-    title: 'Plan',
-    links: [
-      { label: 'Opponent tendencies', href: '#tendencies' },
-      { label: 'Draft room', href: '#planner' },
-      { label: 'Ban suggestions', href: '#bans' },
-      { label: 'Pre-match brief', href: '#brief' },
-    ],
-  },
-  {
     title: 'Support',
     links: [
       { label: 'Help and questions', href: '#help' },
@@ -24,7 +15,6 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
     links: [
       { label: 'Terms of use', href: '#terms' },
       { label: 'Privacy', href: '#privacy' },
-      { label: 'Code licence (MIT)', href: `${REPO}/blob/main/LICENSE` },
     ],
   },
   {
@@ -36,32 +26,42 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
   },
 ];
 
-export function Footer({ gamesLoaded }: { gamesLoaded: string }) {
+export function Footer() {
   return (
     <footer className="site-foot no-print">
-      <nav className="foot-groups" aria-label="Footer">
-        {GROUPS.map((group) => (
-          <div key={group.title}>
-            <h2>{group.title}</h2>
-            <ul>
-              {group.links.map((link) => (
-                <li key={link.label}>
-                  {/* "#terms" style links change the open page (see useHashTab), so start at its top. */}
-                  <a href={link.href} onClick={() => link.href.startsWith('#') && window.scrollTo(0, 0)}>
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-      <p>
-        Match data provided by GRID. League of Legends is a trademark of Riot Games, Inc. This project is not endorsed by Riot
-        Games.
-      </p>
-      <p>© 2026 sabitX. Made for the Cloud9 x JetBrains Sky's the Limit hackathon.</p>
-      <p>{gamesLoaded}</p>
+      <div className="foot-main">
+        <div className="foot-about">
+          <a className="foot-brand" href="#home" onClick={() => window.scrollTo(0, 0)}>
+            <img src="./favicon.svg" alt="" width={28} height={28} />
+            <span className="brand-name">FEARLESS ROOM</span>
+          </a>
+          <p>Plan every pick and ban of a Fearless series.</p>
+        </div>
+        <nav className="foot-groups" aria-label="Footer">
+          {GROUPS.map((group) => (
+            <div key={group.title}>
+              <h2>{group.title}</h2>
+              <ul>
+                {group.links.map((link) => (
+                  <li key={link.label}>
+                    {/* "#terms" style links change the open page (see useHashTab), so start at its top. */}
+                    <a href={link.href} onClick={() => link.href.startsWith('#') && window.scrollTo(0, 0)}>
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+      <div className="foot-legal">
+        <p>© 2026 sabitX</p>
+        <p>
+          Match data provided by GRID. League of Legends is a trademark of Riot Games, Inc. This project is not endorsed by Riot
+          Games.
+        </p>
+      </div>
     </footer>
   );
 }
