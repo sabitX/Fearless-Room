@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { DraftAction, Game } from '../types';
+import { initialTeamSelection, rankBans } from './stats';
+
+function action(type: DraftAction['type'], team: string, champion: string): DraftAction {
+  return { seq: 1, type, team, champion };
+}
+
+function game(
+  gameNumber: number,
+  actions: DraftAction[],
+  options: { seriesId?: string; winner?: string } = {},
+): Game {
+  return {
+    seriesId: options.seriesId ?? 'series',
+    event: 'event',
+    date: `2025-01-${String(gameNumber).padStart(2, '0')}`,
+    format: 'best-of-3',
+    gameNumber,
+    patch: '1',
+    blue: 'Blue',
+    red: 'Red',
+    winner: options.winner ?? 'Blue',
+    blueLineup: [],
+    redLineup: [],
+    actions,
+  };
+}
+
+describe('initialTeamSelection', () => {
+  it('selects Cloud9 first and then the first different team', () => {
+    expect(initialTeamSelection(['Team A', 'Cloud9 Kia', 'Team B'])).toEqual({
+      myTeam: 'Cloud9 Kia',
+      opponent: 'Team A',
+    });
+  });
+
+  it('selects the first team and then the next team when Cloud9 is absent', () => {
+    expect(initialTeamSelection(['Team A', 'Team B', 'Team C'])).toEqual({ myTeam: 'Team A', opponent: 'Team B' });
+  });
+});
+
+describe('rankBans', () => {
+  it('does not count games as available after a Fearless lock outside the sample', () => {
+    const allGames = [
+      game(1, [action('pick', 'Red', 'A')], { seriesId: 'earlier-series' }),
+      game(2, [], { seriesId: 'earlier-series' }),
+      game(1, [action('pick', 'Blue', 'A')], { seriesId: 'later-series' }),
+    ];
+
+    const [result] = rankBans(allGames, 'Blue', 2, { A: 'Top' }, new Set());
+
+    expect(result).toMatchObject({ champion: 'A', picked: 1, wins: 1, available: 1 });
+  });
+
+  it('does not count banned games as available', () => {
+    const allGames = [
+      game(1, [action('pick', 'Blue', 'A')]),
+      game(2, [action('ban', 'Red', 'A')]),
+    ];
+
+    const [result] = rankBans(allGames, 'Blue', 0, { A: 'Top' }, new Set());
+
+    expect(result).toMatchObject({ picked: 1, available: 1 });
+    expect(result.reason).toContain('Picked in 1 of 1 game when available, won 1.');
+  });
+
+  it('gives recent picks more weight', () => {
+    const allGames = [
+      game(1, [action('pick', 'Blue', 'A')], { seriesId: 'first' }),
+      game(2, [action('pick', 'Blue', 'B')], { seriesId: 'second' }),
+    ];
+
+    const results = rankBans(allGames, 'Blue', 0, { A: 'Top', B: 'Jungle' }, new Set());
+    const scores = new Map(results.map((result) => [result.champion, result.score]));
+
+    expect(scores.get('B')).toBeGreaterThan(scores.get('A')!);
+  });
+
+  it('raises a champion score when same-role alternatives are unavailable', () => {
+    const allGames = [
+      game(1, [action('pick', 'Blue', 'A')]),
+      game(2, [action('pick', 'Blue', 'B')]),
+    ];
+    const roles = { A: 'Support', B: 'Support' };
+    const allOpen = rankBans(allGames, 'Blue', 0, roles, new Set()).find((result) => result.champion === 'A')!;
+    const lockedAlternative = rankBans(allGames, 'Blue', 0, roles, new Set(['B'])).find((result) => result.champion === 'A')!;
+
+    expect(allOpen.openInRole).toBe(2);
+    expect(allOpen.reason).toContain('Only 1 other Support pick still open.');
+    expect(lockedAlternative.openInRole).toBe(1);
+    expect(lockedAlternative.reason).toContain('No other Support picks still open.');
+    expect(lockedAlternative.score).toBeGreaterThan(allOpen.score);
+  });
+
+  it('uses plural wording for two other same-role options', () => {
+    const allGames = [
+      game(1, [action('pick', 'Blue', 'A')]),
+      game(2, [action('pick', 'Blue', 'B')]),
+      game(3, [action('pick', 'Blue', 'C')]),
+    ];
+    const [result] = rankBans(allGames, 'Blue', 0, { A: 'Support', B: 'Support', C: 'Support' }, new Set());
+
+    expect(result.reason).toContain('Only 2 other Support picks still open.');
+  });
+
+  it('uses zero role share when a champion role is unknown', () => {
+    const [result] = rankBans([game(1, [action('pick', 'Blue', 'A')])], 'Blue', 0, {}, new Set());
+
+    expect(result.openInRole).toBe(0);
+    expect(result.score).toBeCloseTo((100 * (1 / 3) * (0.5 + 3 / 5)) / 3);
+  });
+
+  it('returns an empty list when the team has no picked champions', () => {
+    expect(rankBans([game(1, [])], 'Blue', 0, {}, new Set())).toEqual([]);
+  });
+});

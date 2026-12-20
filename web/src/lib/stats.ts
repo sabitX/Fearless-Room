@@ -15,6 +15,13 @@ export function listTeams(games: Game[]): string[] {
   return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
 }
 
+/** Choose default teams, preferring Cloud9 for my team when available. */
+export function initialTeamSelection(teams: string[]): { myTeam: string; opponent: string } {
+  const myTeam = teams.find((team) => team.startsWith('Cloud9')) ?? teams[0] ?? '';
+  const opponent = teams.find((team) => team !== myTeam) ?? '';
+  return { myTeam, opponent };
+}
+
 /** All champion names seen in any draft, A to Z. */
 export function listChampions(games: Game[]): string[] {
   const names = new Set<string>();
@@ -167,6 +174,159 @@ export function rankPool(
       score: c.count + c.wins,
       reason: `Picked in ${c.count} of ${sampleSize} games, won ${c.wins} of those ${c.count}.`,
     }))
+    .sort((a, b) => b.score - a.score || a.champion.localeCompare(b.champion))
+    .slice(0, howMany);
+}
+
+const RECENCY_HALF_LIFE_GAMES = 10; // The recency weight halves every ten games.
+const PRIOR_COUNT = 2; // Two prior observations smooth the availability and win estimates.
+const WIN_RATE_PRIOR_GAMES = 4; // Four prior games temper the win-rate estimate.
+
+/** A ranked ban option with its availability and role evidence. */
+export interface BanSuggestion {
+  champion: string;
+  picked: number;
+  wins: number;
+  available: number;
+  openInRole: number;
+  score: number;
+  reason: string;
+}
+
+/** Rank the team's sampled champion pool using availability, recency, and role share. */
+export function rankBans(
+  allGames: Game[],
+  team: string,
+  limit: number,
+  roles: Record<string, string>,
+  unavailable: { has(champion: string): boolean },
+  howMany = 5,
+): BanSuggestion[] {
+  const sample = gamesOf(allGames, team, limit);
+  const gamesBySeries = new Map<string, Game[]>();
+  for (const game of allGames) {
+    const seriesGames = gamesBySeries.get(game.seriesId) ?? [];
+    seriesGames.push(game);
+    gamesBySeries.set(game.seriesId, seriesGames);
+  }
+
+  const earlierPicksByGame = new Map<Game, Set<string>>();
+  for (const seriesGames of gamesBySeries.values()) {
+    const orderedGames = [...seriesGames].sort((a, b) => a.gameNumber - b.gameNumber);
+    const picksInEarlierGames = new Set<string>();
+    let groupStart = 0;
+    while (groupStart < orderedGames.length) {
+      let groupEnd = groupStart + 1;
+      while (groupEnd < orderedGames.length && orderedGames[groupEnd].gameNumber === orderedGames[groupStart].gameNumber) {
+        groupEnd += 1;
+      }
+
+      const earlierPicks = new Set(picksInEarlierGames);
+      for (let i = groupStart; i < groupEnd; i += 1) earlierPicksByGame.set(orderedGames[i], earlierPicks);
+      for (let i = groupStart; i < groupEnd; i += 1) {
+        for (const action of orderedGames[i].actions) {
+          if (action.type === 'pick') picksInEarlierGames.add(action.champion);
+        }
+      }
+      groupStart = groupEnd;
+    }
+  }
+
+  const champions = new Set<string>();
+  const sampledGames = sample.map((game, index) => {
+    const pickedByTeam = new Set<string>();
+    const blocked = new Set<string>();
+    for (const action of game.actions) {
+      if (action.type === 'ban' || (action.type === 'pick' && action.team !== team)) blocked.add(action.champion);
+      if (action.team === team && action.type === 'pick') {
+        champions.add(action.champion);
+        pickedByTeam.add(action.champion);
+      }
+    }
+    for (const champion of earlierPicksByGame.get(game) ?? []) blocked.add(champion);
+    return {
+      game,
+      weight: 0.5 ** ((sample.length - index - 1) / RECENCY_HALF_LIFE_GAMES),
+      pickedByTeam,
+      blocked,
+    };
+  });
+
+  const pool = [...champions].map((champion) => {
+    let weightedPicks = 0;
+    let weightedAvailable = 0;
+    let picked = 0;
+    let wins = 0;
+    let available = 0;
+
+    sampledGames.forEach(({ game, weight, pickedByTeam, blocked }) => {
+      if (pickedByTeam.has(champion)) {
+        picked += 1;
+        available += 1;
+        weightedPicks += weight;
+        weightedAvailable += weight;
+        if (game.winner === team) wins += 1;
+        return;
+      }
+
+      if (!blocked.has(champion)) {
+        available += 1;
+        weightedAvailable += weight;
+      }
+    });
+
+    return {
+      champion,
+      picked,
+      wins,
+      available,
+      pickRate: weightedPicks / (weightedAvailable + PRIOR_COUNT),
+      winRate: (wins + PRIOR_COUNT) / (picked + WIN_RATE_PRIOR_GAMES),
+    };
+  });
+
+  const roleStats = new Map<string, { count: number; pickRate: number }>();
+  for (const champion of pool) {
+    const role = roles[champion.champion];
+    if (!role || unavailable.has(champion.champion)) continue;
+    const current = roleStats.get(role) ?? { count: 0, pickRate: 0 };
+    current.count += 1;
+    current.pickRate += champion.pickRate;
+    roleStats.set(role, current);
+  }
+
+  return pool
+    .filter((champion) => !unavailable.has(champion.champion))
+    .map((champion) => {
+      const role = roles[champion.champion];
+      const roleStatsForChampion = role ? roleStats.get(role) : undefined;
+      const openInRole = roleStatsForChampion?.count ?? 0;
+      const roleShare = roleStatsForChampion
+        ? champion.pickRate / roleStatsForChampion.pickRate
+        : 0;
+      const score = (100 * champion.pickRate * (0.5 + champion.winRate) * (1 + roleShare)) / 3;
+      const otherOpenInRole = openInRole - 1;
+      const availableGameLabel = champion.available === 1 ? 'game' : 'games';
+      const roleReason = role
+        ? otherOpenInRole === 0
+          ? ` No other ${role} picks still open.`
+          : otherOpenInRole === 1
+            ? ` Only 1 other ${role} pick still open.`
+            : otherOpenInRole === 2
+              ? ` Only 2 other ${role} picks still open.`
+              : ` ${otherOpenInRole} other ${role} picks still open.`
+        : ' Role unknown, so no role share is applied.';
+
+      return {
+        champion: champion.champion,
+        picked: champion.picked,
+        wins: champion.wins,
+        available: champion.available,
+        openInRole,
+        score,
+        reason: `Picked in ${champion.picked} of ${champion.available} ${availableGameLabel} when available, won ${champion.wins}.${roleReason}`,
+      };
+    })
     .sort((a, b) => b.score - a.score || a.champion.localeCompare(b.champion))
     .slice(0, howMany);
 }

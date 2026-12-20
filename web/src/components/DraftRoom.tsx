@@ -9,7 +9,7 @@
 import { useMemo, useState } from 'react';
 import type { GameDraft } from '../types';
 import { DRAFT_ORDER, newGameDraft, stepName } from '../lib/draft';
-import { lockedBefore, picksOf, rankPool, scoutChampion, type ChampionCount } from '../lib/stats';
+import { lockedBefore, picksOf, rankBans, rankPool, scoutChampion, type ChampionCount } from '../lib/stats';
 import type { Game } from '../types';
 import { useCountdown, usePrefersReducedMotion } from '../lib/hooks';
 import { SideColumn } from './SideColumn';
@@ -26,17 +26,21 @@ interface Props {
   opponent: string;
   series: GameDraft[];
   setSeries: (series: GameDraft[]) => void;
+  banPlan: string[];
+  setBanPlan: (plan: string[]) => void;
   gamesInSeries: number; // 3 or 5
   champions: string[];
   roles: Record<string, string>;
+  allGames: Game[];
   opponentGames: Game[];
   opponentPool: ChampionCount[];
   ourPool: ChampionCount[];
   ourSampleSize: number;
+  isDemo: boolean;
 }
 
 export function DraftRoom(props: Props) {
-  const { myTeam, opponent, series, setSeries, gamesInSeries, champions, roles, opponentGames, opponentPool, ourPool } = props;
+  const { myTeam, opponent, series, setSeries, banPlan, setBanPlan, gamesInSeries, champions, roles, allGames, opponentGames, opponentPool, ourPool } = props;
   const reducedMotion = usePrefersReducedMotion();
 
   // --- Where are we in the series? -----------------------------------------
@@ -78,30 +82,21 @@ export function DraftRoom(props: Props) {
   const isAvailable = (c: string) => statusOf(c).kind === 'open';
   const unavailable = { has: (c: string) => !isAvailable(c) };
 
-  // --- Ban plan: starts as the top 5 ban suggestions for this game ------------
-  const suggestedBans = useMemo(
-    () => rankPool(opponentPool, opponentGames.length, { has: (c: string) => locked.has(c) }, 5).map((s) => s.champion),
-    [opponentPool, opponentGames.length, locked],
-  );
-  const [banPlan, setBanPlan] = useState<string[]>(suggestedBans);
-  const [planKey, setPlanKey] = useState(`${opponent}-${gameIndex}`);
-  if (planKey !== `${opponent}-${gameIndex}`) {
-    // New game or new opponent: start the plan again from the suggestions.
-    setPlanKey(`${opponent}-${gameIndex}`);
-    setBanPlan(suggestedBans);
-  }
-
   // --- Suggestions for the step being drafted now -----------------------------
   let suggestionTitle = 'Draft complete';
   let suggestions = [] as ReturnType<typeof rankPool>;
+  let sampleTeam = opponent;
+  let sampleSize = opponentGames.length;
   if (!draftDone) {
     const type = DRAFT_ORDER[step].type;
     if (actingIsUs && type === 'ban') {
       suggestionTitle = `Ban ideas vs ${opponent}`;
-      suggestions = rankPool(opponentPool, opponentGames.length, unavailable, 3);
+      suggestions = rankBans(allGames, opponent, opponentGames.length, roles, unavailable, 3);
     } else if (actingIsUs) {
       suggestionTitle = `Comfort picks for ${myTeam}`;
       suggestions = rankPool(ourPool, props.ourSampleSize, unavailable, 3);
+      sampleTeam = myTeam;
+      sampleSize = props.ourSampleSize;
     } else {
       suggestionTitle = `${opponent} likely ${type === 'ban' ? 'to pick (worth keeping in mind)' : 'picks'}`;
       suggestions = rankPool(opponentPool, opponentGames.length, unavailable, 3);
@@ -145,7 +140,7 @@ export function DraftRoom(props: Props) {
   }
 
   // --- Scout card -----------------------------------------------------------
-  const scoutName = scouted ?? selected ?? suggestedBans[0] ?? champions[0];
+  const scoutName = scouted ?? selected ?? banPlan[0] ?? champions[0];
   const scoutStatus = statusOf(scoutName);
   const statusText =
     scoutStatus.kind === 'fearless'
@@ -297,12 +292,13 @@ export function DraftRoom(props: Props) {
                 <span className="mono muted">0{i + 1}</span>
                 <b className="sug-name">{s.champion}</b>
                 <span className="muted small">{roles[s.champion] ?? ''}</span>
+                <span className="mono muted small">score {Math.round(s.score)}</span>
               </span>
               <span className="muted small sug-why">{s.reason}</span>
             </button>
           ))}
           {!draftDone && suggestions.length === 0 && <p className="muted small">No open champions in this pool.</p>}
-          <p className="muted small">From the last {opponentGames.length} games of {opponent} in the GRID data. Taken champions are hidden.</p>
+          <p className="muted small">From the last {sampleSize} games of {sampleTeam} in the {props.isDemo ? 'demo data' : 'GRID data'}. Taken champions are hidden.</p>
         </section>
 
         <BanPlan plan={banPlan} isAvailable={isAvailable} onChange={setBanPlan} onSelect={setSelected} />

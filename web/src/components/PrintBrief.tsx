@@ -2,18 +2,21 @@
 // It reuses the same calculations as the other features, in a compact layout.
 
 import type { Game, GameDraft } from '../types';
-import { PHASES } from '../lib/draft';
-import { championPool, lockedBefore, rankPool, record, tendenciesByPhase } from '../lib/stats';
+import { canShowBanSuggestions, PHASES } from '../lib/draft';
+import { championPool, lockedBefore, rankBans, record, tendenciesByPhase } from '../lib/stats';
 
 interface Props {
   myTeam: string;
   opponent: string;
+  allGames: Game[];
+  roles: Record<string, string>;
   opponentGames: Game[];
   series: GameDraft[];
+  banPlan: string[];
   gamesInSeries: number;
 }
 
-export function PrintBrief({ myTeam, opponent, opponentGames, series, gamesInSeries }: Props) {
+export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, series, banPlan, gamesInSeries }: Props) {
   const n = opponentGames.length;
   if (n === 0) return <p>No games found for {opponent}.</p>;
 
@@ -21,6 +24,13 @@ export function PrintBrief({ myTeam, opponent, opponentGames, series, gamesInSer
   const pool = championPool(opponentGames, opponent);
   const { wins, losses } = record(opponentGames, opponent);
   const patches = [...new Set(opponentGames.map((g) => g.patch))].join(', ');
+  const currentGameLocked = lockedBefore(series, series.length - 1);
+  const banReasons = new Map(
+    rankBans(allGames, opponent, n, roles, currentGameLocked, Math.max(5, banPlan.length)).map((suggestion) => [
+      suggestion.champion,
+      suggestion,
+    ]),
+  );
 
   return (
     <section className="brief">
@@ -62,19 +72,50 @@ export function PrintBrief({ myTeam, opponent, opponentGames, series, gamesInSer
         <thead>
           <tr>
             <th>Game</th>
-            <th>Suggested bans</th>
+            <th>My ban order / suggestions</th>
             <th>Their pool open</th>
           </tr>
         </thead>
         <tbody>
           {Array.from({ length: gamesInSeries }, (_, i) => {
             const locked = lockedBefore(series, i);
-            const bans = rankPool(pool, n, locked, 3);
+            const ready = canShowBanSuggestions(series, i);
+            const isCurrentGame = i === series.length - 1;
+            const finishedGame = series[i]?.result != null;
             const open = pool.filter((c) => !locked.has(c.champion)).length;
             return (
               <tr key={i}>
                 <td>{i + 1}</td>
-                <td>{bans.map((b) => `${b.champion} (picked ${b.picked}/${n}, won ${b.wins})`).join(', ') || '-'}</td>
+                <td>
+                  {finishedGame ? (
+                    <><strong>Finished</strong> — {series[i].result === 'won' ? myTeam : opponent} won</>
+                  ) : isCurrentGame ? (
+                    ready && banPlan.length > 0 ? (
+                      <ol className="print-ban-plan">
+                        {banPlan.map((champion) => {
+                          const suggestion = banReasons.get(champion);
+                          return (
+                            <li key={champion}>
+                              <strong>{champion}</strong>{' '}
+                              {suggestion && (
+                                <>
+                                  <span className="evidence">score {Math.round(suggestion.score)}</span>{' '}
+                                  <span className="reason">{suggestion.reason}</span>
+                                </>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    ) : ready ? (
+                      '-'
+                    ) : (
+                      `Updates after Game ${i}`
+                    )
+                  ) : (
+                    `Updates after Game ${i}`
+                  )}
+                </td>
                 <td>
                   {open} of {pool.length}
                 </td>

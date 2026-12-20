@@ -49,3 +49,8 @@ export function stepName(index: number): string {
 export function newGameDraft(ourSide: Side): GameDraft {
   return { slots: Array(20).fill(null), ourSide, result: null };
 }
+
+/** Whether this game exists and every earlier game in the series has finished. */
+export function canShowBanSuggestions(series: GameDraft[], gameIndex: number): boolean {
+  return gameIndex < series.length && series.slice(0, gameIndex).every((game) => game.result !== null);
+}

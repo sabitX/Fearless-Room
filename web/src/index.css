@@ -215,12 +215,20 @@ li { margin: 6px 0; }
 
 /* Printing: white page, hide everything that is not the brief, fit on one A4 page. */
 @media print {
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 8mm; }
   :root { background: #fff; color: #000; }
   .no-print { display: none !important; }
   main { padding: 0; max-width: none; }
-  .brief { font-size: 11px; }
-  .brief th, .brief td { border-color: #999; padding: 3px 5px; }
-  .brief h2 { margin-top: 0; }
-  .notes-box { border-color: #999; height: 80px; }
+  .brief { font-size: 12px; line-height: 1.2; break-inside: avoid; }
+  .brief h2 { margin: 0 0 5px; font-size: 18px; }
+  .brief h3 { margin: 8px 0 4px; font-size: 12px; break-after: avoid; }
+  .brief p { margin: 4px 0; }
+  .brief table { margin-bottom: 6px; font-size: 12px; break-inside: avoid; }
+  .brief th, .brief td { border-color: #999; padding: 2px 4px; line-height: 1.15; }
+  .brief tr { break-inside: avoid; }
+  .brief .print-ban-plan { margin: 0; padding-left: 16px; }
+  .brief .print-ban-plan li { margin: 1px 0; }
+  .brief .print-ban-plan strong, .brief .print-ban-plan .evidence, .brief .print-ban-plan .reason { font-size: 12px; }
+  .brief .reason, .brief .evidence { color: #333 !important; }
+  .notes-box { border-color: #999; height: 220px; }
 }

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
-import { championPool, gamesOf, listChampions, listTeams } from './lib/stats';
+import { championPool, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans } from './lib/stats';
 import { Tendencies } from './components/Tendencies';
 import { DraftRoom } from './components/DraftRoom';
 import { newGameDraft } from './lib/draft';
@@ -37,6 +37,7 @@ export default function App() {
   const [sample, setSample] = useState(20); // last N games of the opponent (0 = all)
   const [gamesInSeries, setGamesInSeries] = useState(5);
   const [series, setSeries] = useState<GameDraft[]>(newSeries);
+  const [savedBanPlan, setSavedBanPlan] = useState<string[] | null>(null);
 
   // --- Load data once when the page opens ------------------------------------
   useEffect(() => {
@@ -46,9 +47,9 @@ export default function App() {
         setRoles(stats.roles ?? {});
         setIsDemo(isDemo);
         const teams = listTeams(stats.games);
-        // Default "my team" to Cloud9 Kia if it is in the data, else the first team.
-        setMyTeam(teams.find((t) => t.startsWith('Cloud9')) ?? teams[0]);
-        setOpponent(teams.find((t) => !t.startsWith('Cloud9')) ?? teams[1]);
+        const selection = initialTeamSelection(teams);
+        setMyTeam(selection.myTeam);
+        setOpponent(selection.opponent);
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -60,6 +61,26 @@ export default function App() {
   const pool = useMemo(() => championPool(opponentGames, opponent), [opponentGames, opponent]);
   const myGames = useMemo(() => gamesOf(games, myTeam, sample), [games, myTeam, sample]);
   const ourPool = useMemo(() => championPool(myGames, myTeam), [myGames, myTeam]);
+  const currentGameLocked = lockedBefore(series, series.length - 1);
+  const currentGameLockedKey = [...currentGameLocked.keys()].sort().join('\u0000');
+  const suggestedBanPlan = useMemo(
+    () =>
+      rankBans(
+        games,
+        opponent,
+        opponentGames.length,
+        roles,
+        new Set(currentGameLockedKey ? currentGameLockedKey.split('\u0000') : []),
+        5,
+      ).map((suggestion) => suggestion.champion),
+    [games, opponent, opponentGames.length, roles, currentGameLockedKey],
+  );
+  const banPlan = savedBanPlan ?? suggestedBanPlan;
+  const updateBanPlan = (plan: string[]) => setSavedBanPlan(plan);
+  const updateSeries = (nextSeries: GameDraft[]) => {
+    if (nextSeries.length > series.length) setSavedBanPlan(null);
+    setSeries(nextSeries);
+  };
 
   if (error) return <main className="error">{error}</main>;
   if (games.length === 0) return <main>Loading data...</main>;
@@ -87,7 +108,10 @@ export default function App() {
             <select
               value={myTeam}
               onChange={(e) => {
-                setMyTeam(e.target.value);
+                const nextMyTeam = e.target.value;
+                setMyTeam(nextMyTeam);
+                if (nextMyTeam === opponent) setOpponent(myTeam);
+                setSavedBanPlan(null);
                 setSeries(newSeries());
               }}
             >
@@ -102,6 +126,7 @@ export default function App() {
               value={opponent}
               onChange={(e) => {
                 setOpponent(e.target.value);
+                setSavedBanPlan(null);
                 setSeries(newSeries()); // a new opponent means a new series
               }}
             >
@@ -114,7 +139,13 @@ export default function App() {
           </label>
           <label>
             Sample
-            <select value={sample} onChange={(e) => setSample(Number(e.target.value))}>
+            <select
+              value={sample}
+              onChange={(e) => {
+                setSample(Number(e.target.value));
+                setSavedBanPlan(null);
+              }}
+            >
               <option value={10}>Last 10 games</option>
               <option value={20}>Last 20 games</option>
               <option value={50}>Last 50 games</option>
@@ -127,6 +158,7 @@ export default function App() {
               value={gamesInSeries}
               onChange={(e) => {
                 setGamesInSeries(Number(e.target.value));
+                setSavedBanPlan(null);
                 setSeries(newSeries());
               }}
             >
@@ -151,14 +183,18 @@ export default function App() {
           myTeam={myTeam}
           opponent={opponent}
           series={series}
-          setSeries={setSeries}
+          setSeries={updateSeries}
+          banPlan={banPlan}
+          setBanPlan={updateBanPlan}
           gamesInSeries={gamesInSeries}
           champions={champions}
           roles={roles}
+          allGames={games}
           opponentGames={opponentGames}
           opponentPool={pool}
           ourPool={ourPool}
           ourSampleSize={myGames.length}
+          isDemo={isDemo}
         />
       )}
       {tab === 'bans' && (
@@ -166,7 +202,8 @@ export default function App() {
           opponent={opponent}
           series={series}
           gamesInSeries={gamesInSeries}
-          pool={pool}
+          allGames={games}
+          roles={roles}
           sampleSize={opponentGames.length}
         />
       )}
@@ -174,8 +211,11 @@ export default function App() {
         <PrintBrief
           myTeam={myTeam}
           opponent={opponent}
+          allGames={games}
+          roles={roles}
           opponentGames={opponentGames}
           series={series}
+          banPlan={banPlan}
           gamesInSeries={gamesInSeries}
         />
       )}

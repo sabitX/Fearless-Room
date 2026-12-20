@@ -51,7 +51,14 @@ web/src/
 
 ### The ban score, in one line
 
-`score = times they picked it + times they won with it`, counted only for champions still available in this game. A champion they pick often **and** win with scores highest. It is simple on purpose so a coach can check it by hand.
+`score = 100 × P × (0.5 + W) × (1 + D) / 3`.
+
+- `P` is the champion's recency-weighted pick rate when available: weighted picks divided by weighted available games plus a prior of 2. A pick counts as available; games where the champion was banned, picked by the other team, or locked by an earlier Fearless game do not.
+- Recent games count more, with the weight halving every 10 games.
+- `W = (wins + 2) / (picks + 4)` is the unweighted win estimate, smoothed with two prior wins and four prior games.
+- `D` is the champion's share of `P` among the team's still-open picks in the same role. It is 0 when the champion's role is unknown.
+
+Only champions picked by the team in the sample and still available to ban are ranked. The reason shown alongside each score reports its pick count when available, wins, and remaining same-role options.
 
 ## Run it
 
@@ -108,4 +115,4 @@ Open http://localhost:5173. To print the brief, open tab 4 and click **Print / S
 - [ ] Save the series in `localStorage` so it survives a page refresh
 - [ ] Track **our own** pool shrinking, not only the opponent's
 - [ ] Optional auto-pick from the ban plan when the timer hits 0:00 (today the timer only warns)
-- [ ] Weight recent games more in the ban score
+- [x] Weight recent games more in the ban score
