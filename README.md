@@ -10,7 +10,7 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 | # | Feature | What it shows |
 |---|---|---|
 | 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". |
-| 2 | **Fearless series planner** | Game 1 to Game 5. Enter picks; champions used in earlier games are greyed out, and a bar shows how much of the opponent's champion pool is still open. |
+| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, and a ring showing how much of the opponent's pool is still open. |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it and how often they win with it). Champions already locked by Fearless are never suggested. |
 | 4 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game and a notes box. |
 
@@ -23,6 +23,15 @@ GRID League feeds (.jsonl.zst)  ──►  scripts/build_stats.py  ──►  we
 1. **`scripts/build_stats.py`** streams each GRID series file, keeps the last full state snapshot (GRID's final box score) and writes one small JSON file with, for each game: teams, patch, game number in the series, every pick and ban in order, and the winner.
 2. **The web app** (`web/`, React + TypeScript + Vite) loads that file. All the maths is in `web/src/lib/stats.ts`, written as small pure functions.
 
+### Champion roles (how we work them out)
+
+GRID has no role field. It does list each team's players in a fixed order, usually Top, Jungle, Mid, Bot, Support, but not in every game (only about 54% of champion appearances sit in their usual slot). So `build_stats.py` does it in two steps:
+
+1. A **player's** role is the list position they appear in most often across all their games.
+2. A **champion's** role is the most common role of the players who picked it.
+
+This gives sensible roles for all 154 champions (for example Leona = Support, K'Sante = Top, Lee Sin = Jungle). Flex picks get the role they are played in most.
+
 ### Project layout
 
 ```
@@ -34,7 +43,9 @@ web/src/
   lib/draft.ts         the 20-step pro draft order and its four phases
   lib/stats.ts         tendencies, champion pool, Fearless locks, ban scoring
   lib/loadData.ts      loads stats.json, falls back to the demo file
-  components/          one file per feature + ChampionChip
+  lib/hooks.ts         usePrefersReducedMotion, useCountdown
+  components/          one file per feature, plus the draft room's parts
+                       (SideColumn, ChampionGrid, ScoutCard, HoldButton, BanPlan, FearlessRing)
   App.tsx              shared settings and the tabs
 ```
 
@@ -84,7 +95,9 @@ Open http://localhost:5173. To print the brief, open tab 4 and click **Print / S
   ```bash
   git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter|stats\.json$'
   ```
-- The app shows champion **names only**: no Riot images or art. The logo is our own drawing (`web/public/favicon.svg`).
+- The app shows champion **names and initials only**: no Riot images or art. The logo is our own drawing (`web/public/favicon.svg`).
+- Fonts (Chakra Petch, Inter, JetBrains Mono) are open-licence fonts bundled through `@fontsource`, so the app needs no internet at a venue.
+- Accessibility: every control is a real button or input, Enter/Space locks a pick, and with "reduce motion" switched on the timer starts paused and the animations are off.
 - Code: [MIT](LICENSE). Match data provided by GRID. League of Legends is a trademark of Riot Games, Inc. This project is not endorsed by Riot Games.
 
 ## Roadmap (next steps)
@@ -92,6 +105,7 @@ Open http://localhost:5173. To print the brief, open tab 4 and click **Print / S
 - [ ] Patch filter on the tendencies tab
 - [ ] Blue side / red side split
 - [ ] Unit tests for `web/src/lib/stats.ts` (Vitest)
-- [ ] Save the series plan in `localStorage` so it survives a page refresh
+- [ ] Save the series in `localStorage` so it survives a page refresh
 - [ ] Track **our own** pool shrinking, not only the opponent's
+- [ ] Optional auto-pick from the ban plan when the timer hits 0:00 (today the timer only warns)
 - [ ] Weight recent games more in the ban score
