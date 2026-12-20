@@ -61,6 +61,34 @@ def lineup(team, actions):
 
 
 games = []
+
+
+def play_game(series_id, date, patch, best_of, game_number, blue, red, used_in_series, winner=None):
+    """Draft one random game, save it, and return the winner. used_in_series is updated."""
+    unavailable = set(used_in_series)
+    actions = []
+    roles_left = {blue: list(ROLE_ORDER), red: list(ROLE_ORDER)}
+    for seq, (kind, side) in enumerate(ORDER, start=1):
+        team = blue if side == "B" else red
+        role = None
+        if kind == "pick":  # fill a random role this team still needs
+            role = roles_left[team].pop(random.randrange(len(roles_left[team])))
+        champ = choose(team, unavailable, role)
+        unavailable.add(champ)
+        if kind == "pick":
+            used_in_series.add(champ)
+        actions.append({"seq": seq, "type": kind, "team": team, "champion": champ})
+    winner = winner or random.choice([blue, red])
+    games.append({
+        "seriesId": str(series_id), "event": "Demo League", "date": date,
+        "format": f"best-of-{best_of}", "gameNumber": game_number, "patch": patch,
+        "blue": blue, "red": red, "winner": winner,
+        "blueLineup": lineup(blue, actions), "redLineup": lineup(red, actions),
+        "actions": actions,
+    })
+    return winner
+
+
 series_id = 1000
 for month in range(1, 7):
     for a in TEAMS:
@@ -74,28 +102,16 @@ for month in range(1, 7):
             while max(wins.values()) < 2:  # best-of-3
                 game_number += 1
                 blue, red = (a, b) if game_number % 2 else (b, a)
-                unavailable = set(used_in_series)
-                actions = []
-                roles_left = {blue: list(ROLE_ORDER), red: list(ROLE_ORDER)}
-                for seq, (kind, side) in enumerate(ORDER, start=1):
-                    team = blue if side == "B" else red
-                    role = None
-                    if kind == "pick":  # fill a random role this team still needs
-                        role = roles_left[team].pop(random.randrange(len(roles_left[team])))
-                    champ = choose(team, unavailable, role)
-                    unavailable.add(champ)
-                    if kind == "pick":
-                        used_in_series.add(champ)
-                    actions.append({"seq": seq, "type": kind, "team": team, "champion": champ})
-                winner = random.choice([blue, red])
-                wins[winner] += 1
-                games.append({
-                    "seriesId": str(series_id), "event": "Demo League", "date": f"2026-{month:02d}-15",
-                    "format": "best-of-3", "gameNumber": game_number, "patch": f"26.{month}",
-                    "blue": blue, "red": red, "winner": winner,
-                    "blueLineup": lineup(blue, actions), "redLineup": lineup(red, actions),
-                    "actions": actions,
-                })
+                wins[play_game(series_id, f"2026-{month:02d}-15", f"26.{month}", 3, game_number, blue, red, used_in_series)] += 1
+
+# One best-of-5 final that goes to Game 5, used as the example series on the home page.
+final_locks = set()
+for number, (blue, red, winner) in enumerate([
+    ("Skyline Wolves", "Neon Foxes", "Neon Foxes"), ("Neon Foxes", "Skyline Wolves", "Skyline Wolves"),
+    ("Skyline Wolves", "Neon Foxes", "Neon Foxes"), ("Neon Foxes", "Skyline Wolves", "Skyline Wolves"),
+    ("Skyline Wolves", "Neon Foxes", "Neon Foxes"),
+], start=1):
+    play_game(series_id + 1, "2026-06-28", "26.6", 5, number, blue, red, final_locks, winner)
 
 out = pathlib.Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "demo-stats.json"
 out.parent.mkdir(parents=True, exist_ok=True)

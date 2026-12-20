@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import type { Game } from '../types';
+import { DRAFT_ORDER } from './draft';
+import { findExampleSeries } from './example';
+import { lockedBefore } from './stats';
+
+/** A best-of-5 where every pick and ban is a different made-up champion. */
+function bestOf5(seriesId: string, blue: string, red: string, count: number, date: string): Game[] {
+  return Array.from({ length: count }, (_, n) => ({
+    seriesId, event: 'Test', date, format: 'best-of-5', gameNumber: n + 1, patch: '1',
+    blue, red, winner: n === 0 ? blue : red, blueLineup: [], redLineup: [],
+    actions: DRAFT_ORDER.map((s, i) => ({ seq: i + 1, type: s.type, team: s.side === 'blue' ? blue : red, champion: `${seriesId}-${n}-${i}` })),
+  }));
+}
+
+describe('findExampleSeries', () => {
+  const older = bestOf5('old', 'Team A', 'Cloud9 Kia', 4, '2026-01-01');
+  const newer = bestOf5('new', 'Team A', 'Team B', 5, '2026-02-01');
+  const short = bestOf5('short', 'Team A', 'Cloud9 Kia', 3, '2026-03-01');
+
+  it('prefers Cloud9, opens at an empty Game 4 and uses only earlier games', () => {
+    const example = findExampleSeries([...newer.slice(0, 2), ...older, ...short])!;
+    expect(example).toMatchObject({ myTeam: 'Cloud9 Kia', opponent: 'Team A', date: '2026-01-01' });
+    expect(example.series.map((g) => g.result)).toEqual(['lost', 'won', 'won', null]);
+    expect(example.series[3].slots.every((s) => s === null)).toBe(true);
+    expect(example.gamesBefore).toHaveLength(2);
+    expect(lockedBefore(example.series, 3).size).toBe(30);
+  });
+
+  it('uses the newest series when Cloud9 is not in the data', () => {
+    expect(findExampleSeries([...bestOf5('x', 'C', 'D', 4, '2025-01-01'), ...newer])?.date).toBe('2026-02-01');
+  });
+
+  it('returns null when nothing reached Game 4 or the order is different', () => {
+    expect(findExampleSeries(short)).toBeNull();
+    expect(findExampleSeries(newer.map((g) => ({ ...g, blue: g.red, red: g.blue })))).toBeNull();
+  });
+});

@@ -1,0 +1,181 @@
+// Home.tsx - the welcome page. The headline sits inside the champion board,
+// and the board replays an example series, so the problem is visible before it is explained.
+
+import { useEffect, useMemo, useState } from 'react';
+import type { ExampleSeries } from '../lib/example';
+import { usePrefersReducedMotion } from '../lib/hooks';
+import { championPool, gamesOf, lockedBefore, poolByRole, rankBans } from '../lib/stats';
+
+interface Props {
+  champions: string[];
+  roles: Record<string, string>;
+  example: ExampleSeries | null;
+  isDemo: boolean;
+  onStart: () => void;
+  onExample: () => void;
+}
+
+const STEP_MS = 900; // time between games while the board plays
+const SAMPLE = 20;
+
+export function Home({ champions, roles, example, isDemo, onStart, onExample }: Props) {
+  const reducedMotion = usePrefersReducedMotion();
+  const last = example ? example.series.length - 1 : 0; // index of Game 4
+  const [shown, setShown] = useState(reducedMotion ? last : 0);
+  const [playing, setPlaying] = useState(!reducedMotion);
+
+  // Play Game 1 to Game 4 once. Choosing a game stops it.
+  useEffect(() => {
+    if (!playing || shown >= last) return;
+    const id = window.setTimeout(() => setShown(shown + 1), STEP_MS);
+    return () => window.clearTimeout(id);
+  }, [playing, shown, last]);
+
+  const locked = useMemo(() => (example ? lockedBefore(example.series, shown) : new Map<string, number>()), [example, shown]);
+
+  // Real output of the app for the example, used in the three points below the board.
+  const proof = useMemo(() => {
+    if (!example) return null;
+    const { gamesBefore, myTeam, opponent, series } = example;
+    const gone = lockedBefore(series, series.length - 1);
+    const pool = championPool(gamesOf(gamesBefore, opponent, SAMPLE), opponent);
+    return { myTeam, opponent, bans: rankBans(gamesBefore, opponent, SAMPLE, roles, gone), pools: poolByRole(pool, roles, gone) };
+  }, [example, roles]);
+
+  return (
+    <div className="home">
+      <section className="board" aria-label="Champion board">
+        <div className="board-hero">
+          <h1>By Game 4, 30&nbsp;champions are gone. <span>What do you ban now?</span></h1>
+          <p>
+            In a Fearless series, every pick is locked for both teams until the series ends. Fearless Room helps League of
+            Legends coaches plan all five games, not just the next draft.
+          </p>
+          <div className="home-actions">
+            {example && (
+              <button className="btn btn-amber" onClick={onExample}>
+                See an example series
+              </button>
+            )}
+            <button className={example ? 'btn btn-ghost' : 'btn btn-amber'} onClick={onStart}>
+              Start planning
+            </button>
+          </div>
+          {example && (
+            <div className="board-steps">
+              <div role="group" aria-label="Show the board before each game">
+                {example.series.map((_, i) => (
+                  <button
+                    key={i}
+                    className={i === shown ? 'tab on' : 'tab'}
+                    aria-pressed={i === shown}
+                    onClick={() => {
+                      setPlaying(false);
+                      setShown(i);
+                    }}
+                  >
+                    Game {i + 1}
+                  </button>
+                ))}
+              </div>
+              <span>
+                <b className="c-amber">{locked.size} locked</b>, {champions.length - locked.size} open
+              </span>
+            </div>
+          )}
+        </div>
+        {champions.map((c) => {
+          const game = locked.get(c);
+          return (
+            <span key={c} className={game ? (game === shown ? 'cell gone new' : 'cell gone') : 'cell'} aria-hidden="true">
+              {c}
+            </span>
+          );
+        })}
+      </section>
+
+      {proof && (
+        <section className="points">
+          <h2>What it tells you before Game 4</h2>
+          <p className="muted">
+            {proof.myTeam} vs {proof.opponent}, {isDemo ? 'a made-up series' : `played on ${example!.date}`}. These answers use only
+            earlier games.
+          </p>
+
+          <div className="point">
+            <div>
+              <h3>Who to ban, and why</h3>
+              <p>It counts how often they pick a champion when they can, so Fearless locks and bans don't hide a favourite.</p>
+            </div>
+            <ul className="point-proof">
+              {proof.bans.slice(0, 2).map((b) => (
+                <li key={b.champion}>
+                  <b>{b.champion}:</b> {b.reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="point">
+            <div>
+              <h3>Where they are running out</h3>
+              <p>The opponent's champion pool, role by role, next to your own. Both shrink as the series goes on.</p>
+            </div>
+            <ul className="point-proof">
+              {proof.pools.map((r) => (
+                <li key={r.role} className="point-role">
+                  <b>{r.role}</b>
+                  <span className="stat-bar" aria-hidden="true">
+                    <span style={{ width: `${r.total > 0 ? (r.open.length / r.total) * 100 : 0}%` }} />
+                  </span>
+                  <span>
+                    {r.open.length} of {r.total} open
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="point">
+            <div>
+              <h3>What to hand the players</h3>
+              <p>Your own ban order and their draft habits on one printed A4 page.</p>
+            </div>
+            <ol className="point-proof point-order">
+              {proof.bans.map((b) => (
+                <li key={b.champion}>{b.champion}</li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+
+      <section className="tested">
+        <div>
+          <h2>Tested on real pro drafts</h2>
+          <p>
+            We replayed 729 pro team drafts, giving the app only the games played before each one. This shows how well it
+            predicts picks. It does not promise that a ban wins the game.
+          </p>
+        </div>
+        <dl>
+          <dt>Fearless Room's top 5 included a champion they went on to pick</dt>
+          <dd>
+            <span className="tested-track" aria-hidden="true"><span className="ours" style={{ width: '82.7%' }} /></span>
+            <b>83% of drafts</b>
+          </dd>
+          <dt>Counting picks and wins, the simple way</dt>
+          <dd>
+            <span className="tested-track" aria-hidden="true"><span style={{ width: '70.5%' }} /></span>
+            <b>71% of drafts</b>
+          </dd>
+        </dl>
+      </section>
+
+      <footer className="home-foot muted small">
+        Match data provided by GRID. League of Legends is a trademark of Riot Games, Inc. This project is not endorsed by Riot
+        Games. <a href="https://github.com/sabitX/Fearless-Room">Source code on GitHub</a>
+      </footer>
+    </div>
+  );
+}

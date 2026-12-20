@@ -16709,6 +16709,891 @@
      "champion": "Xayah"
     }
    ]
+  },
+  {
+   "seriesId": "1037",
+   "event": "Demo League",
+   "date": "2026-06-28",
+   "format": "best-of-5",
+   "gameNumber": 1,
+   "patch": "26.6",
+   "blue": "Skyline Wolves",
+   "red": "Neon Foxes",
+   "winner": "Neon Foxes",
+   "blueLineup": [
+    [
+     "Skyline Top",
+     "Kennen"
+    ],
+    [
+     "Skyline Jungle",
+     "Viego"
+    ],
+    [
+     "Skyline Mid",
+     "Azir"
+    ],
+    [
+     "Skyline Bot",
+     "Kai'Sa"
+    ],
+    [
+     "Skyline Support",
+     "Alistar"
+    ]
+   ],
+   "redLineup": [
+    [
+     "Neon Top",
+     "Aatrox"
+    ],
+    [
+     "Neon Jungle",
+     "Sejuani"
+    ],
+    [
+     "Neon Mid",
+     "Akali"
+    ],
+    [
+     "Neon Bot",
+     "Miss Fortune"
+    ],
+    [
+     "Neon Support",
+     "Renata Glasc"
+    ]
+   ],
+   "actions": [
+    {
+     "seq": 1,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Xayah"
+    },
+    {
+     "seq": 2,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Taliyah"
+    },
+    {
+     "seq": 3,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Lee Sin"
+    },
+    {
+     "seq": 4,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Skarner"
+    },
+    {
+     "seq": 5,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Corki"
+    },
+    {
+     "seq": 6,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Jax"
+    },
+    {
+     "seq": 7,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Alistar"
+    },
+    {
+     "seq": 8,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Renata Glasc"
+    },
+    {
+     "seq": 9,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Miss Fortune"
+    },
+    {
+     "seq": 10,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Kennen"
+    },
+    {
+     "seq": 11,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Azir"
+    },
+    {
+     "seq": 12,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Aatrox"
+    },
+    {
+     "seq": 13,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Lucian"
+    },
+    {
+     "seq": 14,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Rell"
+    },
+    {
+     "seq": 15,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Caitlyn"
+    },
+    {
+     "seq": 16,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Ornn"
+    },
+    {
+     "seq": 17,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Akali"
+    },
+    {
+     "seq": 18,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Kai'Sa"
+    },
+    {
+     "seq": 19,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Viego"
+    },
+    {
+     "seq": 20,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Sejuani"
+    }
+   ]
+  },
+  {
+   "seriesId": "1037",
+   "event": "Demo League",
+   "date": "2026-06-28",
+   "format": "best-of-5",
+   "gameNumber": 2,
+   "patch": "26.6",
+   "blue": "Neon Foxes",
+   "red": "Skyline Wolves",
+   "winner": "Skyline Wolves",
+   "blueLineup": [
+    [
+     "Neon Top",
+     "K'Sante"
+    ],
+    [
+     "Neon Jungle",
+     "Vi"
+    ],
+    [
+     "Neon Mid",
+     "Galio"
+    ],
+    [
+     "Neon Bot",
+     "Caitlyn"
+    ],
+    [
+     "Neon Support",
+     "Karma"
+    ]
+   ],
+   "redLineup": [
+    [
+     "Skyline Top",
+     "Ambessa"
+    ],
+    [
+     "Skyline Jungle",
+     "Graves"
+    ],
+    [
+     "Skyline Mid",
+     "Hwei"
+    ],
+    [
+     "Skyline Bot",
+     "Draven"
+    ],
+    [
+     "Skyline Support",
+     "Rell"
+    ]
+   ],
+   "actions": [
+    {
+     "seq": 1,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Jax"
+    },
+    {
+     "seq": 2,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Ornn"
+    },
+    {
+     "seq": 3,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Skarner"
+    },
+    {
+     "seq": 4,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Corki"
+    },
+    {
+     "seq": 5,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Lucian"
+    },
+    {
+     "seq": 6,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Pantheon"
+    },
+    {
+     "seq": 7,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Caitlyn"
+    },
+    {
+     "seq": 8,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Hwei"
+    },
+    {
+     "seq": 9,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Rell"
+    },
+    {
+     "seq": 10,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Karma"
+    },
+    {
+     "seq": 11,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "K'Sante"
+    },
+    {
+     "seq": 12,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Draven"
+    },
+    {
+     "seq": 13,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Taliyah"
+    },
+    {
+     "seq": 14,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Fiora"
+    },
+    {
+     "seq": 15,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Xin Zhao"
+    },
+    {
+     "seq": 16,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Lulu"
+    },
+    {
+     "seq": 17,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Graves"
+    },
+    {
+     "seq": 18,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Vi"
+    },
+    {
+     "seq": 19,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Galio"
+    },
+    {
+     "seq": 20,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Ambessa"
+    }
+   ]
+  },
+  {
+   "seriesId": "1037",
+   "event": "Demo League",
+   "date": "2026-06-28",
+   "format": "best-of-5",
+   "gameNumber": 3,
+   "patch": "26.6",
+   "blue": "Skyline Wolves",
+   "red": "Neon Foxes",
+   "winner": "Neon Foxes",
+   "blueLineup": [
+    [
+     "Skyline Top",
+     "Ornn"
+    ],
+    [
+     "Skyline Jungle",
+     "Trundle"
+    ],
+    [
+     "Skyline Mid",
+     "Corki"
+    ],
+    [
+     "Skyline Bot",
+     "Ezreal"
+    ],
+    [
+     "Skyline Support",
+     "Thresh"
+    ]
+   ],
+   "redLineup": [
+    [
+     "Neon Top",
+     "Sion"
+    ],
+    [
+     "Neon Jungle",
+     "Maokai"
+    ],
+    [
+     "Neon Mid",
+     "Syndra"
+    ],
+    [
+     "Neon Bot",
+     "Zeri"
+    ],
+    [
+     "Neon Support",
+     "Taric"
+    ]
+   ],
+   "actions": [
+    {
+     "seq": 1,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Taliyah"
+    },
+    {
+     "seq": 2,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Jax"
+    },
+    {
+     "seq": 3,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Fiora"
+    },
+    {
+     "seq": 4,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Skarner"
+    },
+    {
+     "seq": 5,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Sylas"
+    },
+    {
+     "seq": 6,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Lucian"
+    },
+    {
+     "seq": 7,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Ornn"
+    },
+    {
+     "seq": 8,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Taric"
+    },
+    {
+     "seq": 9,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Sion"
+    },
+    {
+     "seq": 10,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Thresh"
+    },
+    {
+     "seq": 11,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Corki"
+    },
+    {
+     "seq": 12,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Zeri"
+    },
+    {
+     "seq": 13,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Renekton"
+    },
+    {
+     "seq": 14,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Kalista"
+    },
+    {
+     "seq": 15,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Varus"
+    },
+    {
+     "seq": 16,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Poppy"
+    },
+    {
+     "seq": 17,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Syndra"
+    },
+    {
+     "seq": 18,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Trundle"
+    },
+    {
+     "seq": 19,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Ezreal"
+    },
+    {
+     "seq": 20,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Maokai"
+    }
+   ]
+  },
+  {
+   "seriesId": "1037",
+   "event": "Demo League",
+   "date": "2026-06-28",
+   "format": "best-of-5",
+   "gameNumber": 4,
+   "patch": "26.6",
+   "blue": "Neon Foxes",
+   "red": "Skyline Wolves",
+   "winner": "Skyline Wolves",
+   "blueLineup": [
+    [
+     "Neon Top",
+     "Rumble"
+    ],
+    [
+     "Neon Jungle",
+     "Wukong"
+    ],
+    [
+     "Neon Mid",
+     "Sylas"
+    ],
+    [
+     "Neon Bot",
+     "Jinx"
+    ],
+    [
+     "Neon Support",
+     "Milio"
+    ]
+   ],
+   "redLineup": [
+    [
+     "Skyline Top",
+     "Gnar"
+    ],
+    [
+     "Skyline Jungle",
+     "Pantheon"
+    ],
+    [
+     "Skyline Mid",
+     "Orianna"
+    ],
+    [
+     "Skyline Bot",
+     "Aphelios"
+    ],
+    [
+     "Skyline Support",
+     "Poppy"
+    ]
+   ],
+   "actions": [
+    {
+     "seq": 1,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Camille"
+    },
+    {
+     "seq": 2,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Taliyah"
+    },
+    {
+     "seq": 3,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Jax"
+    },
+    {
+     "seq": 4,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Lucian"
+    },
+    {
+     "seq": 5,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Skarner"
+    },
+    {
+     "seq": 6,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Fiora"
+    },
+    {
+     "seq": 7,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Wukong"
+    },
+    {
+     "seq": 8,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Orianna"
+    },
+    {
+     "seq": 9,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Aphelios"
+    },
+    {
+     "seq": 10,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Sylas"
+    },
+    {
+     "seq": 11,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Milio"
+    },
+    {
+     "seq": 12,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Pantheon"
+    },
+    {
+     "seq": 13,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Lee Sin"
+    },
+    {
+     "seq": 14,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Rakan"
+    },
+    {
+     "seq": 15,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Kalista"
+    },
+    {
+     "seq": 16,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Smolder"
+    },
+    {
+     "seq": 17,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Poppy"
+    },
+    {
+     "seq": 18,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Jinx"
+    },
+    {
+     "seq": 19,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Rumble"
+    },
+    {
+     "seq": 20,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Gnar"
+    }
+   ]
+  },
+  {
+   "seriesId": "1037",
+   "event": "Demo League",
+   "date": "2026-06-28",
+   "format": "best-of-5",
+   "gameNumber": 5,
+   "patch": "26.6",
+   "blue": "Skyline Wolves",
+   "red": "Neon Foxes",
+   "winner": "Neon Foxes",
+   "blueLineup": [
+    [
+     "Skyline Top",
+     "Gangplank"
+    ],
+    [
+     "Skyline Jungle",
+     "Jarvan IV"
+    ],
+    [
+     "Skyline Mid",
+     "LeBlanc"
+    ],
+    [
+     "Skyline Bot",
+     "Ashe"
+    ],
+    [
+     "Skyline Support",
+     "Leona"
+    ]
+   ],
+   "redLineup": [
+    [
+     "Neon Top",
+     "Camille"
+    ],
+    [
+     "Neon Jungle",
+     "Xin Zhao"
+    ],
+    [
+     "Neon Mid",
+     "Yone"
+    ],
+    [
+     "Neon Bot",
+     "Kalista"
+    ],
+    [
+     "Neon Support",
+     "Lulu"
+    ]
+   ],
+   "actions": [
+    {
+     "seq": 1,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Taliyah"
+    },
+    {
+     "seq": 2,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Skarner"
+    },
+    {
+     "seq": 3,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Fiora"
+    },
+    {
+     "seq": 4,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Smolder"
+    },
+    {
+     "seq": 5,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Lucian"
+    },
+    {
+     "seq": 6,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Jax"
+    },
+    {
+     "seq": 7,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Gangplank"
+    },
+    {
+     "seq": 8,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Lulu"
+    },
+    {
+     "seq": 9,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Yone"
+    },
+    {
+     "seq": 10,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Jarvan IV"
+    },
+    {
+     "seq": 11,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Ashe"
+    },
+    {
+     "seq": 12,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Camille"
+    },
+    {
+     "seq": 13,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Viktor"
+    },
+    {
+     "seq": 14,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Renekton"
+    },
+    {
+     "seq": 15,
+     "type": "ban",
+     "team": "Neon Foxes",
+     "champion": "Braum"
+    },
+    {
+     "seq": 16,
+     "type": "ban",
+     "team": "Skyline Wolves",
+     "champion": "Bard"
+    },
+    {
+     "seq": 17,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Kalista"
+    },
+    {
+     "seq": 18,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "Leona"
+    },
+    {
+     "seq": 19,
+     "type": "pick",
+     "team": "Skyline Wolves",
+     "champion": "LeBlanc"
+    },
+    {
+     "seq": 20,
+     "type": "pick",
+     "team": "Neon Foxes",
+     "champion": "Xin Zhao"
+    }
+   ]
   }
  ]
 }

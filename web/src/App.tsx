@@ -5,13 +5,15 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
 import { championPool, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans } from './lib/stats';
+import { findExampleSeries } from './lib/example';
+import { Home } from './components/Home';
 import { Tendencies } from './components/Tendencies';
 import { DraftRoom } from './components/DraftRoom';
 import { newGameDraft } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
 import { PrintBrief } from './components/PrintBrief';
 
-type Tab = 'tendencies' | 'planner' | 'bans' | 'brief';
+type Tab = 'home' | 'tendencies' | 'planner' | 'bans' | 'brief';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'tendencies', label: '1. Opponent tendencies' },
@@ -27,16 +29,17 @@ function newSeries(): GameDraft[] {
 
 export default function App() {
   // --- State ---------------------------------------------------------------
-  const [games, setGames] = useState<Game[]>([]);
+  const [allGames, setGames] = useState<Game[]>([]);
   const [roles, setRoles] = useState<Record<string, string>>({});
   const [isDemo, setIsDemo] = useState(false);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<Tab>('tendencies');
+  const [tab, setTab] = useState<Tab>('home');
   const [myTeam, setMyTeam] = useState('');
   const [opponent, setOpponent] = useState('');
   const [sample, setSample] = useState(20); // last N games of the opponent (0 = all)
   const [gamesInSeries, setGamesInSeries] = useState(5);
   const [series, setSeries] = useState<GameDraft[]>(newSeries);
+  const [inExample, setInExample] = useState(false); // the example series from the home page is open
   const [savedBanPlan, setSavedBanPlan] = useState<string[] | null>(null);
 
   // --- Load data once when the page opens ------------------------------------
@@ -55,8 +58,11 @@ export default function App() {
   }, []);
 
   // --- Derived values (recalculated only when their inputs change) ----------
-  const teams = useMemo(() => listTeams(games), [games]);
-  const champions = useMemo(() => listChampions(games), [games]);
+  const teams = useMemo(() => listTeams(allGames), [allGames]);
+  const champions = useMemo(() => listChampions(allGames), [allGames]);
+  const example = useMemo(() => findExampleSeries(allGames), [allGames]);
+  // The example only uses games played before it, so it cannot "know" the result.
+  const games = inExample && example ? example.gamesBefore : allGames;
   const opponentGames = useMemo(() => gamesOf(games, opponent, sample), [games, opponent, sample]);
   const pool = useMemo(() => championPool(opponentGames, opponent), [opponentGames, opponent]);
   const myGames = useMemo(() => gamesOf(games, myTeam, sample), [games, myTeam, sample]);
@@ -82,8 +88,34 @@ export default function App() {
     setSeries(nextSeries);
   };
 
+  /** Start a fresh, empty series (and leave the example, if it was open). */
+  function restart() {
+    setInExample(false);
+    setSavedBanPlan(null);
+    setSeries(newSeries());
+  }
+
+  function openExample() {
+    if (!example) return;
+    setInExample(true);
+    setMyTeam(example.myTeam);
+    setOpponent(example.opponent);
+    setGamesInSeries(5);
+    setSample(20);
+    setSavedBanPlan(null);
+    setSeries(example.series);
+    setTab('planner');
+    window.scrollTo(0, 0);
+  }
+
+  function startPlanning() {
+    if (inExample) restart();
+    setTab('tendencies');
+    window.scrollTo(0, 0);
+  }
+
   if (error) return <main className="error">{error}</main>;
-  if (games.length === 0) return <main>Loading data...</main>;
+  if (allGames.length === 0) return <main>Loading data...</main>;
 
   return (
     <main>
@@ -91,8 +123,9 @@ export default function App() {
         <div className="brand">
           <img src="./favicon.svg" alt="" width={34} height={34} />
           <div>
-            <h1>FEARLESS ROOM</h1>
-            <div className="muted small">Draft tool for League of Legends coaches. {games.length} {isDemo ? 'made-up demo' : 'pro'} games loaded.</div>
+            {/* The home page has its own h1, so the name is only a heading on the other tabs. */}
+            {tab === 'home' ? <div className="brand-name">FEARLESS ROOM</div> : <h1 className="brand-name">FEARLESS ROOM</h1>}
+            <div className="muted small">Draft tool for League of Legends coaches. {allGames.length} {isDemo ? 'made-up demo' : 'pro'} games loaded.</div>
           </div>
         </div>
         {isDemo && (
@@ -101,8 +134,18 @@ export default function App() {
           </p>
         )}
 
+        {inExample && example && tab !== 'home' && (
+          <p className="example-note">
+            <span>
+              <b>Example series:</b> {example.myTeam} vs {example.opponent}, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1
+              to 3 are filled in, and everything here uses only earlier games.
+            </span>
+            <button className="btn btn-ghost btn-sm" onClick={restart}>Start my own series</button>
+          </p>
+        )}
+
         {/* Shared settings used by every feature */}
-        <div className="controls">
+        {tab !== 'home' && <div className="controls">
           <label>
             My team
             <select
@@ -111,8 +154,7 @@ export default function App() {
                 const nextMyTeam = e.target.value;
                 setMyTeam(nextMyTeam);
                 if (nextMyTeam === opponent) setOpponent(myTeam);
-                setSavedBanPlan(null);
-                setSeries(newSeries());
+                restart();
               }}
             >
               {teams.map((t) => (
@@ -126,8 +168,7 @@ export default function App() {
               value={opponent}
               onChange={(e) => {
                 setOpponent(e.target.value);
-                setSavedBanPlan(null);
-                setSeries(newSeries()); // a new opponent means a new series
+                restart(); // a new opponent means a new series
               }}
             >
               {teams
@@ -158,17 +199,19 @@ export default function App() {
               value={gamesInSeries}
               onChange={(e) => {
                 setGamesInSeries(Number(e.target.value));
-                setSavedBanPlan(null);
-                setSeries(newSeries());
+                restart();
               }}
             >
               <option value={3}>Best of 3</option>
               <option value={5}>Best of 5</option>
             </select>
           </label>
-        </div>
+        </div>}
 
         <nav className="tabs">
+          <button className={tab === 'home' ? 'active' : ''} onClick={() => setTab('home')}>
+            Home
+          </button>
           {TABS.map((t) => (
             <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
               {t.label}
@@ -177,6 +220,16 @@ export default function App() {
         </nav>
       </header>
 
+      {tab === 'home' && (
+        <Home
+          champions={champions}
+          roles={roles}
+          example={example}
+          isDemo={isDemo}
+          onStart={startPlanning}
+          onExample={openExample}
+        />
+      )}
       {tab === 'tendencies' && <Tendencies key={opponent} opponent={opponent} allGames={games} sample={sample} />}
       {tab === 'planner' && (
         <DraftRoom

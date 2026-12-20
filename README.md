@@ -11,6 +11,7 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 
 | # | Feature | What it shows |
 |---|---|---|
+| | **Home** | Shows the Fearless problem on a live champion board. **See an example series** opens a past best-of-5 at Game 4 with 30 champions already locked, using only the games played before it. |
 | 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch and by blue or red side. |
 | 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. |
@@ -44,10 +45,11 @@ web/src/
   types.ts             shape of stats.json
   lib/draft.ts         the 20-step pro draft order and its four phases
   lib/stats.ts         tendencies, champion pool, Fearless locks, ban scoring
+  lib/example.ts       finds the past series shown as the example
   lib/loadData.ts      loads stats.json, falls back to the demo file
   lib/hooks.ts         usePrefersReducedMotion, useCountdown
   components/          one file per feature, plus the draft room's parts
-                       (SideColumn, ChampionGrid, ScoutCard, HoldButton, BanPlan, FearlessRing, PoolPanel)
+                       (Home, SideColumn, ChampionGrid, ScoutCard, HoldButton, BanPlan, FearlessRing, PoolPanel)
   App.tsx              shared settings and the tabs
 web/scripts/
   backtest.ts          checks the ban score against real past drafts
