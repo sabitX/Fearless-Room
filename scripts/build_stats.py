@@ -24,6 +24,7 @@ import json
 import os
 import pathlib
 import sys
+from collections import Counter, defaultdict
 
 # Python 3.14+ can read .zst files with the standard library.
 # Older Python versions need "pip install zstandard". We try both.
@@ -97,6 +98,13 @@ def game_to_record(game, series_row, series_format):
             "champion": champion,
         })
 
+    # Each team's players in the order GRID lists them, with the champion each played.
+    # GRID usually lists players Top, Jungle, Mid, Bot, Support. We use this
+    # later (champion_roles) to work out each champion's usual role.
+    def lineup(team):
+        return [[p.get("name") or "", (p.get("character") or {}).get("name") or ""]
+                for p in team.get("players") or []]
+
     return {
         "seriesId": series_row["series_id"],
         "event": series_row["event"],
@@ -107,8 +115,42 @@ def game_to_record(game, series_row, series_format):
         "blue": blue["name"],
         "red": red["name"],
         "winner": winner["name"],
+        "blueLineup": lineup(blue),
+        "redLineup": lineup(red),
         "actions": actions,
     }
+
+
+ROLE_NAMES = ["Top", "Jungle", "Mid", "Bot", "Support"]
+
+
+def most_common(counter):
+    """The key with the highest count in a Counter (None if empty)."""
+    return counter.most_common(1)[0][0] if counter else None
+
+
+def champion_roles(games):
+    """Work out each champion's usual role. GRID has no role field, so:
+
+    1. A player's role = the list position (0-4) they appear in most often.
+       GRID's player order is usually Top, Jungle, Mid, Bot, Support, but not
+       in every game, so we take the most common position over ALL their games.
+    2. A champion's role = the most common role of the players who picked it.
+    """
+    player_slots = defaultdict(Counter)
+    for g in games:
+        for side in ("blueLineup", "redLineup"):
+            for index, (player, _champion) in enumerate(g[side][:5]):
+                player_slots[player][index] += 1
+    player_role = {p: most_common(c) for p, c in player_slots.items()}
+
+    champ_roles = defaultdict(Counter)
+    for g in games:
+        for side in ("blueLineup", "redLineup"):
+            for player, champion in g[side]:
+                if champion and player_role.get(player) is not None:
+                    champ_roles[champion][player_role[player]] += 1
+    return {c: ROLE_NAMES[most_common(r)] for c, r in sorted(champ_roles.items())}
 
 
 def main():
@@ -152,7 +194,7 @@ def main():
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         # separators=(",", ":") removes spaces to keep the file small.
-        json.dump({"games": games}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"roles": champion_roles(games), "games": games}, f, ensure_ascii=False, separators=(",", ":"))
 
     print(f"Wrote {len(games)} games to {out_path} ({skipped} series files missing).", file=sys.stderr)
 
