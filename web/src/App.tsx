@@ -92,7 +92,7 @@ export default function App() {
           <img src="./favicon.svg" alt="" width={34} height={34} />
           <div>
             <h1>FEARLESS ROOM</h1>
-            <div className="muted small">Draft tool for League of Legends coaches. {games.length} pro games loaded.</div>
+            <div className="muted small">Draft tool for League of Legends coaches. {games.length} {isDemo ? 'made-up demo' : 'pro'} games loaded.</div>
           </div>
         </div>
         {isDemo && (
