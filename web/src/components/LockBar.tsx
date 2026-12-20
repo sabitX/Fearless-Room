@@ -10,6 +10,7 @@ interface Props {
   step: { name: string; side: Side; type: 'ban' | 'pick' } | null; // null = all 20 steps are done
   selected: string | null;
   selectedRole: string;
+  warning: string; // what this pick costs later in the series, '' when nothing
   myTeam: string;
   opponent: string;
   seriesResult: string; // '' while the series is still going
@@ -33,6 +34,7 @@ export function LockBar(props: Props) {
         {step && <div className={`small c-${step.side}`}>{step.name}</div>}
         {step && <div className={selected ? 'lock-name' : 'lock-name muted'}>{selected ?? 'Choose a champion'}</div>}
         {step && selected && <div className="muted small lock-role">{selectedRole}</div>}
+        <div className="c-amber small lock-warning" role="status">{props.warning}</div>
         {!step && <div className="lock-name">{seriesResult || 'Who won this game?'}</div>}
       </div>
 

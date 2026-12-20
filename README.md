@@ -13,7 +13,7 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 |---|---|---|
 | | **Home** | Shows the Fearless problem on a live champion board. **See an example series** opens a past best-of-5 at Game 4 with 30 champions already locked, using only the games played before it. If you have a series in progress, you can continue it from here. |
 | 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch and by blue or red side. |
-| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. The ideas for the current step sit above the champions, and the lock button is always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. |
+| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. The ideas for the current step sit above the champions, and the lock button is always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. **Use now or save** says, role by role, which comfort pick to play in this game and which to keep for a later one, and the lock bar warns when a pick leaves a role short. |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. |
 | 4 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
 | | **Data warnings** | Says when a team's last game is more than 180 days older than the newest game in the data, or when there are few games to go on. Older teams are grouped apart in the menus. |
@@ -47,13 +47,14 @@ web/src/
   types.ts             shape of stats.json
   lib/draft.ts         the 20-step pro draft order (blue or red first) and its four phases
   lib/stats.ts         tendencies, champion pool, Fearless locks, ban scoring
+  lib/savePlan.ts      which comfort picks to use now or save for a later game
   lib/champions.ts     the full champion list and the name search
   lib/session.ts       keeps the series in the browser (localStorage)
   lib/example.ts       finds the past series shown as the example
   lib/loadData.ts      loads stats.json, falls back to the demo file
   lib/hooks.ts         usePrefersReducedMotion, useCountdown, useHashTab
   components/          one file per feature, plus the draft room's parts
-                       (Home, SideColumn, ChampionGrid, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel),
+                       (Home, SideColumn, ChampionGrid, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel, SavePanel),
                        Footer, and InfoPage (help, terms of use, privacy)
   App.tsx              shared settings and the tabs
 web/scripts/
@@ -71,6 +72,16 @@ web/scripts/
 
 Only champions picked by the team in the sample and still available to ban are ranked. The reason shown alongside each score reports its pick count when available, wins, and remaining same-role options.
 
+### Use now or save
+
+A comfort pick is a champion we picked 2 or more times in the sample. For each role we compare our comfort picks that Fearless has not locked with the number of games that may still be played (this one included).
+
+- More comfort picks than games: play the best one (most picks plus wins).
+- Not more comfort picks than games: keep the best one and play the next one, unless the opponent picked the best one in 2 or more games, because they may take it first.
+- Last game, or one more loss ends the series: save nothing.
+
+A champion banned in this game still counts as left, because a ban lasts one game only. With real best-of-5 series, this finds a champion to save in about 1 of 5 roles in Games 1 to 3. This is a simple rule, not a tested prediction like the ban score.
+
 ### Does it work?
 
 We tested the score on real pro drafts. For each draft, we ranked champions using **only earlier games** (the team's last 20, with at least 10 needed) and counted how many of the top 5 the team really picked. Champions banned in that game or locked by Fearless were left out for both methods.
@@ -85,6 +96,13 @@ Result on the newest 30% of matches by date (729 team drafts). The score was not
 Limits: this measures how well we predict **picks**, not whether a ban wins the game. Champion roles were worked out from all games, but the result is almost the same without role data (1.34), so the role part explains *why* to ban more than it improves the prediction.
 
 To repeat it, build `stats.json` (below), then run `npm run backtest` in the `web` folder.
+
+## Built with JetBrains tools
+
+- **WebStorm** is the project's editor. Its shared project files are in `.idea/`.
+- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes and the change that keeps the brief on one page. Its project rules are in `.junie/guidelines.md`.
+
+The first version and most of the later screens were built with Claude Code, which also reviewed Junie's changes.
 
 ## Run it
 

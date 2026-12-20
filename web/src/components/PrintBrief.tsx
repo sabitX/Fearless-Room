@@ -3,6 +3,7 @@
 
 import type { Game, GameDraft } from '../types';
 import { canShowBanSuggestions, PHASES } from '../lib/draft';
+import { planSaves } from '../lib/savePlan';
 import { championPool, lockedBefore, poolByRole, rankBans, record, tendenciesByPhase, type ChampionCount } from '../lib/stats';
 
 interface Props {
@@ -29,7 +30,9 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
   const currentGameLocked = lockedBefore(series, series.length - 1);
   // Our most-played champions that are still open, so the players see what they can fall back on.
   const seriesRunning = series[series.length - 1].result === null;
-  const ourOpen = poolByRole(ourPool, roles, currentGameLocked);
+  const bestFirst = [...ourPool].sort((a, b) => b.count + b.wins - (a.count + a.wins) || a.champion.localeCompare(b.champion)); // same order as rankPool
+  const ourOpen = poolByRole(bestFirst, roles, currentGameLocked);
+  const savePlan = planSaves(ourPool, pool, roles, series, gamesInSeries);
   const ourCount = new Map(ourPool.map((c) => [c.champion, c]));
   const banReasons = new Map(
     rankBans(allGames, opponent, n, roles, currentGameLocked, Math.max(5, banPlan.length)).map((suggestion) => [
@@ -152,6 +155,14 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
                   })}
                 </tr>
               ))}
+              <tr>
+                {savePlan.roles.map((r) => (
+                  <td key={r.role}>
+                    <strong>{r.picked ? 'Picked' : 'Use'}:</strong> {r.picked ?? r.use?.champion ?? '-'}
+                    {r.save && <><br /><strong>Save:</strong> {r.save.champion}</>}
+                  </td>
+                ))}
+              </tr>
             </tbody>
           </table>
         </>

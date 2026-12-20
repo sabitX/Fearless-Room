@@ -36,6 +36,14 @@ function Help({ isDemo }: { isDemo: boolean }) {
         that role. Use it to compare champions, not as a chance of winning.
       </p>
 
+      <h3>What does "Use now or save" mean?</h3>
+      <p>
+        A pick can be used only once in a series. When your team has few comfort picks (picked 2 or more times) left in a role, the draft room says which
+        one to play now and which one to keep. It does not save a champion the opponent also plays, and it saves nothing in
+        the last game or when one more loss ends the series. It is a simple rule based on past picks and wins, so the coach
+        decides.
+      </p>
+
       <h3>Why can't I change the side or who drafts first?</h3>
       <p>Both are fixed after the first ban. Use Undo or Restart game, then change them.</p>
 

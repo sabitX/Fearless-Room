@@ -12,6 +12,7 @@ import type { GameDraft } from '../types';
 import { draftOrder, hasProgress, newGameDraft, otherSide, phaseOf, stepName } from '../lib/draft';
 import { lockedBefore, picksOf, poolByRole, rankBans, rankPool, scoutChampion, type ChampionCount } from '../lib/stats';
 import type { Game } from '../types';
+import { pickWarning, planSaves } from '../lib/savePlan';
 import { useCountdown, usePrefersReducedMotion } from '../lib/hooks';
 import { SideColumn } from './SideColumn';
 import { ChampionGrid, type TileStatus } from './ChampionGrid';
@@ -20,6 +21,7 @@ import { LockBar } from './LockBar';
 import { BanPlan } from './BanPlan';
 import { FearlessRing } from './FearlessRing';
 import { PoolPanel } from './PoolPanel';
+import { SavePanel } from './SavePanel';
 
 const STEP_SECONDS = 30;
 
@@ -112,6 +114,12 @@ export function DraftRoom(props: Props) {
       suggestions = rankBans(allGames, opponent, opponentGames.length, roles, unavailable, 3);
     }
   }
+
+  // --- Use now or save: which comfort picks to keep for a later game -----------
+  const savePlan = planSaves(ourPool, opponentPool, roles, series, gamesInSeries);
+  const ourPickNow = !draftDone && actingIsUs && order[step].type === 'pick';
+  const saved = new Set(ourPickNow ? savePlan.roles.map((r) => r.save?.champion) : []);
+  const warning = ourPickNow && selected ? pickWarning(savePlan, ourPool, roles, selected) : '';
 
   // --- Actions --------------------------------------------------------------
   function updateLive(change: Partial<GameDraft>) {
@@ -306,6 +314,7 @@ export function DraftRoom(props: Props) {
                 <span className="mono muted">{i + 1}</span>
                 <b className="sug-name">{s.champion}</b>
                 <span className="muted small">{roles[s.champion] ?? ''}</span>
+                {saved.has(s.champion) && <span className="c-amber small">Save for later</span>}
               </span>
               <span className="muted small sug-why">{s.reason}</span>
             </button>
@@ -357,6 +366,8 @@ export function DraftRoom(props: Props) {
         <SideColumn side="red" teamName={redTeam} firstSide={live.firstSide} pools={openByRole.red} slots={live.slots} currentStep={currentStep} poppedStep={poppedStep} />
       </div>
 
+      {!draftDone && <SavePanel plan={savePlan} team={myTeam} game={gameIndex + 1} />}
+
       <PoolPanel
         teams={[
           { name: myTeam, pool: ourPool, ours: true },
@@ -384,6 +395,7 @@ export function DraftRoom(props: Props) {
         step={draftDone ? null : { name: stepName(step, live.firstSide), ...order[step] }}
         selected={selected}
         selectedRole={selected ? (roles[selected] ?? 'Unknown role') : ''}
+        warning={warning}
         myTeam={myTeam}
         opponent={opponent}
         seriesResult={seriesResult}
