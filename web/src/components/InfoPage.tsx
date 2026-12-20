@@ -43,6 +43,12 @@ function Help({ isDemo }: { isDemo: boolean }) {
         its own recent-game sample; small samples are only hints.
       </p>
 
+      <h3>What does Mirror show?</h3>
+      <p>
+        Mirror checks whether your picks were in the top five predictions from your earlier games. It needs at least 10
+        earlier games for each draft, and a predictable pick is not necessarily a bad one.
+      </p>
+
       <h3>What does "Use now or save" mean?</h3>
       <p>
         A pick can be used only once in a series. When your team has few comfort picks (picked 2 or more times) left in a role, the draft room says which

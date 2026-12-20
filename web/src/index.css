@@ -149,6 +149,11 @@ nav.tabs { position: relative; }
 }
 nav.tabs button:focus-visible { outline-offset: -4px; }
 
+@media (max-width: 860px) {
+  nav.tabs { width: 100%; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 24px; }
+  nav.tabs::-webkit-scrollbar { display: none; }
+}
+
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: 14px;
@@ -179,6 +184,29 @@ nav.tabs button:focus-visible { outline-offset: -4px; }
 .tendencies .tendency-row { position: relative; }
 .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.mirror-comparison { margin: 0 0 4px; }
+.mirror-note { margin: 0 0 16px; }
+.mirror-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 12px; padding: 2px 2px 8px; }
+.mirror-tile {
+  flex: 0 0 104px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 76px; padding: 8px;
+  color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; text-align: left;
+}
+.mirror-tile.selected { border-color: var(--amber); }
+.mirror-tile-title { font-weight: 600; }
+.mirror-tile-date { color: var(--muted); font-size: 11px; font-family: var(--mono); }
+.mirror-squares { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 3px; }
+.mirror-square { aspect-ratio: 1; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); }
+.mirror-square.called { background: var(--amber); border-color: var(--amber); }
+.mirror-selected { margin: 0 0 12px; }
+.mirror-selected h3 { overflow-wrap: anywhere; }
+.mirror-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 6px 12px; list-style: none; margin: 0; padding: 0; }
+.mirror-picks li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin: 0; padding: 7px 0; border-top: 1px solid var(--line); }
+.mirror-status { color: var(--muted); font-size: 13px; }
+.mirror-status.called { color: var(--amber); }
+.mirror-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.mirror-panels .panel { min-width: 0; }
+.mirror-panels h3 { overflow-wrap: anywhere; }
+.mirror-panels li { overflow-wrap: anywhere; }
 ol { padding-left: 20px; margin: 0; }
 li { margin: 6px 0; }
 .evidence { color: var(--muted); font-size: 13px; margin-left: 8px; font-family: var(--mono); }

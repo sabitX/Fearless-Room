@@ -17,13 +17,15 @@ import { DraftRoom } from './components/DraftRoom';
 import { hasProgress, newGameDraft } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
 import { PrintBrief } from './components/PrintBrief';
+import { Mirror } from './components/Mirror';
 
-type Tab = InfoTab | 'home' | 'tendencies' | 'planner' | 'bans' | 'brief';
+type Tab = InfoTab | 'home' | 'tendencies' | 'planner' | 'bans' | 'mirror' | 'brief';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'tendencies', label: 'Opponent tendencies' },
   { id: 'planner', label: 'Draft room' },
   { id: 'bans', label: 'Ban suggestions' },
+  { id: 'mirror', label: 'Mirror' },
   { id: 'brief', label: 'Pre-match brief' },
 ];
 
@@ -398,6 +400,9 @@ export default function App() {
           roles={roles}
           sampleSize={opponentGames.length}
         />
+      )}
+      {tab === 'mirror' && (
+        <Mirror myTeam={myTeam} opponent={opponent} allGames={games} roles={roles} sample={sample} series={series} />
       )}
       {tab === 'brief' && (
         <PrintBrief

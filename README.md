@@ -18,7 +18,8 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 | 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch, blue or red side, and game in series; compare the draft in Games 1, 2 and 3 to 5. |
 | 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. The ideas for the current step sit above the champions, and the lock button is always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. **Use now or save** says, role by role, which comfort pick to play in this game and which to keep for a later one, and the lock bar warns when a pick leaves a role short. |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. |
-| 4 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
+| 4 | **Mirror** | Shows how often an opponent could have predicted our picks from earlier games, with called picks, under-the-radar champions, and bans they might use against us. |
+| 5 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
 | | **Data warnings** | Says when a team's last game is more than 180 days older than the newest game in the data, or when there are few games to go on. Older teams are grouped apart in the menus. |
 | | **Saved series** | The series is kept in your own browser, so a refresh does not lose it. The app asks before clearing a draft. |
 | | **Share a series** | **Save file** puts the series on your computer. **Open file** opens it again, also on another coach's computer with the same match data. Nothing is uploaded. |
@@ -52,6 +53,7 @@ web/src/
   lib/draft.ts         the 20-step pro draft order (blue or red first) and its four phases
   lib/stats.ts         tendencies, champion pool, Fearless locks, ban scoring
   lib/savePlan.ts      which comfort picks to use now or save for a later game
+  lib/mirror.ts        which of our own picks an opponent could have predicted
   lib/champions.ts     the full champion list and the name search
   lib/session.ts       keeps the series in the browser (localStorage), and the series file
   lib/example.ts       finds the past series shown as the example
