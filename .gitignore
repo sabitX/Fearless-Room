@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------
+# Sky's The Limit 2026 hackathon data: licensed, must NEVER be committed.
+# This includes the raw GRID files AND anything made from them.
+# ---------------------------------------------------------------
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+# stats.json is built from GRID data by scripts/build_stats.py
+web/public/data/stats.json
+# meta/ copies from the starter repo
+meta/
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
