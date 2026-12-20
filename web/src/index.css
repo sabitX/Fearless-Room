@@ -1,0 +1,75 @@
+/* index.css - all styles for Fearless Room. Plain CSS, no framework. */
+
+:root {
+  --bg: #0f1420;
+  --panel: #182033;
+  --line: #2a3550;
+  --text: #e8ecf4;
+  --muted: #94a0b8;
+  --accent: #4fb3ff; /* our own blue */
+  --danger: #ff6b6b;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body { margin: 0; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px 24px 48px; }
+h1 { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
+h2 { margin-top: 24px; }
+h3 { margin: 0 0 8px; }
+h4 { margin: 12px 0 6px; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); padding: 40px; }
+
+.demo-banner { background: #3a2f10; border: 1px solid #806a20; padding: 8px 12px; border-radius: 6px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0; }
+.controls label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); gap: 4px; }
+
+select, input, button {
+  font: inherit; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+
+nav { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+nav button.active { background: var(--accent); color: #04121f; border-color: var(--accent); font-weight: 600; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+ol { padding-left: 20px; margin: 0; }
+li { margin: 6px 0; }
+.evidence { color: var(--muted); font-size: 0.85rem; margin-left: 8px; }
+.reason { color: var(--muted); font-size: 0.85rem; }
+
+/* Series planner */
+.game-card { margin-bottom: 14px; }
+.pick-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pick-columns input { display: block; width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.input-error { border-color: var(--danger); background: #3a1a1f; }
+.meter { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-bottom: 10px; }
+.meter div { height: 100%; background: var(--accent); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 0.85rem; }
+.chip-locked { border-color: var(--line); color: var(--muted); text-decoration: line-through; opacity: 0.6; }
+
+/* Pre-match brief */
+.brief table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 0.9rem; }
+.brief th, .brief td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+.notes-box { border: 1px dashed var(--line); height: 120px; border-radius: 6px; }
+
+/* Printing: white page, hide everything that is not the brief, fit on one A4 page. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  :root { background: #fff; color: #000; }
+  .no-print { display: none !important; }
+  main { padding: 0; max-width: none; }
+  .brief { font-size: 11px; }
+  .brief th, .brief td { border-color: #999; padding: 3px 5px; }
+  .brief h2 { margin-top: 0; }
+  .notes-box { border-color: #999; height: 80px; }
+}
