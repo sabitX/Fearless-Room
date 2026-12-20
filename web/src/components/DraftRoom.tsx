@@ -18,6 +18,7 @@ import { ScoutCard } from './ScoutCard';
 import { HoldButton } from './HoldButton';
 import { BanPlan } from './BanPlan';
 import { FearlessRing } from './FearlessRing';
+import { PoolPanel } from './PoolPanel';
 
 const STEP_SECONDS = 30;
 
@@ -117,7 +118,17 @@ export function DraftRoom(props: Props) {
     setSelected(null);
   }
 
+  // Nothing drafted yet, but there is an earlier game: undo takes back who won it.
+  const canReopen = live.result !== null || (step === 0 && gameIndex > 0);
+
   function undo() {
+    if (canReopen) {
+      const finished = live.result !== null ? gameIndex : gameIndex - 1;
+      setSeries([...series.slice(0, finished), { ...series[finished], result: null }]);
+      setFreshlyLocked([]);
+      setHighlightGame(0);
+      return;
+    }
     const last = draftDone ? 19 : step - 1;
     if (last < 0) return;
     const slots = [...live.slots];
@@ -271,9 +282,9 @@ export function DraftRoom(props: Props) {
                   <button className="btn btn-light" onClick={() => finishGame('lost')}>{opponent} won</button>
                 </div>
               )}
-              <button className="btn btn-ghost" disabled={currentStep === 0 || live.result !== null} onClick={undo}>
+              <button className="btn btn-ghost" disabled={currentStep === 0 && !canReopen} onClick={undo}>
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L2 7l4 4M2 7h8a4 4 0 010 8H8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                Undo last step
+                {canReopen ? `Undo Game ${live.result !== null ? gameIndex + 1 : gameIndex} result` : 'Undo last step'}
               </button>
             </div>
           </div>
@@ -311,6 +322,16 @@ export function DraftRoom(props: Props) {
           highlightGame={highlightGame}
         />
       </div>
+
+      <PoolPanel
+        teams={[
+          { name: myTeam, pool: ourPool, ours: true },
+          { name: opponent, pool: opponentPool, ours: false },
+        ]}
+        roles={roles}
+        series={series}
+        unavailable={unavailable}
+      />
     </div>
   );
 }

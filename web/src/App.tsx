@@ -78,7 +78,7 @@ export default function App() {
   const banPlan = savedBanPlan ?? suggestedBanPlan;
   const updateBanPlan = (plan: string[]) => setSavedBanPlan(plan);
   const updateSeries = (nextSeries: GameDraft[]) => {
-    if (nextSeries.length > series.length) setSavedBanPlan(null);
+    if (nextSeries.length !== series.length) setSavedBanPlan(null); // a different game is live now
     setSeries(nextSeries);
   };
 
@@ -177,7 +177,7 @@ export default function App() {
         </nav>
       </header>
 
-      {tab === 'tendencies' && <Tendencies opponent={opponent} opponentGames={opponentGames} />}
+      {tab === 'tendencies' && <Tendencies key={opponent} opponent={opponent} allGames={games} sample={sample} />}
       {tab === 'planner' && (
         <DraftRoom
           myTeam={myTeam}

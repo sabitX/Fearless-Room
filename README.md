@@ -9,9 +9,9 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 
 | # | Feature | What it shows |
 |---|---|---|
-| 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". |
-| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, and a ring showing how much of the opponent's pool is still open. |
-| 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it and how often they win with it). Champions already locked by Fearless are never suggested. |
+| 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch and by blue or red side. |
+| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. |
+| 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. |
 | 4 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game and a notes box. |
 
 ## How it works
@@ -45,11 +45,13 @@ web/src/
   lib/loadData.ts      loads stats.json, falls back to the demo file
   lib/hooks.ts         usePrefersReducedMotion, useCountdown
   components/          one file per feature, plus the draft room's parts
-                       (SideColumn, ChampionGrid, ScoutCard, HoldButton, BanPlan, FearlessRing)
+                       (SideColumn, ChampionGrid, ScoutCard, HoldButton, BanPlan, FearlessRing, PoolPanel)
   App.tsx              shared settings and the tabs
+web/scripts/
+  backtest.ts          checks the ban score against real past drafts
 ```
 
-### The ban score, in one line
+### The ban score
 
 `score = 100 × P × (0.5 + W) × (1 + D) / 3`.
 
@@ -59,6 +61,21 @@ web/src/
 - `D` is the champion's share of `P` among the team's still-open picks in the same role. It is 0 when the champion's role is unknown.
 
 Only champions picked by the team in the sample and still available to ban are ranked. The reason shown alongside each score reports its pick count when available, wins, and remaining same-role options.
+
+### Does it work?
+
+We tested the score on real pro drafts. For each draft, we ranked champions using **only earlier games** (the team's last 20, with at least 10 needed) and counted how many of the top 5 the team really picked. Champions banned in that game or locked by Fearless were left out for both methods.
+
+Result on the newest 30% of matches by date (729 team drafts). The score was not tuned on any of the data.
+
+| Method | Real picks found in the top 5 | Drafts with at least 1 hit |
+|---|---|---|
+| Simple score (picks + wins) | 1.07 | 70.5% |
+| **Our score** | **1.36** | **82.7%** |
+
+Limits: this measures how well we predict **picks**, not whether a ban wins the game. Champion roles were worked out from all games, but the result is almost the same without role data (1.34), so the role part explains *why* to ban more than it improves the prediction.
+
+To repeat it, build `stats.json` (below), then run `npm run backtest` in the `web` folder.
 
 ## Run it
 
@@ -109,10 +126,10 @@ Open http://localhost:5173. To print the brief, open tab 4 and click **Print / S
 
 ## Roadmap (next steps)
 
-- [ ] Patch filter on the tendencies tab
-- [ ] Blue side / red side split
-- [ ] Unit tests for `web/src/lib/stats.ts` (Vitest)
+- [x] Patch filter on the tendencies tab
+- [x] Blue side / red side split
+- [x] Unit tests for `web/src/lib/stats.ts` (Vitest, `npm test`)
 - [ ] Save the series in `localStorage` so it survives a page refresh
-- [ ] Track **our own** pool shrinking, not only the opponent's
+- [x] Track **our own** pool shrinking, not only the opponent's
 - [ ] Optional auto-pick from the ban plan when the timer hits 0:00 (today the timer only warns)
 - [x] Weight recent games more in the ban score

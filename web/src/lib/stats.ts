@@ -3,7 +3,7 @@
 // That makes them easy to test and easy to explain.
 
 import type { Game, GameDraft } from '../types';
-import { DRAFT_ORDER, PHASES, phaseOf, type Phase } from './draft';
+import { DRAFT_ORDER, PHASES, phaseOf, type Phase, type Side } from './draft';
 
 /** All team names, the team with the most games first. */
 export function listTeams(games: Game[]): string[] {
@@ -36,6 +36,20 @@ export function listChampions(games: Game[]): string[] {
 export function gamesOf(games: Game[], team: string, limit: number): Game[] {
   const played = games.filter((g) => g.blue === team || g.red === team);
   return limit > 0 ? played.slice(-limit) : played;
+}
+
+/** The patches a team played on, newest first, with how many games on each. allGames is oldest first. */
+export function patchesOf(allGames: Game[], team: string): { patch: string; games: number }[] {
+  const count = new Map<string, number>();
+  for (const g of gamesOf(allGames, team, 0).reverse()) count.set(g.patch, (count.get(g.patch) ?? 0) + 1);
+  return [...count.entries()].map(([patch, games]) => ({ patch, games }));
+}
+
+/** A team's games on one patch and/or one side. An empty filter value means "any". */
+export function filterGames(allGames: Game[], team: string, filter: { patch: string; side: Side | '' }): Game[] {
+  return gamesOf(allGames, team, 0).filter(
+    (g) => (filter.patch === '' || g.patch === filter.patch) && (filter.side === '' || g[filter.side] === team),
+  );
 }
 
 /** One row of a "top champions" table, with the evidence behind it. */
@@ -137,6 +151,35 @@ export function lockedBefore(series: GameDraft[], gameIndex: number): Map<string
     for (const c of picksOf(series[i])) locked.set(c, i + 1);
   }
   return locked;
+}
+
+const ROLE_ORDER = ['Top', 'Jungle', 'Mid', 'Bot', 'Support'];
+
+/** One role of a team's pool: how many champions they picked there, and which are still open. */
+export interface RolePool {
+  role: string;
+  total: number;
+  open: string[]; // most picked first
+}
+
+/** Split a pool by role and drop the champions that are not available. */
+export function poolByRole(
+  pool: ChampionCount[],
+  roles: Record<string, string>,
+  unavailable: { has(champion: string): boolean },
+): RolePool[] {
+  return ROLE_ORDER.map((role) => {
+    const inRole = pool.map((c) => c.champion).filter((c) => roles[c] === role);
+    return { role, total: inRole.length, open: inRole.filter((c) => !unavailable.has(c)) };
+  });
+}
+
+/** How many champions of a pool were open at the start of each game drafted so far. */
+export function openPerGame(pool: ChampionCount[], series: GameDraft[]): number[] {
+  return series.map((_, i) => {
+    const locked = lockedBefore(series, i);
+    return pool.filter((c) => !locked.has(c.champion)).length;
+  });
 }
 
 /** A pick or ban idea with the reason we show to the coach. */

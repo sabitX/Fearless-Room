@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { DraftAction, Game } from '../types';
-import { initialTeamSelection, rankBans } from './stats';
+import { newGameDraft } from './draft';
+import {
+  championPool, filterGames, gamesOf, initialTeamSelection, lockedBefore, openPerGame, patchesOf, poolByRole, rankBans, rankPool, tendenciesByPhase,
+} from './stats';
 
 function action(type: DraftAction['type'], team: string, champion: string): DraftAction {
   return { seq: 1, type, team, champion };
@@ -37,6 +40,85 @@ describe('initialTeamSelection', () => {
 
   it('selects the first team and then the next team when Cloud9 is absent', () => {
     expect(initialTeamSelection(['Team A', 'Team B', 'Team C'])).toEqual({ myTeam: 'Team A', opponent: 'Team B' });
+  });
+});
+
+describe('filterGames and patchesOf', () => {
+  const games = [
+    { ...game(1, []), patch: '16.9' },
+    { ...game(2, []), patch: '16.10', blue: 'Red', red: 'Blue' },
+    { ...game(3, []), patch: '16.10' },
+    { ...game(4, []), patch: '16.11', blue: 'Other', red: 'Red' },
+  ];
+
+  it('lists only the team\'s patches, newest first', () => {
+    expect(patchesOf(games, 'Blue')).toEqual([{ patch: '16.10', games: 2 }, { patch: '16.9', games: 1 }]);
+  });
+
+  it('filters by patch, by side, and by both', () => {
+    const numbers = (patch: string, side: 'blue' | 'red' | '') => filterGames(games, 'Blue', { patch, side }).map((g) => g.gameNumber);
+    expect(numbers('', '')).toEqual([1, 2, 3]);
+    expect(numbers('16.10', '')).toEqual([2, 3]);
+    expect(numbers('', 'red')).toEqual([2]);
+    expect(numbers('16.10', 'blue')).toEqual([3]);
+  });
+});
+
+describe('Fearless locks and pools', () => {
+  // Step 0 is a ban and step 6 is the first pick (see DRAFT_ORDER).
+  const draft = (ban: string, pick: string) => {
+    const d = newGameDraft('blue');
+    d.slots[0] = ban;
+    d.slots[6] = pick;
+    return d;
+  };
+  const series = [draft('A', 'B'), draft('C', 'D'), newGameDraft('blue')];
+  const pool = ['A', 'B', 'D', 'E'].map((champion) => ({ champion, count: 1, wins: 0 }));
+
+  it('locks picks but not bans for later games', () => {
+    expect([...lockedBefore(series, 0).keys()]).toEqual([]);
+    expect([...lockedBefore(series, 2).entries()]).toEqual([['B', 1], ['D', 2]]);
+  });
+
+  it('counts how many champions were open at the start of each game', () => {
+    expect(openPerGame(pool, series)).toEqual([4, 3, 2]);
+  });
+
+  it('splits a pool by role and hides unavailable champions', () => {
+    const result = poolByRole(pool, { A: 'Top', B: 'Top', D: 'Mid' }, new Set(['B', 'D']));
+    expect(result.map((r) => r.role)).toEqual(['Top', 'Jungle', 'Mid', 'Bot', 'Support']);
+    expect(result[0]).toEqual({ role: 'Top', total: 2, open: ['A'] });
+    expect(result[2]).toEqual({ role: 'Mid', total: 1, open: [] });
+  });
+});
+
+describe('gamesOf, championPool, tendenciesByPhase and rankPool', () => {
+  const games = [
+    game(1, [action('pick', 'Blue', 'A'), action('pick', 'Red', 'Z')]),
+    game(2, [{ ...action('pick', 'Blue', 'A'), seq: 7 }, { ...action('ban', 'Blue', 'C'), seq: 13 }], { winner: 'Red' }),
+    game(3, [action('pick', 'Blue', 'B')]),
+  ];
+
+  it('keeps the newest games of a team', () => {
+    expect(gamesOf(games, 'Blue', 2).map((g) => g.gameNumber)).toEqual([2, 3]);
+    expect(gamesOf(games, 'Blue', 0)).toHaveLength(3);
+    expect(gamesOf(games, 'Nobody', 0)).toEqual([]);
+  });
+
+  it('counts only the team\'s own picks and wins', () => {
+    expect(championPool(games, 'Blue')).toEqual([{ champion: 'A', count: 2, wins: 1 }, { champion: 'B', count: 1, wins: 1 }]);
+  });
+
+  it('puts each action in its draft phase', () => {
+    const phases = tendenciesByPhase(games, 'Blue');
+    expect(phases['Pick phase 1'].map((c) => c.champion)).toEqual(['A']);
+    expect(phases['Ban phase 2'].map((c) => c.champion)).toEqual(['C']);
+  });
+
+  it('ranks a pool by picks plus wins and never suggests a locked champion', () => {
+    const pool = championPool(games, 'Blue');
+    expect(rankPool(pool, 3, new Set()).map((s) => [s.champion, s.score])).toEqual([['A', 3], ['B', 2]]);
+    expect(rankPool(pool, 3, new Set(['A'])).map((s) => s.champion)).toEqual(['B']);
   });
 });
 
