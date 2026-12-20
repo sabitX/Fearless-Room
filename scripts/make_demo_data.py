@@ -15,19 +15,22 @@ import random
 random.seed(42)  # same "random" data every run
 
 TEAMS = ["Skyline Wolves", "Harbor Owls", "Neon Foxes", "Iron Lanterns"]
-CHAMPIONS = [
-    "Ahri", "Azir", "Corki", "Orianna", "Syndra", "Taliyah", "Viktor", "Yone",
-    "Jarvan IV", "Lee Sin", "Maokai", "Sejuani", "Vi", "Wukong", "Xin Zhao", "Skarner",
-    "Aatrox", "Gnar", "Jax", "K'Sante", "Renekton", "Rumble", "Gragas", "Ambessa",
-    "Ezreal", "Kai'Sa", "Kalista", "Varus", "Xayah", "Jinx", "Corki", "Zeri",
-    "Alistar", "Braum", "Nautilus", "Rakan", "Rell", "Renata Glasc", "Leona", "Poppy",
-    "Akali", "Galio", "Hwei", "LeBlanc", "Sylas", "Tristana", "Zoe", "Cassiopeia",
-    "Graves", "Nidalee", "Pantheon", "Trundle", "Zyra", "Elise", "Kindred", "Viego",
-    "Camille", "Fiora", "Gwen", "Irelia", "Ornn", "Sion", "Gangplank", "Kennen",
-    "Aphelios", "Ashe", "Caitlyn", "Draven", "Lucian", "Miss Fortune", "Senna", "Smolder",
-    "Bard", "Karma", "Lulu", "Milio", "Neeko", "Thresh", "Taric", "Yuumi",
-]
-CHAMPIONS = sorted(set(CHAMPIONS))
+# A few champions per role, so the demo role filter works.
+ROLES = {
+    "Top": ["Aatrox", "Gnar", "Jax", "K'Sante", "Renekton", "Rumble", "Ambessa", "Camille", "Fiora", "Gwen",
+            "Ornn", "Sion", "Gangplank", "Kennen"],
+    "Jungle": ["Jarvan IV", "Lee Sin", "Maokai", "Sejuani", "Vi", "Wukong", "Xin Zhao", "Skarner", "Graves",
+               "Nidalee", "Pantheon", "Trundle", "Elise", "Viego"],
+    "Mid": ["Ahri", "Azir", "Corki", "Orianna", "Syndra", "Taliyah", "Viktor", "Yone", "Akali", "Galio",
+            "Hwei", "LeBlanc", "Sylas", "Cassiopeia"],
+    "Bot": ["Ezreal", "Kai'Sa", "Kalista", "Varus", "Xayah", "Jinx", "Zeri", "Aphelios", "Ashe", "Caitlyn",
+            "Draven", "Lucian", "Miss Fortune", "Smolder"],
+    "Support": ["Alistar", "Braum", "Nautilus", "Rakan", "Rell", "Renata Glasc", "Leona", "Poppy", "Bard",
+                "Karma", "Lulu", "Milio", "Thresh", "Taric"],
+}
+ROLE_OF = {c: r for r, champs in ROLES.items() for c in champs}
+ROLE_ORDER = ["Top", "Jungle", "Mid", "Bot", "Support"]
+CHAMPIONS = sorted(ROLE_OF)
 
 # Pro draft order: who acts at each of the 20 steps ("B" = blue, "R" = red).
 ORDER = [("ban", "B"), ("ban", "R")] * 3 + [
@@ -40,12 +43,21 @@ ORDER = [("ban", "B"), ("ban", "R")] * 3 + [
 FAVOURITES = {t: random.sample(CHAMPIONS, 10) for t in TEAMS}
 
 
-def choose(team, unavailable):
-    """Pick a champion for a team: often a favourite, never one already unavailable."""
-    options = [c for c in FAVOURITES[team] if c not in unavailable]
-    if options and random.random() < 0.7:
-        return random.choice(options)
-    return random.choice([c for c in CHAMPIONS if c not in unavailable])
+def choose(team, unavailable, role=None):
+    """Pick a champion for a team: often a favourite, never one already unavailable.
+    If role is given, only champions of that role (so each team gets one per role)."""
+    allowed = [c for c in CHAMPIONS if c not in unavailable and (role is None or ROLE_OF[c] == role)]
+    favourites = [c for c in FAVOURITES[team] if c in allowed]
+    if favourites and random.random() < 0.7:
+        return random.choice(favourites)
+    return random.choice(allowed)
+
+
+def lineup(team, actions):
+    """[player, champion] in Top-Jungle-Mid-Bot-Support order, like the real file."""
+    picks = [a["champion"] for a in actions if a["team"] == team and a["type"] == "pick"]
+    picks.sort(key=lambda c: ROLE_ORDER.index(ROLE_OF[c]))
+    return [[f"{team.split()[0]} {ROLE_ORDER[i]}", c] for i, c in enumerate(picks)]
 
 
 games = []
@@ -64,9 +76,13 @@ for month in range(1, 7):
                 blue, red = (a, b) if game_number % 2 else (b, a)
                 unavailable = set(used_in_series)
                 actions = []
+                roles_left = {blue: list(ROLE_ORDER), red: list(ROLE_ORDER)}
                 for seq, (kind, side) in enumerate(ORDER, start=1):
                     team = blue if side == "B" else red
-                    champ = choose(team, unavailable)
+                    role = None
+                    if kind == "pick":  # fill a random role this team still needs
+                        role = roles_left[team].pop(random.randrange(len(roles_left[team])))
+                    champ = choose(team, unavailable, role)
                     unavailable.add(champ)
                     if kind == "pick":
                         used_in_series.add(champ)
@@ -76,10 +92,12 @@ for month in range(1, 7):
                 games.append({
                     "seriesId": str(series_id), "event": "Demo League", "date": f"2026-{month:02d}-15",
                     "format": "best-of-3", "gameNumber": game_number, "patch": f"26.{month}",
-                    "blue": blue, "red": red, "winner": winner, "actions": actions,
+                    "blue": blue, "red": red, "winner": winner,
+                    "blueLineup": lineup(blue, actions), "redLineup": lineup(red, actions),
+                    "actions": actions,
                 })
 
 out = pathlib.Path(__file__).resolve().parent.parent / "web" / "public" / "data" / "demo-stats.json"
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(json.dumps({"games": games}, indent=1), encoding="utf-8")
+out.write_text(json.dumps({"roles": ROLE_OF, "games": games}, indent=1), encoding="utf-8")
 print(f"Wrote {len(games)} demo games to {out}")

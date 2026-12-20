@@ -2,8 +2,8 @@
 // All functions are "pure": same input -> same output, no side effects.
 // That makes them easy to test and easy to explain.
 
-import type { Game, PlannedGame } from '../types';
-import { PHASES, phaseOf, type Phase } from './draft';
+import type { Game, GameDraft } from '../types';
+import { DRAFT_ORDER, PHASES, phaseOf, type Phase } from './draft';
 
 /** All team names, the team with the most games first. */
 export function listTeams(games: Game[]): string[] {
@@ -55,7 +55,7 @@ export function tendenciesByPhase(teamGames: Game[], team: string): Record<Phase
   for (const g of teamGames) {
     const won = g.winner === team;
     for (const a of g.actions) {
-      if (a.team !== team) continue; // only the opponent's own actions
+      if (a.team !== team) continue; // only the team's own actions
       const counter = perPhase.get(phaseOf(a.seq))!;
       const row = counter.get(a.champion) ?? { champion: a.champion, count: 0, wins: 0 };
       row.count += 1;
@@ -91,45 +91,75 @@ export function record(teamGames: Game[], team: string): { wins: number; losses:
   return { wins, losses: teamGames.length - wins };
 }
 
+/** Real numbers about one champion for one team, for the scout card. */
+export interface ChampionScout {
+  games: number; // sample size
+  picked: number; // games the team picked it
+  wins: number; // of those, games they won
+  banned: number; // games the team banned it
+}
+
+export function scoutChampion(teamGames: Game[], team: string, champion: string): ChampionScout {
+  let picked = 0;
+  let wins = 0;
+  let banned = 0;
+  for (const g of teamGames) {
+    const mine = g.actions.filter((a) => a.team === team && a.champion === champion);
+    if (mine.some((a) => a.type === 'pick')) {
+      picked += 1;
+      if (g.winner === team) wins += 1;
+    }
+    if (mine.some((a) => a.type === 'ban')) banned += 1;
+  }
+  return { games: teamGames.length, picked, wins, banned };
+}
+
+/** The champions picked (not banned) in one drafted game. */
+export function picksOf(draft: GameDraft): string[] {
+  return draft.slots.filter((c, i): c is string => c !== null && DRAFT_ORDER[i].type === 'pick');
+}
+
 /**
  * Fearless rule: a champion picked by EITHER team in an earlier game of the
  * series cannot be picked again in this series.
- * Returns the champions that are locked before game number `gameIndex` (0-based).
+ * Returns champion -> the game number (1-based) that locked it, for games before `gameIndex` (0-based).
  */
-export function lockedBefore(plan: PlannedGame[], gameIndex: number): Set<string> {
-  const locked = new Set<string>();
-  for (let i = 0; i < gameIndex; i++) {
-    for (const c of [...plan[i].ourPicks, ...plan[i].theirPicks]) if (c) locked.add(c);
+export function lockedBefore(series: GameDraft[], gameIndex: number): Map<string, number> {
+  const locked = new Map<string, number>();
+  for (let i = 0; i < gameIndex && i < series.length; i++) {
+    for (const c of picksOf(series[i])) locked.set(c, i + 1);
   }
   return locked;
 }
 
-/** A ban idea with the reason we show to the coach. */
-export interface BanSuggestion {
+/** A pick or ban idea with the reason we show to the coach. */
+export interface Suggestion {
   champion: string;
-  picked: number; // games they picked it in the sample
-  wins: number; // of those, games they won
+  picked: number; // games picked in the sample
+  wins: number; // of those, games won
   score: number;
   reason: string;
 }
 
 /**
- * Ban suggestions for one game of the series.
+ * Rank a team's pool, skipping champions that are not available.
  *
  * Idea (simple on purpose so it is easy to explain):
- *   - Only look at champions in the opponent's pool that are still AVAILABLE
- *     (banning a champion already locked by Fearless wastes a ban).
- *   - score = times picked + times won with it.
- *     A champion they pick often AND win with scores highest.
+ *   score = times picked + times won with it.
+ *   A champion picked often AND won with scores highest.
+ *
+ * Used for:
+ *   - ban suggestions  (the OPPONENT's pool: take away their best champions)
+ *   - pick suggestions (OUR pool: our most reliable comfort picks)
  */
-export function banSuggestions(
+export function rankPool(
   pool: ChampionCount[],
   sampleSize: number,
-  locked: Set<string>,
+  unavailable: { has(champion: string): boolean },
   howMany = 5,
-): BanSuggestion[] {
+): Suggestion[] {
   return pool
-    .filter((c) => !locked.has(c.champion))
+    .filter((c) => !unavailable.has(c.champion))
     .map((c) => ({
       champion: c.champion,
       picked: c.count,
@@ -139,9 +169,4 @@ export function banSuggestions(
     }))
     .sort((a, b) => b.score - a.score || a.champion.localeCompare(b.champion))
     .slice(0, howMany);
-}
-
-/** Pool champions the opponent has already lost to Fearless before this game. */
-export function lostFromPool(pool: ChampionCount[], locked: Set<string>): ChampionCount[] {
-  return pool.filter((c) => locked.has(c.champion));
 }

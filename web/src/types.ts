@@ -1,13 +1,18 @@
-// types.ts - the shape of the data the Python script writes (stats.json).
-// Keeping the types in one file makes it easy to see what the app works with.
+// types.ts - the shape of the data the Python script writes (stats.json),
+// plus the shape of the series the coach drafts in the app.
 
-/** One step of a draft: a ban or a pick by one team. */
+import type { Side } from './lib/draft';
+
+/** One step of a real draft from the data: a ban or a pick by one team. */
 export interface DraftAction {
   seq: number; // 1..20, the order of the action in the draft
   type: 'ban' | 'pick';
   team: string; // team name that made the action
   champion: string;
 }
+
+/** [player name, champion name], in the order GRID lists the players. */
+export type LineupEntry = [string, string];
 
 /** One game (one match on Summoner's Rift) inside a series. */
 export interface Game {
@@ -20,16 +25,20 @@ export interface Game {
   blue: string;
   red: string;
   winner: string;
+  blueLineup: LineupEntry[];
+  redLineup: LineupEntry[];
   actions: DraftAction[];
 }
 
 /** The whole stats.json file. */
 export interface StatsFile {
+  roles: Record<string, string>; // champion -> "Top" | "Jungle" | "Mid" | "Bot" | "Support"
   games: Game[];
 }
 
-/** What the user has entered for one game of the planned series. */
-export interface PlannedGame {
-  ourPicks: string[]; // 5 slots, empty string = not filled yet
-  theirPicks: string[];
+/** One game the coach drafts in the Fearless draft room. */
+export interface GameDraft {
+  slots: (string | null)[]; // 20 entries, one per draft step (see DRAFT_ORDER); null = not done yet
+  ourSide: Side; // which side my team plays this game
+  result: 'won' | 'lost' | null; // null = still drafting / not finished
 }

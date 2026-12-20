@@ -2,11 +2,12 @@
 // (my team, opponent, sample size, series plan) and shows one feature tab at a time.
 
 import { useEffect, useMemo, useState } from 'react';
-import type { Game, PlannedGame } from './types';
+import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
 import { championPool, gamesOf, listChampions, listTeams } from './lib/stats';
 import { Tendencies } from './components/Tendencies';
-import { SeriesPlanner } from './components/SeriesPlanner';
+import { DraftRoom } from './components/DraftRoom';
+import { newGameDraft } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
 import { PrintBrief } from './components/PrintBrief';
 
@@ -14,19 +15,20 @@ type Tab = 'tendencies' | 'planner' | 'bans' | 'brief';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'tendencies', label: '1. Opponent tendencies' },
-  { id: 'planner', label: '2. Fearless planner' },
+  { id: 'planner', label: '2. Fearless draft room' },
   { id: 'bans', label: '3. Ban suggestions' },
   { id: 'brief', label: '4. Pre-match brief' },
 ];
 
-/** An empty plan: 5 games, 5 pick slots per team. */
-function emptyPlan(): PlannedGame[] {
-  return Array.from({ length: 5 }, () => ({ ourPicks: ['', '', '', '', ''], theirPicks: ['', '', '', '', ''] }));
+/** A new series: just Game 1, empty, with my team on blue side. */
+function newSeries(): GameDraft[] {
+  return [newGameDraft('blue')];
 }
 
 export default function App() {
   // --- State ---------------------------------------------------------------
   const [games, setGames] = useState<Game[]>([]);
+  const [roles, setRoles] = useState<Record<string, string>>({});
   const [isDemo, setIsDemo] = useState(false);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('tendencies');
@@ -34,13 +36,14 @@ export default function App() {
   const [opponent, setOpponent] = useState('');
   const [sample, setSample] = useState(20); // last N games of the opponent (0 = all)
   const [gamesInSeries, setGamesInSeries] = useState(5);
-  const [plan, setPlan] = useState<PlannedGame[]>(emptyPlan);
+  const [series, setSeries] = useState<GameDraft[]>(newSeries);
 
   // --- Load data once when the page opens ------------------------------------
   useEffect(() => {
     loadData()
       .then(({ stats, isDemo }) => {
         setGames(stats.games);
+        setRoles(stats.roles ?? {});
         setIsDemo(isDemo);
         const teams = listTeams(stats.games);
         // Default "my team" to Cloud9 Kia if it is in the data, else the first team.
@@ -55,6 +58,8 @@ export default function App() {
   const champions = useMemo(() => listChampions(games), [games]);
   const opponentGames = useMemo(() => gamesOf(games, opponent, sample), [games, opponent, sample]);
   const pool = useMemo(() => championPool(opponentGames, opponent), [opponentGames, opponent]);
+  const myGames = useMemo(() => gamesOf(games, myTeam, sample), [games, myTeam, sample]);
+  const ourPool = useMemo(() => championPool(myGames, myTeam), [myGames, myTeam]);
 
   if (error) return <main className="error">{error}</main>;
   if (games.length === 0) return <main>Loading data...</main>;
@@ -62,10 +67,13 @@ export default function App() {
   return (
     <main>
       <header className="no-print">
-        <h1>
-          <img src="/favicon.svg" alt="" width={28} height={28} /> Fearless Room
-        </h1>
-        <p className="muted">Draft prep for Fearless best-of series. {games.length} pro games loaded.</p>
+        <div className="brand">
+          <img src="/favicon.svg" alt="" width={34} height={34} />
+          <div>
+            <h1>FEARLESS ROOM</h1>
+            <div className="muted small">Draft tool for League of Legends coaches. {games.length} pro games loaded.</div>
+          </div>
+        </div>
         {isDemo && (
           <p className="demo-banner">
             Demo data (made-up teams). Run scripts/build_stats.py with the GRID data to see real games.
@@ -76,7 +84,13 @@ export default function App() {
         <div className="controls">
           <label>
             My team
-            <select value={myTeam} onChange={(e) => setMyTeam(e.target.value)}>
+            <select
+              value={myTeam}
+              onChange={(e) => {
+                setMyTeam(e.target.value);
+                setSeries(newSeries());
+              }}
+            >
               {teams.map((t) => (
                 <option key={t}>{t}</option>
               ))}
@@ -88,7 +102,7 @@ export default function App() {
               value={opponent}
               onChange={(e) => {
                 setOpponent(e.target.value);
-                setPlan(emptyPlan()); // a new opponent means a new series plan
+                setSeries(newSeries()); // a new opponent means a new series
               }}
             >
               {teams
@@ -109,14 +123,20 @@ export default function App() {
           </label>
           <label>
             Series
-            <select value={gamesInSeries} onChange={(e) => setGamesInSeries(Number(e.target.value))}>
+            <select
+              value={gamesInSeries}
+              onChange={(e) => {
+                setGamesInSeries(Number(e.target.value));
+                setSeries(newSeries());
+              }}
+            >
               <option value={3}>Best of 3</option>
               <option value={5}>Best of 5</option>
             </select>
           </label>
         </div>
 
-        <nav>
+        <nav className="tabs">
           {TABS.map((t) => (
             <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
               {t.label}
@@ -127,20 +147,24 @@ export default function App() {
 
       {tab === 'tendencies' && <Tendencies opponent={opponent} opponentGames={opponentGames} />}
       {tab === 'planner' && (
-        <SeriesPlanner
+        <DraftRoom
           myTeam={myTeam}
           opponent={opponent}
-          plan={plan}
+          series={series}
+          setSeries={setSeries}
           gamesInSeries={gamesInSeries}
-          pool={pool}
           champions={champions}
-          onChange={setPlan}
+          roles={roles}
+          opponentGames={opponentGames}
+          opponentPool={pool}
+          ourPool={ourPool}
+          ourSampleSize={myGames.length}
         />
       )}
       {tab === 'bans' && (
         <BanSuggestions
           opponent={opponent}
-          plan={plan}
+          series={series}
           gamesInSeries={gamesInSeries}
           pool={pool}
           sampleSize={opponentGames.length}
@@ -151,7 +175,7 @@ export default function App() {
           myTeam={myTeam}
           opponent={opponent}
           opponentGames={opponentGames}
-          plan={plan}
+          series={series}
           gamesInSeries={gamesInSeries}
         />
       )}

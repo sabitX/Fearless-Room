@@ -27,7 +27,7 @@ export function Tendencies({ opponent, opponentGames, topN = 5 }: Props) {
 
       <div className="grid-4">
         {PHASES.map((phase) => (
-          <div className="card" key={phase}>
+          <div className="panel" key={phase}>
             <h3>{phase}</h3>
             {byPhase[phase].length === 0 && <p className="muted">No data</p>}
             <ol>

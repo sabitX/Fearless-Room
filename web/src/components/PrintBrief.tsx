@@ -1,19 +1,19 @@
 // PrintBrief.tsx - Feature 4: a one-page pre-match brief you can print or save as PDF.
 // It reuses the same calculations as the other features, in a compact layout.
 
-import type { Game, PlannedGame } from '../types';
+import type { Game, GameDraft } from '../types';
 import { PHASES } from '../lib/draft';
-import { banSuggestions, championPool, lockedBefore, record, tendenciesByPhase } from '../lib/stats';
+import { championPool, lockedBefore, rankPool, record, tendenciesByPhase } from '../lib/stats';
 
 interface Props {
   myTeam: string;
   opponent: string;
   opponentGames: Game[];
-  plan: PlannedGame[];
+  series: GameDraft[];
   gamesInSeries: number;
 }
 
-export function PrintBrief({ myTeam, opponent, opponentGames, plan, gamesInSeries }: Props) {
+export function PrintBrief({ myTeam, opponent, opponentGames, series, gamesInSeries }: Props) {
   const n = opponentGames.length;
   if (n === 0) return <p>No games found for {opponent}.</p>;
 
@@ -67,9 +67,9 @@ export function PrintBrief({ myTeam, opponent, opponentGames, plan, gamesInSerie
           </tr>
         </thead>
         <tbody>
-          {plan.slice(0, gamesInSeries).map((_, i) => {
-            const locked = lockedBefore(plan, i);
-            const bans = banSuggestions(pool, n, locked, 3);
+          {Array.from({ length: gamesInSeries }, (_, i) => {
+            const locked = lockedBefore(series, i);
+            const bans = rankPool(pool, n, locked, 3);
             const open = pool.filter((c) => !locked.has(c.champion)).length;
             return (
               <tr key={i}>
