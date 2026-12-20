@@ -13,11 +13,12 @@ interface Props {
   topN?: number;
 }
 
-function TendencyRow({ champion, count, games }: { champion: string; count: number; games: number }) {
+/** top = the highest count in its list. Ties all count as top, so no champion looks more common than it is. */
+function TendencyRow({ champion, count, games, top }: { champion: string; count: number; games: number; top: boolean }) {
   const width = games > 0 ? (count / games) * 100 : 0;
 
   return (
-    <li className="tendency-row">
+    <li className={top ? 'tendency-row top' : 'tendency-row'}>
       <div className="tendency-row-head">
         <strong>{champion}</strong>
         <span className="evidence">
@@ -89,8 +90,13 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
         <p>No games found for {opponent} with these filters.</p>
       ) : (
         <>
+          <p className="record">
+            <span className="big-num">
+              {wins} <span className="big-of">{wins === 1 ? 'win' : 'wins'}</span> {losses} <span className="big-of">{losses === 1 ? 'loss' : 'losses'}</span>
+            </span>
+          </p>
           <p className="muted">
-            Based on {n} {n === 1 ? 'game' : 'games'} ({wins}W {losses}L), {games[0].date} to {games[n - 1].date}.
+            Based on {n} {n === 1 ? 'game' : 'games'}, {games[0].date} to {games[n - 1].date}.
             {n < 5 && ' This is a small sample, so treat it as a hint only.'}
           </p>
 
@@ -101,7 +107,7 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
                 {byPhase[phase].length === 0 && <p className="muted">No data</p>}
                 <ol>
                   {byPhase[phase].slice(0, topN).map((row) => (
-                    <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={n} />
+                    <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={n} top={row.count === byPhase[phase][0].count} />
                   ))}
                 </ol>
               </div>
@@ -136,7 +142,7 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
                     ) : (
                       <ol>
                         {summary.picks.map((row) => (
-                          <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={summary.games} />
+                          <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={summary.games} top={row.count === summary.picks[0].count} />
                         ))}
                       </ol>
                     )}
@@ -148,7 +154,7 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
                     ) : (
                       <ol>
                         {summary.bans.map((row) => (
-                          <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={summary.games} />
+                          <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={summary.games} top={row.count === summary.bans[0].count} />
                         ))}
                       </ol>
                     )}

@@ -105,7 +105,7 @@ export function ChampionGrid(props: Props) {
       </div>
 
       <div className="legend">
-        <span><b className="c-amber">G1 / G2</b> picked in an earlier game, locked by Fearless</span>
+        <span><b className="tag-fearless">G1 / G2</b> picked in an earlier game, locked by Fearless</span>
         <span><b>BAN</b> banned this game</span>
         <span><b className="c-blue">B</b> / <b className="c-red">R</b> picked this game</span>
       </div>

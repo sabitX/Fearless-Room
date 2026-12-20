@@ -10,7 +10,7 @@
   --muted: #9aa8bc;
   --blue: #5b9bff; /* blue side */
   --red: #ff8a6b; /* red side (coral) */
-  --amber: #f5c451; /* Fearless locks */
+  --amber: #f5c451; /* the main action, and in the draft room only what is live, chosen or a warning */
   --head: 'Chakra Petch', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   font-family: Inter, system-ui, sans-serif;
@@ -184,8 +184,35 @@ nav.tabs button:focus-visible { outline-offset: -4px; }
 .stage-panel .unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tendencies .tendency-row { position: relative; }
 .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-.mirror-comparison { margin: 0 0 4px; }
+.tendency-row .tendency-bar div { background: color-mix(in srgb, var(--blue) 50%, var(--line)); }
+.tendency-row.top .tendency-bar div { background: var(--blue); }
+.tendency-row:not(.top) strong { font-weight: 500; }
+.phase-panel .tendency-row.top strong { font-size: 17px; }
+
+/* One big number with a short label */
+.big-num { font-family: var(--head); font-weight: 700; font-size: 40px; line-height: 1.1; }
+.big-of { font-size: 20px; color: var(--muted); }
+.big-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
+.big-stat { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.record { margin: 4px 0 0; }
+.record .big-of { margin-right: 10px; }
+.record + p { margin-top: 2px; }
+
+/* Ban suggestions: the game being drafted now is large, the others are one row */
+.ban-now-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 6px; }
+.ban-now-head h3 { margin: 0; font-size: 22px; }
+.now-tag { color: var(--bg); background: var(--amber); border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 600; }
+.ban-rows { list-style: none; padding: 0; }
+.ban-rows li {
+  display: grid; grid-template-columns: 20px minmax(0, 2fr) minmax(0, 4fr) auto; align-items: center; gap: 2px 16px;
+  margin: 0; padding: 10px 0; border-top: 1px solid var(--line);
+}
+.ban-name { font-size: 18px; margin-right: 6px; }
+.ban-score { text-align: right; white-space: nowrap; }
+.ban-score b { display: inline-block; min-width: 34px; font-family: var(--head); font-size: 24px; line-height: 1.1; }
+.ban-others-title { margin: 20px 0 8px; }
+.ban-others { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 12px; }
+.ban-others li { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; }
 .mirror-note { margin: 0 0 16px; }
 .mirror-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 12px; padding: 2px 2px 8px; }
 .mirror-tile {
@@ -304,7 +331,7 @@ li { margin: 6px 0; }
 .tile.sel .mono-badge { border-color: var(--amber); }
 .tile-name { font-size: 12px; font-weight: 500; text-align: center; line-height: 1.2; }
 .tile-tag { font: 500 11px var(--mono); color: var(--muted); }
-.tag-fearless { color: var(--amber); }
+.tag-fearless { color: var(--text); }
 .tag-blue { color: var(--blue); }
 .tag-red { color: var(--red); }
 .tag-ban { color: var(--text); }
@@ -342,6 +369,7 @@ li { margin: 6px 0; }
 .sug-top { display: flex; align-items: center; gap: 12px; }
 .sug-name { flex: 1; font-size: 16px; }
 .save-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.save-tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
 .save-summary .btn { flex: none; }
 
 .plan-row {
@@ -428,6 +456,11 @@ li { margin: 6px 0; }
   .game-tabs > *, .game-setup > * { flex: none; }
   .controls select { width: 100%; min-height: 44px; }
   .game-tabs .btn-sm, .first-side .pill { min-height: 44px; }
+  .ban-rows li { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .ban-rows .reason { grid-column: 2 / -1; grid-row: 2; }
+  .big-num { font-size: 32px; }
+  .big-of { font-size: 16px; }
+  .phase-panel .tendency-row.top strong { font-size: inherit; }
   .banner { padding: 10px 12px; }
   .banner-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .banner-mid { grid-column: 1 / -1; grid-row: 2; }

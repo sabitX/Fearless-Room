@@ -21,7 +21,7 @@ export function FearlessRing({ opponent, open, total, history, highlightGame }: 
           <circle cx="48" cy="48" r={RADIUS} fill="none" stroke="var(--line)" strokeWidth="8" />
           <circle
             className="ring"
-            cx="48" cy="48" r={RADIUS} fill="none" stroke="var(--amber)" strokeWidth="8" strokeLinecap="round"
+            cx="48" cy="48" r={RADIUS} fill="none" stroke="var(--blue)" strokeWidth="8" strokeLinecap="round"
             strokeDasharray={`${filled.toFixed(1)} ${CIRCLE.toFixed(1)}`}
             transform="rotate(-90 48 48)"
           />
@@ -40,7 +40,7 @@ export function FearlessRing({ opponent, open, total, history, highlightGame }: 
       {history.length === 0 && <div className="muted small">Nothing yet. Finish Game 1 to lock its 10 picks.</div>}
       {history.map((h) => (
         <div key={h.game} className={h.game === highlightGame ? 'history on' : 'history'}>
-          <b className="c-amber">Game {h.game}:</b> {h.picks.join(', ')}
+          <b>Game {h.game}:</b> {h.picks.join(', ')}
         </div>
       ))}
       {history.length > 0 && <div className="muted small">Click a finished game tab at the top to light up what it locked.</div>}

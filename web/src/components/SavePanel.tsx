@@ -31,7 +31,7 @@ export function SavePanel({ plan, team, game, panelRef }: { plan: SavePlan; team
             <span>
               {r.save && (
                 <>
-                  <span className="c-amber small">Save</span> <b>{r.save.champion}</b>{' '}
+                  <span className="muted small">Save</span> <b>{r.save.champion}</b>{' '}
                   <span className="muted small">{evidence(r.save)}</span>
                 </>
               )}

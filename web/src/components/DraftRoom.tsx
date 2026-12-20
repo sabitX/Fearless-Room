@@ -305,7 +305,7 @@ export function DraftRoom(props: Props) {
           </div>
           <div className="banner-mid">
             <div className="label muted">{seriesOver ? 'Series over' : phase}</div>
-            <div aria-live="polite" className={`step-name ${draftDone ? 'c-amber' : actingSide === 'blue' ? 'c-blue' : 'c-red'}`}>
+            <div aria-live="polite" className={`step-name ${draftDone ? '' : actingSide === 'blue' ? 'c-blue' : 'c-red'}`}>
               {seriesOver ? (ourWins > theirWins ? `${myTeam} win` : `${opponent} win`) : draftDone ? 'Draft complete' : stepName(step, live.firstSide)}
             </div>
             <div className="timer">
@@ -342,7 +342,7 @@ export function DraftRoom(props: Props) {
                 <span className="mono muted">{i + 1}</span>
                 <b className="sug-name">{s.champion}</b>
                 <span className="muted small">{roles[s.champion] ?? ''}</span>
-                {saved.has(s.champion) && <span className="c-amber small">Save for later</span>}
+                {saved.has(s.champion) && <span className="save-tag">Save for later</span>}
               </span>
               <span className="muted small sug-why">{s.reason}</span>
             </button>
@@ -357,7 +357,7 @@ export function DraftRoom(props: Props) {
         {!draftDone && savedForLater.length > 0 && (
           <div className="save-summary">
             <span>
-              <span className="c-amber">Save for later:</span> {savedForLater.join(', ')}
+              <b>Save for later:</b> {savedForLater.join(', ')}
             </span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={showSaveReasons}>
               See why
@@ -394,7 +394,7 @@ export function DraftRoom(props: Props) {
               champion={scoutName}
               role={roles[scoutName] ?? 'Unknown role'}
               status={statusText}
-              statusClass={scoutStatus.kind === 'fearless' ? 'c-amber' : scoutStatus.kind === 'open' ? 'c-blue' : 'muted'}
+              statusClass={scoutStatus.kind === 'open' ? 'c-blue' : 'muted'}
               opponent={opponent}
               scout={scoutChampion(opponentGames, opponent, scoutName)}
             />

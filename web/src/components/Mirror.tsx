@@ -36,15 +36,28 @@ export function Mirror({ myTeam, opponent, allGames, roles, sample, series }: Pr
 
   return (
     <section className="mirror">
-      <h2>
-        {summary.drafts > 0
-          ? `${myTeam}: at least one pick was predictable in ${summary.draftsWithCalled} of ${summary.drafts} drafts`
-          : `Mirror: ${myTeam}`}
-      </h2>
+      <h2>Mirror: how predictable is {myTeam}?</h2>
       <p className="muted">This is what an opponent could guess from your earlier games. It uses the same score as Ban suggestions.</p>
-      <p className="mirror-comparison">
-        <strong>{opponent}:</strong> {opponentSummary.draftsWithCalled} of {opponentSummary.drafts} drafts.
-      </p>
+      <div className="big-stats">
+        {[
+          { team: myTeam, ...summary },
+          { team: opponent, ...opponentSummary },
+        ].map(({ team, drafts: total, draftsWithCalled }) => (
+          <p className="panel big-stat" key={team}>
+            <strong>{team}</strong>
+            {total > 0 ? (
+              <>
+                <span className="big-num">
+                  {draftsWithCalled} <span className="big-of">of {total}</span>
+                </span>
+                <span className="muted small">drafts had at least one predictable pick</span>
+              </>
+            ) : (
+              <span className="muted small">Not enough earlier games</span>
+            )}
+          </p>
+        ))}
+      </div>
       <p className="muted small mirror-note">Predictable does not mean bad. This does not show that a surprising draft wins more.</p>
 
       {drafts.length === 0 ? (
