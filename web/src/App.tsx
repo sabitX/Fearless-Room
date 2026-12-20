@@ -10,13 +10,15 @@ import { loadSession, saveSession } from './lib/session';
 import { useHashTab } from './lib/hooks';
 import { findExampleSeries } from './lib/example';
 import { Home } from './components/Home';
+import { Footer } from './components/Footer';
+import { InfoPage, type InfoTab } from './components/InfoPage';
 import { Tendencies } from './components/Tendencies';
 import { DraftRoom } from './components/DraftRoom';
 import { hasProgress, newGameDraft } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
 import { PrintBrief } from './components/PrintBrief';
 
-type Tab = 'home' | 'tendencies' | 'planner' | 'bans' | 'brief';
+type Tab = InfoTab | 'home' | 'tendencies' | 'planner' | 'bans' | 'brief';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'tendencies', label: '1. Opponent tendencies' },
@@ -25,7 +27,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'brief', label: '4. Pre-match brief' },
 ];
 
-const TAB_IDS: Tab[] = ['home', ...TABS.map((t) => t.id)];
+const INFO_TABS: InfoTab[] = ['help', 'terms', 'privacy'];
+const TAB_IDS: Tab[] = ['home', ...TABS.map((t) => t.id), ...INFO_TABS];
 
 /** Teams with recent games first, so a team from last year is never the default. */
 function sortTeams(games: Game[]): { recent: string[]; older: string[] } {
@@ -184,6 +187,9 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  const infoTab = INFO_TABS.find((t) => t === tab);
+  const planning = tab !== 'home' && !infoTab; // the pages that use the team settings
+
   if (error) return <main className="error">{error}</main>;
   if (allGames.length === 0) return <main>Loading data...</main>;
 
@@ -216,7 +222,7 @@ export default function App() {
           </p>
         )}
 
-        {inExample && example && tab !== 'home' && (
+        {inExample && example && planning && (
           <p className="example-note">
             <span>
               <b>Example series:</b> {example.myTeam} vs {example.opponent}, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1 to 3 are filled in.{' '}
@@ -227,13 +233,13 @@ export default function App() {
         )}
 
         {/* Shared settings used by every feature */}
-        {tab !== 'home' && (
+        {planning && (
           <button className="btn btn-ghost settings-toggle" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
             <span>{myTeam} vs {opponent}</span>
             <span className="c-amber">{settingsOpen ? 'Close' : 'Change'}</span>
           </button>
         )}
-        {tab !== 'home' && <div className={settingsOpen ? 'controls open' : 'controls'}>
+        {planning && <div className={settingsOpen ? 'controls open' : 'controls'}>
           <label>
             My team
             <select
@@ -290,7 +296,7 @@ export default function App() {
           </label>
         </div>}
 
-        {tab !== 'home' && (warnings.opponent || warnings.myTeam) && (
+        {planning && (warnings.opponent || warnings.myTeam) && (
           <div className="data-warning" role="status">
             {warnings.opponent && <p>{warnings.opponent}</p>}
             {warnings.myTeam && <p>{warnings.myTeam}</p>}
@@ -355,6 +361,8 @@ export default function App() {
           gamesInSeries={gamesInSeries}
         />
       )}
+      {infoTab && <InfoPage page={infoTab} isDemo={isDemo} />}
+      <Footer />
     </main>
   );
 }

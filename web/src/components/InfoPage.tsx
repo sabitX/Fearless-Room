@@ -1,0 +1,127 @@
+// InfoPage.tsx - the Help, Terms of use and Privacy pages, opened from the footer.
+// Keep these true: if the app starts storing or sending something new, update the Privacy page.
+
+const ISSUES = 'https://github.com/sabitX/Fearless-Room/issues/new';
+
+export type InfoTab = 'help' | 'terms' | 'privacy';
+
+export function InfoPage({ page, isDemo }: { page: InfoTab; isDemo: boolean }) {
+  return (
+    <article className="info">
+      {page === 'help' && <Help isDemo={isDemo} />}
+      {page === 'terms' && <Terms />}
+      {page === 'privacy' && <Privacy />}
+    </article>
+  );
+}
+
+function Help({ isDemo }: { isDemo: boolean }) {
+  return (
+    <>
+      <h2>Help and questions</h2>
+
+      <h3>Plan a series</h3>
+      <ol>
+        <li>Choose your team and the opponent at the top of any planning page.</li>
+        <li>Read how the opponent drafts in <a href="#tendencies">Opponent tendencies</a>.</li>
+        <li>Open the <a href="#planner">Fearless draft room</a> and set which side drafts first.</li>
+        <li>Type a champion, press Enter to choose it, then press Enter again or hold the button to lock it.</li>
+        <li>After 20 steps, say who won. The 10 picks lock for the rest of the series and the next game opens.</li>
+        <li>Print the <a href="#brief">Pre-match brief</a> for your players.</li>
+      </ol>
+
+      <h3>What does the ban score mean?</h3>
+      <p>
+        A higher score means the opponent picks the champion often when they can, wins with it, and has few other options in
+        that role. Use it to compare champions, not as a chance of winning.
+      </p>
+
+      <h3>Why can't I change the side or who drafts first?</h3>
+      <p>Both are fixed after the first ban. Use Undo or Restart game, then change them.</p>
+
+      <h3>Why does it say the data is old or thin?</h3>
+      <p>
+        The team has not played for half a year before the newest game in the data, or has fewer than 20 games. The numbers
+        are still correct, but they may not describe the team today.
+      </p>
+
+      <h3>Are these real teams?</h3>
+      <p>
+        {isDemo
+          ? "Not here. This version uses made-up teams, because GRID match data can't be published. With the data, the app shows real pro games."
+          : 'Yes. This copy has GRID match data loaded, so please do not publish it.'}
+      </p>
+
+      <h3>Something is wrong, or you have an idea</h3>
+      <p>
+        <a href={ISSUES}>Report it on GitHub</a>. Say what you did, what you expected and what happened. You need a free
+        GitHub account, and reports are public, so leave out private team information.
+      </p>
+    </>
+  );
+}
+
+function Terms() {
+  return (
+    <>
+      <h2>Terms of use</h2>
+      <p className="muted small">Last updated 21 December 2026</p>
+
+      <h3>Using Fearless Room</h3>
+      <p>Fearless Room is free and needs no account. It is a hackathon project, so it may change or stop at any time.</p>
+
+      <h3>Suggestions are not promises</h3>
+      <p>
+        Suggestions come from past games. They can be wrong, and a suggested ban does not promise a win. Draft decisions are
+        yours. The app is provided as it is, without any warranty.
+      </p>
+
+      <h3>Match data</h3>
+      <p>
+        Match data is provided by GRID and licensed for the hackathon only. Do not copy it from a version that has it loaded,
+        publish it or sell it. The public demo has only made-up teams.
+      </p>
+
+      <h3>Code</h3>
+      <p>
+        The code is open source under the <a href="https://github.com/sabitX/Fearless-Room/blob/main/LICENSE">MIT licence</a>.
+        That licence covers the code, not the match data.
+      </p>
+
+      <h3>Names and trademarks</h3>
+      <p>
+        League of Legends and its champion names belong to Riot Games, Inc. Team names belong to their owners. Fearless Room
+        is an independent project and is not endorsed by Riot Games, GRID or any team.
+      </p>
+    </>
+  );
+}
+
+function Privacy() {
+  return (
+    <>
+      <h2>Privacy</h2>
+      <p className="muted small">Last updated 21 December 2026</p>
+
+      <h3>What we collect</h3>
+      <p>Nothing. There are no accounts, no cookies, no ads and no visitor tracking in the app.</p>
+
+      <h3>What stays in your browser</h3>
+      <p>
+        Your teams, drafts and ban order are saved in this browser, so a refresh does not lose them. They are not sent
+        anywhere. Other people using the same browser can see them.
+      </p>
+
+      <h3>How to delete it</h3>
+      <p>New series clears the draft. To remove everything, clear this site's data in your browser settings.</p>
+
+      <h3>Other services</h3>
+      <p>
+        The public demo is hosted on GitHub Pages. Like any web host, GitHub may record visitor details such as IP addresses.
+        See the{' '}
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.
+        Anything you post in a GitHub report is public.
+      </p>
+    </>
+  );
+}

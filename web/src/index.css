@@ -88,8 +88,6 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .tested-track { flex: 1; height: 22px; border-radius: 5px; overflow: hidden; background: var(--bg); }
 .tested-track > span { display: block; height: 100%; background: #4a5a72; }
 .tested-track > .ours { background: var(--amber); }
-.home-foot { margin: 48px auto 0; max-width: 80ch; text-align: center; text-wrap: balance; }
-.home-foot a { color: var(--text); text-underline-offset: 3px; }
 .example-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; }
 
 @media (max-width: 960px) {
@@ -97,6 +95,22 @@ h3 { margin: 0 0 8px; font-size: 17px; }
   .board-hero { grid-column: 1 / -1; grid-row: auto; padding: 8px 0 20px; }
   .point, .tested { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Footer, and the pages it opens ---------- */
+.site-foot { margin-top: 64px; padding-top: 36px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); text-align: center; }
+.foot-groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 72px; margin-bottom: 32px; }
+.foot-groups h2 { margin: 0 0 6px; font-size: 16px; }
+.foot-groups ul { list-style: none; margin: 0; padding: 0; }
+.foot-groups li { margin: 0; }
+.foot-groups a { display: block; padding: 5px 0; color: var(--muted); text-decoration: none; }
+.foot-groups a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.foot-groups h2 { color: var(--text); }
+.site-foot > p { margin: 0 auto 6px; max-width: 80ch; font-size: 13px; text-wrap: balance; }
+.info { max-width: 68ch; margin: 32px auto 0; }
+.info h2 { font-size: 30px; line-height: 1.15; }
+.info h3 { margin: 28px 0 6px; }
+.info p { margin: 0; }
+.info a { color: var(--text); text-underline-offset: 3px; }
 
 /* ---------- Shared controls ---------- */
 .controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
@@ -351,6 +365,8 @@ li { margin: 6px 0; }
   .points { margin-top: 56px; }
   .tested { padding: 24px 18px; }
   .stat-label { width: 120px; }
+  .foot-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .foot-groups a { padding: 10px 0; }
   .pool-role { grid-template-columns: 64px 1fr 64px; }
   .pool-names { grid-column: 1 / -1; }
   .brief table { font-size: 12px; }

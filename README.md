@@ -53,7 +53,8 @@ web/src/
   lib/loadData.ts      loads stats.json, falls back to the demo file
   lib/hooks.ts         usePrefersReducedMotion, useCountdown, useHashTab
   components/          one file per feature, plus the draft room's parts
-                       (Home, SideColumn, ChampionGrid, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel)
+                       (Home, SideColumn, ChampionGrid, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel),
+                       Footer, and InfoPage (help, terms of use, privacy)
   App.tsx              shared settings and the tabs
 web/scripts/
   backtest.ts          checks the ban score against real past drafts

@@ -180,11 +180,6 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
           </dd>
         </dl>
       </section>
-
-      <footer className="home-foot muted small">
-        Match data provided by GRID. League of Legends is a trademark of Riot Games, Inc. This project is not endorsed by Riot
-        Games. <a href="https://github.com/sabitX/Fearless-Room">Source code on GitHub</a>
-      </footer>
     </div>
   );
 }
