@@ -93,7 +93,7 @@ Open http://localhost:5173. To print the brief, open tab 4 and click **Print / S
 - The GRID data is licensed for this hackathon only. **It is never committed here**, and neither is anything made from it: `.gitignore` excludes `*.zst`, `*.jsonl`, the starter repo folder and `web/public/data/stats.json`.
 - Check before every push (should print nothing):
   ```bash
-  git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter|stats\.json$'
+  git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter|(^|/)stats\.json$'
   ```
 - The app shows champion **names and initials only**: no Riot images or art. The logo is our own drawing (`web/public/favicon.svg`).
 - Fonts (Chakra Petch, Inter, JetBrains Mono) are open-licence fonts bundled through `@fontsource`, so the app needs no internet at a venue.

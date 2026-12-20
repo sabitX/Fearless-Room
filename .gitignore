@@ -27,7 +27,10 @@ __pycache__/
 venv/
 
 # Editors and OS
-.idea/
+# .idea/ and .junie/ are committed on purpose (proof of JetBrains use), except personal files
+.idea/workspace.xml
+.idea/shelf/
+.idea/dataSources*
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
