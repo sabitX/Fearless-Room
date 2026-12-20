@@ -1,14 +1,15 @@
 // SavePanel.tsx - "Use now or save": one line per role with the comfort pick to play
 // in this game and the one to keep for later. The rules are in lib/savePlan.ts.
 
+import type { Ref } from 'react';
 import { COMFORT_PICKS, type SavePlan } from '../lib/savePlan';
 import type { ChampionCount } from '../lib/stats';
 
 const evidence = (c: ChampionCount) => `picked ${c.count}, won ${c.wins}`;
 
-export function SavePanel({ plan, team, game }: { plan: SavePlan; team: string; game: number }) {
+export function SavePanel({ plan, team, game, panelRef }: { plan: SavePlan; team: string; game: number; panelRef: Ref<HTMLElement> }) {
   return (
-    <section className="panel" aria-label="Use now or save">
+    <section ref={panelRef} tabIndex={-1} className="panel" aria-label="Use now or save">
       <h2>Use now or save: {team}, Game {game}</h2>
       <p className="muted small">
         {plan.nothingToSave === 'last'

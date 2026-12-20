@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import type { Game } from '../types';
 import { PHASES, type Side } from '../lib/draft';
-import { filterGames, gamesOf, patchesOf, record, tendenciesByPhase } from '../lib/stats';
+import { draftByStage, filterGames, gamesOf, patchesOf, record, tendenciesByPhase, type GameStage } from '../lib/stats';
 
 interface Props {
   opponent: string;
@@ -13,14 +13,37 @@ interface Props {
   topN?: number;
 }
 
+function TendencyRow({ champion, count, games }: { champion: string; count: number; games: number }) {
+  const width = games > 0 ? (count / games) * 100 : 0;
+
+  return (
+    <li className="tendency-row">
+      <div className="tendency-row-head">
+        <strong>{champion}</strong>
+        <span className="evidence">
+          {count} of {games}<span className="unit"> {games === 1 ? 'game' : 'games'}</span>
+        </span>
+      </div>
+      <div className="stat-bar tendency-bar" aria-hidden="true">
+        <div style={{ width: `${width}%` }} />
+      </div>
+    </li>
+  );
+}
+
 export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
   const [patch, setPatch] = useState('');
   const [side, setSide] = useState<Side | ''>('');
+  const [stage, setStage] = useState<GameStage | ''>('');
 
   const patches = useMemo(() => patchesOf(allGames, opponent), [allGames, opponent]);
   // Filter first, then take the newest N, so "last 20" means 20 games that match.
   const games = useMemo(
-    () => gamesOf(filterGames(allGames, opponent, { patch, side }), opponent, sample),
+    () => gamesOf(filterGames(allGames, opponent, { patch, side, stage }), opponent, sample),
+    [allGames, opponent, patch, side, stage, sample],
+  );
+  const byStage = useMemo(
+    () => draftByStage(allGames, opponent, { patch, side }, sample),
     [allGames, opponent, patch, side, sample],
   );
 
@@ -29,9 +52,9 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
   const { wins, losses } = record(games, opponent);
 
   return (
-    <section>
+    <section className="tendencies">
       <h2>{opponent}: draft tendencies</h2>
-      <div className="controls">
+      <div className="controls open">
         <label>
           Patch
           <select value={patch} onChange={(e) => setPatch(e.target.value)}>
@@ -51,6 +74,15 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
             <option value="red">Red side</option>
           </select>
         </label>
+        <label>
+          Game in series
+          <select value={stage} onChange={(e) => setStage(e.target.value as GameStage | '')}>
+            <option value="">All games</option>
+            <option value="1">Game 1</option>
+            <option value="2">Game 2</option>
+            <option value="3+">Games 3 to 5</option>
+          </select>
+        </label>
       </div>
 
       {n === 0 ? (
@@ -62,19 +94,14 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
             {n < 5 && ' This is a small sample, so treat it as a hint only.'}
           </p>
 
-          <div className="grid-4">
+          <div className="grid-4 phase-grid">
             {PHASES.map((phase) => (
-              <div className="panel" key={phase}>
+              <div className="panel phase-panel" key={phase}>
                 <h3>{phase}</h3>
                 {byPhase[phase].length === 0 && <p className="muted">No data</p>}
                 <ol>
                   {byPhase[phase].slice(0, topN).map((row) => (
-                    <li key={row.champion}>
-                      <strong>{row.champion}</strong>
-                      <span className="evidence">
-                        {row.count} of {n} {n === 1 ? 'game' : 'games'}
-                      </span>
-                    </li>
+                    <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={n} />
                   ))}
                 </ol>
               </div>
@@ -82,6 +109,56 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
           </div>
         </>
       )}
+
+      <section className="series-comparison">
+        <h2>How their draft changes during a series</h2>
+        <div className="grid-4 stage-grid">
+          {([
+            ['1', 'Game 1'],
+            ['2', 'Game 2'],
+            ['3+', 'Games 3 to 5'],
+          ] as const).map(([stageKey, title]) => {
+            const summary = byStage[stageKey];
+            return (
+              <div className="panel stage-panel" key={stageKey}>
+                <h3>{title}</h3>
+                <p className="muted stage-games">
+                  {summary.games === 0 ? 'No games' : `${summary.games} ${summary.games === 1 ? 'game' : 'games'}`}
+                </p>
+                {summary.games > 0 && summary.games < 5 && (
+                  <p className="muted stage-warning">Small sample, so treat it as a hint only.</p>
+                )}
+                <div className="stage-lists">
+                  <div className="stage-list-group">
+                    <h4 className="stage-heading">Top picks</h4>
+                    {summary.picks.length === 0 ? (
+                      <p className="muted">No data</p>
+                    ) : (
+                      <ol>
+                        {summary.picks.map((row) => (
+                          <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={summary.games} />
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                  <div className="stage-list-group">
+                    <h4 className="stage-heading">Top bans</h4>
+                    {summary.bans.length === 0 ? (
+                      <p className="muted">No data</p>
+                    ) : (
+                      <ol>
+                        {summary.bans.map((row) => (
+                          <TendencyRow key={row.champion} champion={row.champion} count={row.count} games={summary.games} />
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </section>
   );
 }

@@ -62,7 +62,12 @@ h3 { margin: 0 0 8px; font-size: 17px; }
   background: var(--panel-2); color: var(--text); transition: background 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .cell.gone { background: #2c2716; color: #b39446; text-decoration: line-through; }
-.cell.gone.new { background: var(--amber); color: var(--bg); }
+.cell.gone.new { background: var(--amber); color: var(--bg); animation: flap 0.45s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--flip) * 35ms) backwards; }
+@keyframes flap { from { transform: perspective(300px) rotateX(-90deg); } to { transform: perspective(300px) rotateX(0); } }
+.lock-count { display: inline-block; animation: pop 0.35s ease; }
+/* Bars grow once, when they first come into view */
+.grow .stat-bar > span, .grow .tested-track > span { transform: scaleX(0); transform-origin: left; transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+.grow.seen .stat-bar > span, .grow.seen .tested-track > span { transform: none; }
 
 .points { margin-top: 88px; }
 .home h2 { font-size: 30px; line-height: 1.15; text-wrap: balance; }
@@ -126,6 +131,7 @@ select, input {
 }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
+.btn:not(.hold):active:not(:disabled), .sug:active, .tile:active:not(:disabled) { transform: scale(0.97); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 /* Plain words on the header line. The open page gets an amber bar, so the only filled button is the page's own action. */
@@ -135,7 +141,12 @@ nav.tabs button {
   color: var(--muted); box-shadow: inset 0 0 0 var(--amber); transition: color 0.15s ease, box-shadow 0.15s ease;
 }
 nav.tabs button:hover { color: var(--text); }
-nav.tabs button.active { color: var(--text); box-shadow: inset 0 -3px 0 var(--amber); }
+nav.tabs button.active { color: var(--text); }
+nav.tabs { position: relative; }
+.tab-line {
+  position: absolute; left: 0; bottom: 0; width: 1px; height: 3px; background: var(--amber); pointer-events: none;
+  transform: translateX(var(--line-x, 0)) scaleX(var(--line-w, 0)); transform-origin: left; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
 nav.tabs button:focus-visible { outline-offset: -4px; }
 
 .btn {
@@ -149,6 +160,23 @@ nav.tabs button:focus-visible { outline-offset: -4px; }
 .icon-btn { background: none; border: 0; color: var(--text); min-width: 36px; min-height: 44px; }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-sizing: border-box; min-width: 0; }
+.series-comparison { margin-top: 32px; }
+.stage-panel { display: flex; flex-direction: column; }
+.stage-panel > p { margin: 0; }
+.stage-panel .stage-games { margin-bottom: 4px; }
+.stage-panel .stage-heading { margin: 12px 0 4px; }
+.stage-panel ol { margin-top: 0; }
+.tendencies .phase-panel ol, .tendencies .stage-panel ol { min-width: 0; }
+.tendencies .tendency-row { min-width: 0; }
+.tendencies .tendency-row-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; min-width: 0; }
+.tendencies .tendency-row-head strong { min-width: 0; overflow-wrap: anywhere; }
+.tendencies .tendency-row .evidence { margin-left: auto; text-align: right; }
+.tendencies .tendency-bar { height: 4px; width: calc(100% + 20px); margin: 4px 0 0 -20px; }
+.tendencies .stage-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tendencies .stage-list-group { min-width: 0; }
+/* The panel already says how many games, so the word is only read out by screen readers here */
+.stage-panel .unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tendencies .tendency-row { position: relative; }
 .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 ol { padding-left: 20px; margin: 0; }
@@ -177,7 +205,9 @@ li { margin: 6px 0; }
 .banner-mid { text-align: center; }
 .step-name { font-family: var(--head); font-weight: 700; font-size: 30px; line-height: 1.15; }
 .timer { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.timer-track { flex: 0 1 260px; min-width: 120px; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.timer-track { flex: 0 1 260px; min-width: 60px; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.timer .btn { flex: 0 0 auto; white-space: nowrap; }
+.banner-mid .timer { width: 340px; max-width: 100%; margin: 0 auto; }
 .timer-fill { height: 100%; border-radius: 6px; background: var(--amber); transition: width 1s linear; }
 .timer-fill.low { background: var(--red); }
 .timer-text { font-size: 18px; min-width: 52px; }
@@ -275,6 +305,8 @@ li { margin: 6px 0; }
 .sug-row > p { grid-column: 1 / -1; margin: 0; align-self: center; }
 .sug-top { display: flex; align-items: center; gap: 12px; }
 .sug-name { flex: 1; font-size: 16px; }
+.save-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.save-summary .btn { flex: none; }
 
 .plan-row {
   display: flex; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 10px; border: 1px solid var(--line);
@@ -323,6 +355,9 @@ li { margin: 6px 0; }
 
 /* Less motion when the user asks for it. */
 @media (prefers-reduced-motion: reduce) {
+  .grow .stat-bar > span, .grow .tested-track > span { transform: none !important; }
+  .btn:active, .sug:active, .tile:active { transform: none !important; }
+  .tab-line, .lock-count, .cell.gone.new, .grow .stat-bar > span, .grow .tested-track > span,
   nav.tabs button, .drift, .cell, .tile, .tab, .pop, .tile.fresh, .ring, .plan-row, .timer-fill, .hold-fill, .pool-role .stat-bar div { animation: none !important; transition: none !important; }
 }
 
@@ -349,6 +384,8 @@ li { margin: 6px 0; }
   .btn.settings-toggle { display: flex; width: 100%; justify-content: space-between; margin: 10px 0; }
   .controls { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .controls.open { display: grid; }
+  .tendencies .phase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .phase-panel .unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .example-note { margin-top: 10px; padding: 8px 12px; font-size: 13px; }
   .draft-room { gap: 12px; }
   .game-tabs, .game-setup { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 100%; margin: 0 -12px; padding: 2px 12px; }
@@ -391,6 +428,10 @@ li { margin: 6px 0; }
   .brief table { font-size: 12px; }
   .brief th, .brief td { padding: 5px 4px; }
   .brief .even { table-layout: fixed; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 359px) {
+  .tendencies .phase-grid, .tendencies .stage-lists { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Printing: white page, hide everything that is not the brief, fit on one A4 page. */

@@ -120,6 +120,22 @@ export default function App() {
     tabsRef.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [tab, loaded]);
 
+  // The amber line under the menu slides to the open page. Measured again when the menu changes size.
+  useEffect(() => {
+    const nav = tabsRef.current;
+    if (!nav) return;
+    const place = () => {
+      const active = nav.querySelector<HTMLElement>('.active');
+      nav.style.setProperty('--line-x', `${active?.offsetLeft ?? 0}px`);
+      nav.style.setProperty('--line-w', String(active?.offsetWidth ?? 0));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    nav.querySelectorAll('button').forEach((button) => observer.observe(button));
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [tab, loaded]);
+
   // --- Derived values (recalculated only when their inputs change) ----------
   const teams = useMemo(() => sortTeams(allGames), [allGames]);
   const champions = useMemo(() => allChampions(listChampions(allGames)), [allGames]);
@@ -250,6 +266,7 @@ export default function App() {
                 {t.label}
               </button>
             ))}
+            <span className="tab-line" aria-hidden="true" />
           </nav>
         </div>
         {inExample && example && planning && (

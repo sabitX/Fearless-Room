@@ -15,7 +15,7 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 | # | Feature | What it shows |
 |---|---|---|
 | | **Home** | Shows the Fearless problem on a live champion board. **See an example series** opens a past best-of-5 at Game 4 with 30 champions already locked, using only the games played before it. If you have a series in progress, you can continue it from here. |
-| 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch and by blue or red side. |
+| 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch, blue or red side, and game in series; compare the draft in Games 1, 2 and 3 to 5. |
 | 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. The ideas for the current step sit above the champions, and the lock button is always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. **Use now or save** says, role by role, which comfort pick to play in this game and which to keep for a later one, and the lock bar warns when a pick leaves a role short. |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. |
 | 4 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
@@ -104,7 +104,7 @@ To repeat it, build `stats.json` (below), then run `npm run backtest` in the `we
 ## Built with JetBrains tools
 
 - **WebStorm** is the project's editor. Its shared project files are in `.idea/`.
-- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes, the change that keeps the brief on one page, and "Share a series" (save and open a series file). Its project rules are in `.junie/guidelines.md`.
+- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes, the change that keeps the brief on one page, "Share a series" (save and open a series file), and the comparison of Games 1, 2 and 3 to 5 in Opponent tendencies (`draftByStage`). Its project rules are in `.junie/guidelines.md`.
 
 The first version and most of the later screens were built with Claude Code, which also reviewed Junie's changes.
 

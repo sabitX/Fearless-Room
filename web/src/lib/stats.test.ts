@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DraftAction, Game } from '../types';
 import { newGameDraft } from './draft';
 import {
-  championPool, checkSample, filterGames, gamesOf, initialTeamSelection, lockedBefore, openPerGame, patchesOf, poolByRole, rankBans, rankPool, sampleWarning, tendenciesByPhase,
+  championPool, checkSample, draftByStage, filterGames, gamesOf, initialTeamSelection, lockedBefore, openPerGame, patchesOf, poolByRole, rankBans, rankPool, sampleWarning, tendenciesByPhase,
 } from './stats';
 
 function action(type: DraftAction['type'], team: string, champion: string): DraftAction {
@@ -90,6 +90,81 @@ describe('filterGames and patchesOf', () => {
     expect(numbers('16.10', '')).toEqual([2, 3]);
     expect(numbers('', 'red')).toEqual([2]);
     expect(numbers('16.10', 'blue')).toEqual([3]);
+  });
+
+  it('filters by game stage, alone and together with patch and side', () => {
+    const stagedGames = [
+      { ...game(1, []), patch: '16.9' },
+      { ...game(2, []), patch: '16.10', blue: 'Red', red: 'Blue' },
+      { ...game(3, []), patch: '16.10' },
+      { ...game(4, []), patch: '16.10', blue: 'Red', red: 'Blue' },
+      { ...game(5, []), patch: '16.11' },
+    ];
+    const numbers = (filter: { patch: string; side: 'blue' | 'red' | ''; stage?: '1' | '2' | '3+' | '' }) =>
+      filterGames(stagedGames, 'Blue', filter).map((g) => g.gameNumber);
+
+    expect(numbers({ patch: '', side: '', stage: '1' })).toEqual([1]);
+    expect(numbers({ patch: '', side: '', stage: '2' })).toEqual([2]);
+    expect(numbers({ patch: '', side: '', stage: '3+' })).toEqual([3, 4, 5]);
+    expect(numbers({ patch: '', side: '' })).toEqual([1, 2, 3, 4, 5]);
+    expect(numbers({ patch: '16.10', side: 'red', stage: '3+' })).toEqual([4]);
+  });
+});
+
+describe('draftByStage', () => {
+  it('counts only the team\'s own picks and bans in the right stages, sorted by count then name', () => {
+    const games = [
+      game(1, [
+        action('pick', 'Blue', 'Zeri'),
+        action('pick', 'Blue', 'Ashe'),
+        action('pick', 'Blue', 'Ahri'),
+        action('pick', 'Blue', 'Aatrox'),
+        action('ban', 'Blue', 'Aatrox'),
+        action('pick', 'Red', 'Enemy pick'),
+        action('ban', 'Red', 'Enemy ban'),
+      ]),
+      game(2, [action('pick', 'Blue', 'Zeri'), action('ban', 'Blue', 'Braum'), action('pick', 'Red', 'Zeri'), action('ban', 'Red', 'Aatrox')]),
+      game(3, [action('pick', 'Blue', 'Ahri'), action('ban', 'Blue', 'Aatrox')]),
+      game(4, [action('pick', 'Blue', 'Akali'), action('ban', 'Blue', 'Braum')]),
+      game(5, [action('pick', 'Blue', 'Akali'), action('ban', 'Blue', 'Braum')]),
+    ];
+
+    expect(draftByStage(games, 'Blue', { patch: '', side: '' }, 0)).toEqual({
+      '1': {
+        games: 1,
+        picks: [{ champion: 'Aatrox', count: 1 }, { champion: 'Ahri', count: 1 }, { champion: 'Ashe', count: 1 }],
+        bans: [{ champion: 'Aatrox', count: 1 }],
+      },
+      '2': { games: 1, picks: [{ champion: 'Zeri', count: 1 }], bans: [{ champion: 'Braum', count: 1 }] },
+      '3+': {
+        games: 3,
+        picks: [{ champion: 'Akali', count: 2 }, { champion: 'Ahri', count: 1 }],
+        bans: [{ champion: 'Braum', count: 2 }, { champion: 'Aatrox', count: 1 }],
+      },
+    });
+  });
+
+  it('applies the newest sample limit separately to every stage', () => {
+    const games = [
+      game(1, [action('pick', 'Blue', 'Old 1')]),
+      game(1, [action('pick', 'Blue', 'New 1')]),
+      game(2, [action('pick', 'Blue', 'Old 2')]),
+      game(2, [action('pick', 'Blue', 'New 2')]),
+      game(3, [action('pick', 'Blue', 'Old 3+')]),
+      game(4, [action('pick', 'Blue', 'New 3+')]),
+    ];
+
+    const result = draftByStage(games, 'Blue', { patch: '', side: '' }, 1);
+
+    expect(result['1']).toMatchObject({ games: 1, picks: [{ champion: 'New 1', count: 1 }] });
+    expect(result['2']).toMatchObject({ games: 1, picks: [{ champion: 'New 2', count: 1 }] });
+    expect(result['3+']).toMatchObject({ games: 1, picks: [{ champion: 'New 3+', count: 1 }] });
+  });
+
+  it('returns an empty summary for a stage with no games', () => {
+    const result = draftByStage([game(1, [action('pick', 'Blue', 'A')])], 'Blue', { patch: '', side: '' }, 0);
+
+    expect(result['2']).toEqual({ games: 0, picks: [], bans: [] });
   });
 });
 

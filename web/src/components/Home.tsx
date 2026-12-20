@@ -1,9 +1,9 @@
 // Home.tsx - the welcome page. The headline sits inside the champion board,
 // and the board replays an example series, so the problem is visible before it is explained.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ExampleSeries } from '../lib/example';
-import { usePrefersReducedMotion } from '../lib/hooks';
+import { usePrefersReducedMotion, useSeen } from '../lib/hooks';
 import { championPool, gamesOf, lockedBefore, poolByRole, rankBans } from '../lib/stats';
 
 interface Props {
@@ -42,6 +42,12 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
     const pool = championPool(gamesOf(gamesBefore, opponent, SAMPLE), opponent);
     return { myTeam, opponent, bans: rankBans(gamesBefore, opponent, SAMPLE, roles, gone), pools: poolByRole(pool, roles, gone) };
   }, [example, roles]);
+
+  const poolsRef = useRef<HTMLUListElement>(null);
+  const testedRef = useRef<HTMLElement>(null);
+  const poolsSeen = useSeen(poolsRef);
+  const testedSeen = useSeen(testedRef);
+  const newLocks = [...locked].filter(([, game]) => game === shown).map(([c]) => c); // they flip one after another
 
   return (
     <div className="home">
@@ -88,7 +94,7 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
                 ))}
               </div>
               <span>
-                <b className="c-amber">{locked.size} locked</b>, {champions.length - locked.size} open
+                <b key={locked.size} className="c-amber lock-count">{locked.size} locked</b>, {champions.length - locked.size} open
               </span>
             </div>
           )}
@@ -96,7 +102,7 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
         {champions.map((c) => {
           const game = locked.get(c);
           return (
-            <span key={c} className={game ? (game === shown ? 'cell gone new' : 'cell gone') : 'cell'} aria-hidden="true">
+            <span key={c} className={game ? (game === shown ? 'cell gone new' : 'cell gone') : 'cell'} style={{ '--flip': newLocks.indexOf(c) } as CSSProperties} aria-hidden="true">
               {c}
             </span>
           );
@@ -130,7 +136,7 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
               <h3>Where they are running out</h3>
               <p>The opponent's champion pool, role by role, next to your own. Both shrink as the series goes on.</p>
             </div>
-            <ul className="point-proof">
+            <ul ref={poolsRef} className={poolsSeen ? 'point-proof grow seen' : 'point-proof grow'}>
               {proof.pools.map((r) => (
                 <li key={r.role} className="point-role">
                   <b>{r.role}</b>
@@ -159,7 +165,7 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
         </section>
       )}
 
-      <section className="tested">
+      <section ref={testedRef} className={testedSeen ? 'tested grow seen' : 'tested grow'}>
         <div>
           <h2>Tested on real pro drafts</h2>
           <p>

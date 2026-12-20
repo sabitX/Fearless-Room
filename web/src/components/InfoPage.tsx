@@ -37,6 +37,12 @@ function Help({ isDemo }: { isDemo: boolean }) {
         that role. Use it to compare champions, not as a chance of winning.
       </p>
 
+      <h3>How does the opponent's draft change during a series?</h3>
+      <p>
+        Compare their most common picks and bans in Games 1, 2 and 3 to 5. Patch and side filters apply, and each stage uses
+        its own recent-game sample; small samples are only hints.
+      </p>
+
       <h3>What does "Use now or save" mean?</h3>
       <p>
         A pick can be used only once in a series. When your team has few comfort picks (picked 2 or more times) left in a role, the draft room says which

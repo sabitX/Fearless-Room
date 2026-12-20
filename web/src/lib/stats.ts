@@ -5,6 +5,8 @@
 import type { Game, GameDraft } from '../types';
 import { PHASES, phaseOf, stepType, type Phase, type Side } from './draft';
 
+export type GameStage = '1' | '2' | '3+';
+
 /** All team names, the team with the most games first. */
 export function listTeams(games: Game[]): string[] {
   const count = new Map<string, number>();
@@ -81,10 +83,18 @@ export function patchesOf(allGames: Game[], team: string): { patch: string; game
   return [...count.entries()].map(([patch, games]) => ({ patch, games }));
 }
 
-/** A team's games on one patch and/or one side. An empty filter value means "any". */
-export function filterGames(allGames: Game[], team: string, filter: { patch: string; side: Side | '' }): Game[] {
+/** A team's games on one patch, side, and/or game stage. An empty filter value means "any". */
+export function filterGames(
+  allGames: Game[],
+  team: string,
+  filter: { patch: string; side: Side | ''; stage?: GameStage | '' },
+): Game[] {
   return gamesOf(allGames, team, 0).filter(
-    (g) => (filter.patch === '' || g.patch === filter.patch) && (filter.side === '' || g[filter.side] === team),
+    (g) =>
+      (filter.patch === '' || g.patch === filter.patch) &&
+      (filter.side === '' || g[filter.side] === team) &&
+      (filter.stage === undefined || filter.stage === '' ||
+        (filter.stage === '1' ? g.gameNumber === 1 : filter.stage === '2' ? g.gameNumber === 2 : g.gameNumber >= 3)),
   );
 }
 
@@ -98,6 +108,50 @@ export interface ChampionCount {
 /** Sort counts from most to least common, then A to Z for ties. */
 function sortCounts(map: Map<string, ChampionCount>): ChampionCount[] {
   return [...map.values()].sort((a, b) => b.count - a.count || a.champion.localeCompare(b.champion));
+}
+
+export interface StageChampionCount {
+  champion: string;
+  count: number;
+}
+
+export interface StageTendencies {
+  games: number;
+  picks: StageChampionCount[];
+  bans: StageChampionCount[];
+}
+
+function topActions(teamGames: Game[], team: string, type: 'pick' | 'ban'): StageChampionCount[] {
+  const counts = new Map<string, number>();
+  for (const game of teamGames) {
+    const champions = new Set(
+      game.actions.filter((action) => action.team === team && action.type === type).map((action) => action.champion),
+    );
+    for (const champion of champions) counts.set(champion, (counts.get(champion) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([champion, count]) => ({ champion, count }))
+    .sort((a, b) => b.count - a.count || a.champion.localeCompare(b.champion))
+    .slice(0, 3);
+}
+
+/** The team's top picks and bans in each game stage, after patch/side filters and a per-stage sample limit. */
+export function draftByStage(
+  allGames: Game[],
+  team: string,
+  filter: { patch: string; side: Side | '' },
+  sample: number,
+): Record<GameStage, StageTendencies> {
+  const summarize = (stage: GameStage): StageTendencies => {
+    const teamGames = gamesOf(filterGames(allGames, team, { ...filter, stage }), team, sample);
+    return {
+      games: teamGames.length,
+      picks: topActions(teamGames, team, 'pick'),
+      bans: topActions(teamGames, team, 'ban'),
+    };
+  };
+
+  return { '1': summarize('1'), '2': summarize('2'), '3+': summarize('3+') };
 }
 
 /**

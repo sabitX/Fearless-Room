@@ -1,6 +1,7 @@
 // hooks.ts - small custom React hooks.
 
 import { useEffect, useState } from 'react';
+import type { RefObject } from 'react';
 
 /**
  * true when the user asked their system for less motion
@@ -64,4 +65,17 @@ export function useHashTab<T extends string>(tabs: readonly T[], fallback: T): [
     if (read() !== next) window.location.hash = next;
   }
   return [tab, open];
+}
+
+/** True from the moment the element first comes into view, so an animation can play once. */
+export function useSeen(ref: RefObject<Element | null>): boolean {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || seen) return;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { threshold: 0.3 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, seen]);
+  return seen;
 }

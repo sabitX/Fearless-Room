@@ -53,6 +53,7 @@ export function DraftRoom(props: Props) {
   const { myTeam, opponent, series, setSeries, banPlan, setBanPlan, gamesInSeries, champions, roles, allGames, opponentGames, opponentPool, ourPool } = props;
   const reducedMotion = usePrefersReducedMotion();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const savePanelRef = useRef<HTMLElement>(null);
 
   // --- Where are we in the series? -----------------------------------------
   const gameIndex = series.length - 1; // the live game (0-based)
@@ -122,6 +123,7 @@ export function DraftRoom(props: Props) {
 
   // --- Use now or save: which comfort picks to keep for a later game -----------
   const savePlan = planSaves(ourPool, opponentPool, roles, series, gamesInSeries);
+  const savedForLater = savePlan.roles.flatMap(({ role, save }) => save ? [`${save.champion} (${role})`] : []);
   const ourPickNow = !draftDone && actingIsUs && order[step].type === 'pick';
   const saved = new Set(ourPickNow ? savePlan.roles.map((r) => r.save?.champion) : []);
   const warning = ourPickNow && selected ? pickWarning(savePlan, ourPool, roles, selected) : '';
@@ -185,6 +187,11 @@ export function DraftRoom(props: Props) {
   function select(champion: string) {
     setSelected(champion);
     setScouted(champion);
+  }
+
+  function showSaveReasons() {
+    savePanelRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    savePanelRef.current?.focus({ preventScroll: true });
   }
 
   // --- Scout card -----------------------------------------------------------
@@ -353,6 +360,16 @@ export function DraftRoom(props: Props) {
             </p>
           )}
         </div>
+        {!draftDone && savedForLater.length > 0 && (
+          <div className="save-summary">
+            <span>
+              <span className="c-amber">Save for later:</span> {savedForLater.join(', ')}
+            </span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={showSaveReasons}>
+              See why
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Blue column | champion pool | red column */}
@@ -393,7 +410,7 @@ export function DraftRoom(props: Props) {
         <SideColumn side="red" teamName={redTeam} firstSide={live.firstSide} pools={openByRole.red} slots={live.slots} currentStep={currentStep} poppedStep={poppedStep} />
       </div>
 
-      {!draftDone && <SavePanel plan={savePlan} team={myTeam} game={gameIndex + 1} />}
+      {!draftDone && <SavePanel plan={savePlan} team={myTeam} game={gameIndex + 1} panelRef={savePanelRef} />}
 
       <PoolPanel
         teams={[
