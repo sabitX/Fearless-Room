@@ -1,7 +1,7 @@
 // ChampionGrid.tsx - every champion as a tile (initials + name, no Riot art),
 // with a search box and a role filter.
 
-import { useState, type Ref } from 'react';
+import { useState, type KeyboardEvent, type Ref } from 'react';
 import { searchChampions } from '../lib/champions';
 
 const ROLES = ['All', 'Top', 'Jungle', 'Mid', 'Bot', 'Support'];
@@ -20,7 +20,7 @@ interface Props {
   onQuery: (query: string) => void;
   searchRef: Ref<HTMLInputElement>;
   onSelect: (champion: string) => void;
-  onEnter: (champion: string) => void; // Enter in the search box: choose the best match
+  onEnter: (champion: string) => void; // chosen with the keyboard: the lock button gets the focus next
   onScout: (champion: string | null) => void;
 }
 
@@ -34,6 +34,22 @@ export function ChampionGrid(props: Props) {
   const [role, setRole] = useState('All');
 
   const shown = searchChampions(champions, query).filter((c) => role === 'All' || roles[c] === role);
+  // Tab stops once in the grid; the arrow keys move between champions.
+  const [focused, setFocused] = useState('');
+  const tabStop = [focused, selected].find((c) => c && shown.includes(c)) ?? shown[0];
+
+  function moveFocus(e: KeyboardEvent<HTMLDivElement>) {
+    const tiles = [...e.currentTarget.querySelectorAll<HTMLElement>('.tile')];
+    const from = tiles.indexOf(document.activeElement as HTMLElement);
+    if (from < 0) return;
+    const firstOfRow2 = tiles.findIndex((t) => t.offsetTop > tiles[0].offsetTop);
+    const columns = firstOfRow2 < 0 ? tiles.length : firstOfRow2;
+    const to = { ArrowLeft: from - 1, ArrowRight: from + 1, ArrowUp: from - columns, ArrowDown: from + columns, Home: 0, End: tiles.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); // the page must not scroll
+    tiles[to]?.focus();
+  }
+
   const best = query.trim() === '' ? undefined : shown.find((c) => statusOf(c).kind === 'open');
 
   return (
@@ -69,7 +85,7 @@ export function ChampionGrid(props: Props) {
         </div>
       </div>
 
-      <div className="tiles" onMouseLeave={() => onScout(null)}>
+      <div className="tiles" role="group" aria-label="Champions, use the arrow keys to move" onKeyDown={moveFocus} onMouseLeave={() => onScout(null)}>
         {shown.map((c) => {
           const status = statusOf(c);
           const off = status.kind !== 'open';
@@ -86,14 +102,21 @@ export function ChampionGrid(props: Props) {
             <button
               key={c}
               className={cls}
+              tabIndex={c === tabStop ? 0 : -1}
               aria-disabled={off}
               aria-label={`${c}, ${roles[c] ?? 'unknown role'}${off ? ', unavailable' : ''}`}
-              onClick={() => {
+              onClick={(e) => {
                 onScout(c);
-                if (!off) onSelect(c);
+                if (off) return;
+                // e.detail === 0 means the "click" came from the keyboard, not a mouse.
+                if (e.detail === 0) props.onEnter(c);
+                else onSelect(c);
               }}
               onMouseEnter={() => onScout(c)}
-              onFocus={() => onScout(c)}
+              onFocus={() => {
+                setFocused(c);
+                onScout(c);
+              }}
             >
               <span className="mono-badge">{initials(c)}</span>
               <span className="tile-name">{c}</span>

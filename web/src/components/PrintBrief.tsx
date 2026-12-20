@@ -110,7 +110,7 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
                               {suggestion && (
                                 <>
                                   <span className="evidence">score {Math.round(suggestion.score)}</span>{' '}
-                                  <span className="reason">{suggestion.reason}</span>
+                                  <span className="reason">{suggestion.reason}{suggestion.limited && ' Limited evidence.'}</span>
                                 </>
                               )}
                             </li>

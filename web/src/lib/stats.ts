@@ -317,6 +317,8 @@ const RECENCY_HALF_LIFE_GAMES = 10; // The recency weight halves every ten games
 const PRIOR_COUNT = 2; // Two prior observations smooth the availability and win estimates.
 const WIN_RATE_PRIOR_GAMES = 4; // Four prior games temper the win-rate estimate.
 
+export const LIMITED_EVIDENCE = 5; // available in fewer games than this = say the evidence is limited
+
 /** A ranked ban option with its availability and role evidence. */
 export interface BanSuggestion {
   champion: string;
@@ -324,6 +326,10 @@ export interface BanSuggestion {
   wins: number;
   available: number;
   openInRole: number;
+  pickRate: number; // the three parts of the score, each 0 to 1
+  winRate: number;
+  roleShare: number;
+  limited: boolean; // few games to go on, so the coach should be careful
   score: number;
   reason: string;
 }
@@ -458,6 +464,10 @@ export function rankBans(
         wins: champion.wins,
         available: champion.available,
         openInRole,
+        pickRate: champion.pickRate,
+        winRate: champion.winRate,
+        roleShare,
+        limited: champion.available < LIMITED_EVIDENCE,
         score,
         reason: `Picked in ${champion.picked} of ${champion.available} ${availableGameLabel} when available, won ${champion.wins}.${roleReason}`,
       };

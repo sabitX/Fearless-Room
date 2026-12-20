@@ -1,6 +1,8 @@
 // FearlessRing.tsx - a ring showing how much of the opponent's champion pool is still open,
 // plus the list of champions each earlier game locked.
 
+import { Fold } from './Fold';
+
 interface Props {
   opponent: string;
   open: number;
@@ -15,7 +17,7 @@ const CIRCLE = 2 * Math.PI * RADIUS; // length of the full ring
 export function FearlessRing({ opponent, open, total, history, highlightGame }: Props) {
   const filled = total > 0 ? (CIRCLE * open) / total : 0;
   return (
-    <section className="panel">
+    <Fold id="ring" title="Their pool still open" hint={`${open} of ${total} champions`}>
       <div className="ring-head">
         <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label={`${open} of ${total} ${opponent} champions still open`}>
           <circle cx="48" cy="48" r={RADIUS} fill="none" stroke="var(--line)" strokeWidth="8" />
@@ -30,7 +32,6 @@ export function FearlessRing({ opponent, open, total, history, highlightGame }: 
           </text>
         </svg>
         <div>
-          <h2>Their pool still open</h2>
           <div className="muted small">
             {open} of the {total} champions {opponent} picked in the sample. Bans, picks and earlier games remove the rest.
           </div>
@@ -44,6 +45,6 @@ export function FearlessRing({ opponent, open, total, history, highlightGame }: 
         </div>
       ))}
       {history.length > 0 && <div className="muted small">Click a finished game tab at the top to light up what it locked.</div>}
-    </section>
+    </Fold>
   );
 }

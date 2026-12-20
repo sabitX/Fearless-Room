@@ -29,9 +29,17 @@ export function BanPlan({ plan, isAvailable, onChange, onSelect, onReset }: Prop
   }
 
   return (
-    <section className="panel">
-      <h2>Ban plan</h2>
-      <p className="muted small">Drag to set priority, or use the arrows. Click a name to select it. Starts from the ban suggestions.</p>
+    <section className="ban-plan" aria-label="Ban plan">
+      <div className="ban-plan-head">
+        <h2>Ban plan</h2>
+        <span className="muted small">Drag or use the arrows to change the order. Click a name to select it.</span>
+        {onReset && (
+          <button className="btn btn-ghost btn-sm" onClick={onReset}>
+            Use the suggested order
+          </button>
+        )}
+      </div>
+      <div className="plan-list">
       {plan.map((champ, i) => {
         const ok = isAvailable(champ);
         return (
@@ -66,20 +74,16 @@ export function BanPlan({ plan, isAvailable, onChange, onSelect, onReset }: Prop
             <button className={ok ? 'plan-name' : 'plan-name gone'} onClick={() => ok && onSelect(champ)}>
               {champ}
             </button>
-            <button className="icon-btn" aria-label={`Move ${champ} up`} disabled={i === 0} onClick={() => onChange(move(plan, i, i - 1))}>
+            <button className="icon-btn" aria-label={`Move ${champ} earlier`} disabled={i === 0} onClick={() => onChange(move(plan, i, i - 1))}>
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             </button>
-            <button className="icon-btn" aria-label={`Move ${champ} down`} disabled={i === plan.length - 1} onClick={() => onChange(move(plan, i, i + 1))}>
+            <button className="icon-btn" aria-label={`Move ${champ} later`} disabled={i === plan.length - 1} onClick={() => onChange(move(plan, i, i + 1))}>
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             </button>
           </div>
         );
       })}
-      {onReset && (
-        <button className="btn btn-ghost btn-sm" onClick={onReset}>
-          Use the suggested order
-        </button>
-      )}
+      </div>
       {plan.length === 0 && <p className="muted small">No ban ideas: their pool is empty in this sample.</p>}
     </section>
   );

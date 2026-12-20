@@ -64,17 +64,17 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
                 Continue your series
               </button>
             )}
+            {!continueLabel && (
+              <button className="btn btn-amber" onClick={onStart}>
+                Open the draft room
+              </button>
+            )}
             {example && (
-              <button className={continueLabel ? 'btn btn-ghost' : 'btn btn-amber'} onClick={onExample}>
+              <button className="btn btn-ghost" onClick={onExample}>
                 See an example series
               </button>
             )}
-            {!continueLabel && (
-              <button className={example ? 'btn btn-ghost' : 'btn btn-amber'} onClick={onStart}>
-                Start planning
-              </button>
-            )}
-            {continueLabel && <span className="muted small continue-what">{continueLabel}</span>}
+            <span className="muted small continue-what">{continueLabel || 'Plan all five games and track locked champions.'}</span>
           </div>
           {example && (
             <div className="board-steps">
@@ -107,6 +107,24 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
             </span>
           );
         })}
+      </section>
+
+      <section className="how">
+        <h2>How it works</h2>
+        <ol>
+          <li>
+            <h3>Choose the teams</h3>
+            <p>Pick your team and the opponent. Their past drafts are already in the app.</p>
+          </li>
+          <li>
+            <h3>See who is locked</h3>
+            <p>Record each game. Every champion picked by either team is locked for the rest of the series.</p>
+          </li>
+          <li>
+            <h3>Get ban ideas</h3>
+            <p>See who to ban in the next game, with the reason and the games behind it.</p>
+          </li>
+        </ol>
       </section>
 
       {proof && (
@@ -172,6 +190,11 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
             We replayed 729 pro team drafts, giving the app only the games played before each one. This shows how well it
             predicts picks. It does not promise that a ban wins the game.
           </p>
+          {isDemo && (
+            <p className="tested-demo">
+              These results come from 729 real pro drafts. The teams and matches in this demo are made up.
+            </p>
+          )}
         </div>
         <dl>
           <dt>Fearless Room's top 5 included a champion they went on to pick</dt>

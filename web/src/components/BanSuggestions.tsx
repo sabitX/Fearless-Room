@@ -4,6 +4,8 @@
 import type { Game, GameDraft } from '../types';
 import { canShowBanSuggestions } from '../lib/draft';
 import { lockedBefore, rankBans } from '../lib/stats';
+import { Fold } from './Fold';
+import { ScoreTable } from './ScoreTable';
 
 interface Props {
   opponent: string;
@@ -47,13 +49,20 @@ export function BanSuggestions({ opponent, series, gamesInSeries, allGames, role
                 <span>
                   <strong className="ban-name">{b.champion}</strong> <span className="muted small">{roles[b.champion] ?? ''}</span>
                 </span>
-                <span className="reason">{b.reason}</span>
+                <span className="reason">
+                  {b.reason} {b.limited && <span className="evidence-tag">Limited evidence</span>}
+                </span>
                 <span className="ban-score">
                   <span className="muted small">Score</span> <b>{Math.round(b.score)}</b>
                 </span>
               </li>
             ))}
           </ol>
+        )}
+        {bans.length > 0 && (
+          <Fold id="ban-scores" className="fold-plain" title="How these scores are worked out">
+            <ScoreTable bans={bans} />
+          </Fold>
         )}
       </div>
 

@@ -29,7 +29,7 @@ export function ScoutCard({ champion, role, status, statusClass, opponent, scout
   const n = scout.games;
   return (
     <div className="scout" aria-live="polite">
-      <div className="muted small">Scout card: {opponent}, last {n} games</div>
+      <div className="muted small">{opponent}, last {n} games</div>
       <div className="scout-name">
         {champion} <span className="muted small">{role}</span>
       </div>

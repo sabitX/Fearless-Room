@@ -3,6 +3,7 @@
 
 import { LOW_POOL, openPerGame, poolByRole, type ChampionCount } from '../lib/stats';
 import type { GameDraft } from '../types';
+import { Fold } from './Fold';
 
 interface Props {
   teams: { name: string; pool: ChampionCount[]; ours: boolean }[];
@@ -13,8 +14,7 @@ interface Props {
 
 export function PoolPanel({ teams, roles, series, unavailable }: Props) {
   return (
-    <section className="panel">
-      <h2>Champion pools by role</h2>
+    <Fold id="pools" title="Champion pools by role" hint="Both teams, what is still open">
       <p className="muted small">
         Champions each team picked in the sample that are still open right now. Amber means {LOW_POOL} or fewer are left in that role.
       </p>
@@ -43,6 +43,6 @@ export function PoolPanel({ teams, roles, series, unavailable }: Props) {
           </div>
         ))}
       </div>
-    </section>
+    </Fold>
   );
 }

@@ -24,17 +24,24 @@ function Help({ isDemo }: { isDemo: boolean }) {
       <ol>
         <li>Choose your team and the opponent at the top of any planning page.</li>
         <li>Read how the opponent drafts in <a href="#tendencies">Opponent tendencies</a>.</li>
-        <li>Open the <a href="#planner">Draft room</a> and set which side drafts first.</li>
+        <li>Open the <a href="#planner">Draft room</a> and set which side drafts first in Series options.</li>
         <li>Type a champion, press Enter to choose it, then press Enter again or hold the button to lock it.</li>
         <li>After 20 steps, say who won. The 10 picks lock for the rest of the series and the next game opens.</li>
         <li>Print the <a href="#brief">Pre-match brief</a> for your players.</li>
-        <li>Use Save file to keep the series or send it to another coach, who can open it with Open file.</li>
+        <li>In Series options, use Save file to keep the series or send it to another coach, who can open it with Open file.</li>
       </ol>
 
       <h3>What does the ban score mean?</h3>
       <p>
         A higher score means the opponent picks the champion often when they can, wins with it, and has few other options in
-        that role. Use it to compare champions, not as a chance of winning.
+        that role. Open "How these scores are worked out" on the Ban suggestions page to see each part. Use the score to compare
+        champions, not as a chance of winning.
+      </p>
+
+      <h3>What does "Limited evidence" mean?</h3>
+      <p>
+        The champion was available to that team in fewer than 5 games of the sample. Picked in 3 of 3 games looks strong, but 3
+        games say little. Treat it as a hint.
       </p>
 
       <h3>How does the opponent's draft change during a series?</h3>
@@ -58,7 +65,7 @@ function Help({ isDemo }: { isDemo: boolean }) {
       </p>
 
       <h3>Why can't I change the side or who drafts first?</h3>
-      <p>Both are fixed after the first ban. Use Undo or Restart game, then change them.</p>
+      <p>Both are fixed after the first ban. Use Undo, or Restart game in Series options, then change them.</p>
 
       <h3>Why does it say the data is old or thin?</h3>
       <p>

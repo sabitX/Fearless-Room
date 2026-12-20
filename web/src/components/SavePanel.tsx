@@ -1,16 +1,17 @@
 // SavePanel.tsx - "Use now or save": one line per role with the comfort pick to play
 // in this game and the one to keep for later. The rules are in lib/savePlan.ts.
 
-import type { Ref } from 'react';
 import { COMFORT_PICKS, type SavePlan } from '../lib/savePlan';
 import type { ChampionCount } from '../lib/stats';
+import { Fold } from './Fold';
 
 const evidence = (c: ChampionCount) => `picked ${c.count}, won ${c.wins}`;
 
-export function SavePanel({ plan, team, game, panelRef }: { plan: SavePlan; team: string; game: number; panelRef: Ref<HTMLElement> }) {
+export function SavePanel({ plan, team, game }: { plan: SavePlan; team: string; game: number }) {
+  const saved = plan.roles.flatMap(({ role, save }) => (save ? [`${save.champion} (${role})`] : []));
   return (
-    <section ref={panelRef} tabIndex={-1} className="panel" aria-label="Use now or save">
-      <h2>Use now or save: {team}, Game {game}</h2>
+    <Fold id="save" title="Use now or save" hint={saved.length > 0 ? `Save for later: ${saved.join(', ')}` : 'Nothing to save in this game'}>
+      <p className="small fold-first">{team}, Game {game}</p>
       <p className="muted small">
         {plan.nothingToSave === 'last'
           ? 'This is the last game, so there is nothing to save.'
@@ -40,6 +41,6 @@ export function SavePanel({ plan, team, game, panelRef }: { plan: SavePlan; team
           </li>
         ))}
       </ul>
-    </section>
+    </Fold>
   );
 }

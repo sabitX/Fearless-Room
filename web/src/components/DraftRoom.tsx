@@ -10,7 +10,7 @@ import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { GameDraft } from '../types';
 import { draftOrder, hasProgress, newGameDraft, otherSide, phaseOf, stepName } from '../lib/draft';
-import { lockedBefore, picksOf, poolByRole, rankBans, rankPool, scoutChampion, type ChampionCount } from '../lib/stats';
+import { lockedBefore, picksOf, poolByRole, rankBans, rankPool, scoutChampion, type BanSuggestion, type ChampionCount } from '../lib/stats';
 import type { Game } from '../types';
 import { pickWarning, planSaves } from '../lib/savePlan';
 import { useCountdown, usePrefersReducedMotion } from '../lib/hooks';
@@ -22,6 +22,8 @@ import { BanPlan } from './BanPlan';
 import { FearlessRing } from './FearlessRing';
 import { PoolPanel } from './PoolPanel';
 import { SavePanel } from './SavePanel';
+import { Fold } from './Fold';
+import { ScoreTable } from './ScoreTable';
 
 const STEP_SECONDS = 30;
 
@@ -47,13 +49,13 @@ interface Props {
   fileError: string;
   onSaveFile: () => void;
   onOpenFile: (file: File) => void;
+  onExample: (() => void) | null; // open the example series; null when there is none
 }
 
 export function DraftRoom(props: Props) {
   const { myTeam, opponent, series, setSeries, banPlan, setBanPlan, gamesInSeries, champions, roles, allGames, opponentGames, opponentPool, ourPool } = props;
   const reducedMotion = usePrefersReducedMotion();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const savePanelRef = useRef<HTMLElement>(null);
 
   // --- Where are we in the series? -----------------------------------------
   const gameIndex = series.length - 1; // the live game (0-based)
@@ -101,29 +103,34 @@ export function DraftRoom(props: Props) {
 
   // --- Suggestions for the step being drafted now -----------------------------
   let suggestionTitle = 'Draft complete';
-  let suggestions: { champion: string; score: number; reason: string }[] = [];
+  let banIdeas: BanSuggestion[] = []; // ideas ranked with the ban score
+  let comfortPicks: { champion: string; reason: string }[] = []; // or our own best picks
   let sampleTeam = opponent;
   let sampleSize = opponentGames.length;
   if (!draftDone) {
     const type = order[step].type;
     if (actingIsUs && type === 'ban') {
       suggestionTitle = `Ban ideas vs ${opponent}`;
-      suggestions = rankBans(allGames, opponent, opponentGames.length, roles, unavailable, 3);
+      banIdeas = rankBans(allGames, opponent, opponentGames.length, roles, unavailable, 3);
     } else if (actingIsUs) {
       suggestionTitle = `Comfort picks for ${myTeam}`;
-      suggestions = rankPool(ourPool, props.ourSampleSize, unavailable, 3);
+      comfortPicks = rankPool(ourPool, props.ourSampleSize, unavailable, 3);
       sampleTeam = myTeam;
       sampleSize = props.ourSampleSize;
     } else {
       // The ban score predicts their picks better than a simple count (see the backtest in the README).
       suggestionTitle = type === 'ban' ? `While they ban: what ${opponent} may still pick` : `What ${opponent} may pick`;
-      suggestions = rankBans(allGames, opponent, opponentGames.length, roles, unavailable, 3);
+      banIdeas = rankBans(allGames, opponent, opponentGames.length, roles, unavailable, 3);
     }
   }
 
+  const suggestions = [
+    ...banIdeas.map(({ champion, reason, limited }) => ({ champion, reason, limited })),
+    ...comfortPicks.map(({ champion, reason }) => ({ champion, reason, limited: false })),
+  ];
+
   // --- Use now or save: which comfort picks to keep for a later game -----------
   const savePlan = planSaves(ourPool, opponentPool, roles, series, gamesInSeries);
-  const savedForLater = savePlan.roles.flatMap(({ role, save }) => save ? [`${save.champion} (${role})`] : []);
   const ourPickNow = !draftDone && actingIsUs && order[step].type === 'pick';
   const saved = new Set(ourPickNow ? savePlan.roles.map((r) => r.save?.champion) : []);
   const warning = ourPickNow && selected ? pickWarning(savePlan, ourPool, roles, selected) : '';
@@ -189,14 +196,10 @@ export function DraftRoom(props: Props) {
     setScouted(champion);
   }
 
-  function showSaveReasons() {
-    savePanelRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-    savePanelRef.current?.focus({ preventScroll: true });
-  }
-
   // --- Scout card -----------------------------------------------------------
   const scoutName = scouted ?? selected ?? banPlan[0] ?? champions[0];
   const scoutStatus = statusOf(scoutName);
+  const scout = scoutChampion(opponentGames, opponent, scoutName);
   const statusText =
     scoutStatus.kind === 'fearless'
       ? `Locked by Fearless: picked in Game ${scoutStatus.game}`
@@ -247,7 +250,8 @@ export function DraftRoom(props: Props) {
             );
           })}
         </nav>
-        <div className="game-setup">
+        <Fold id="options" className="fold-options" title="Series options" hint={`${live.firstSide === 'blue' ? 'Blue' : 'Red'} drafts first`}>
+          <div className="game-setup">
           <div className="first-side" role="group" aria-label="Which side drafts first" title={step === 0 ? '' : 'Only before the first ban'}>
             <span className="muted small">Drafts first</span>
             {(['blue', 'red'] as const).map((side) => (
@@ -293,7 +297,8 @@ export function DraftRoom(props: Props) {
               if (file) props.onOpenFile(file);
             }}
           />
-        </div>
+          </div>
+        </Fold>
       </div>
 
       {/* Banner: whose turn, phase, timer */}
@@ -325,46 +330,51 @@ export function DraftRoom(props: Props) {
         </div>
       </section>
 
-      {/* Ideas for the step being decided now, right where the coach is looking */}
-      <section className="suggestions" aria-label="Ideas for this step">
-        <div className="sug-head">
+      {!hasProgress(series) && !props.inExample && (
+        <p className="first-run">
+          <span>New series: choose the teams at the top, set who drafts first in Series options, then type the first ban below.</span>
+          {props.onExample && (
+            <button className="btn btn-ghost btn-sm" onClick={props.onExample}>
+              See an example series
+            </button>
+          )}
+        </p>
+      )}
+
+      {draftDone ? (
+        <section>
           <h2>{suggestionTitle}</h2>
-          {!draftDone && (
-            <span className="muted small">
+          <p className="muted fold-first">
+            {seriesOver ? `${seriesResult}.` : 'Choose who won in the bar below. The 10 picks then lock for the rest of the series.'}
+          </p>
+        </section>
+      ) : (
+        <>
+          <BanPlan plan={banPlan} isAvailable={isAvailable} onChange={setBanPlan} onSelect={select} onReset={props.resetBanPlan} />
+
+          {/* Ideas for the step being decided now. Closed, it still names them. */}
+          <Fold id="ideas" title={suggestionTitle} hint={suggestions.map((s) => s.champion).join(', ') || 'No open champions in this pool'}>
+            <p className="muted small fold-first">
               From the last {sampleSize} games of {sampleTeam} in the {props.isDemo ? 'demo data' : 'GRID data'}
-            </span>
-          )}
-        </div>
-        <div className="sug-row">
-          {suggestions.map((s, i) => (
-            <button key={s.champion} className={selected === s.champion ? 'sug on' : 'sug'} aria-pressed={selected === s.champion} onClick={() => select(s.champion)}>
-              <span className="sug-top">
-                <span className="mono muted">{i + 1}</span>
-                <b className="sug-name">{s.champion}</b>
-                <span className="muted small">{roles[s.champion] ?? ''}</span>
-                {saved.has(s.champion) && <span className="save-tag">Save for later</span>}
-              </span>
-              <span className="muted small sug-why">{s.reason}</span>
-            </button>
-          ))}
-          {!draftDone && suggestions.length === 0 && <p className="muted small">No open champions in this pool.</p>}
-          {draftDone && (
-            <p className="muted">
-              {seriesOver ? `${seriesResult}.` : 'Choose who won in the bar below. The 10 picks then lock for the rest of the series.'}
             </p>
-          )}
-        </div>
-        {!draftDone && savedForLater.length > 0 && (
-          <div className="save-summary">
-            <span>
-              <b>Save for later:</b> {savedForLater.join(', ')}
-            </span>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={showSaveReasons}>
-              See why
-            </button>
-          </div>
-        )}
-      </section>
+            <div className="sug-row">
+              {suggestions.map((s, i) => (
+                <button key={s.champion} className={selected === s.champion ? 'sug on' : 'sug'} aria-pressed={selected === s.champion} onClick={() => select(s.champion)}>
+                  <span className="sug-top">
+                    <span className="mono muted">{i + 1}</span>
+                    <b className="sug-name">{s.champion}</b>
+                    <span className="muted small">{roles[s.champion] ?? ''}</span>
+                    {saved.has(s.champion) && <span className="save-tag">Save for later</span>}
+                  </span>
+                  <span className="muted small sug-why">{s.reason}</span>
+                  {s.limited && <span className="evidence-tag">Limited evidence</span>}
+                </button>
+              ))}
+            </div>
+            {banIdeas.length > 0 && <ScoreTable bans={banIdeas} />}
+          </Fold>
+        </>
+      )}
 
       {/* Blue column | champion pool | red column */}
       <div className="draft-main">
@@ -389,22 +399,22 @@ export function DraftRoom(props: Props) {
             }}
             onScout={setScouted}
           />
-          <div className="panel scout-row">
+          <Fold id="scout" title={`Scout card: ${scoutName}`} hint={`${opponent} picked it in ${scout.picked} of ${scout.games} games`}>
             <ScoutCard
               champion={scoutName}
               role={roles[scoutName] ?? 'Unknown role'}
               status={statusText}
               statusClass={scoutStatus.kind === 'open' ? 'c-blue' : 'muted'}
               opponent={opponent}
-              scout={scoutChampion(opponentGames, opponent, scoutName)}
+              scout={scout}
             />
-          </div>
+          </Fold>
         </section>
 
         <SideColumn side="red" teamName={redTeam} firstSide={live.firstSide} pools={openByRole.red} slots={live.slots} currentStep={currentStep} poppedStep={poppedStep} />
       </div>
 
-      {!draftDone && <SavePanel plan={savePlan} team={myTeam} game={gameIndex + 1} panelRef={savePanelRef} />}
+      {!draftDone && <SavePanel plan={savePlan} team={myTeam} game={gameIndex + 1} />}
 
       <PoolPanel
         teams={[
@@ -416,18 +426,13 @@ export function DraftRoom(props: Props) {
         unavailable={unavailable}
       />
 
-      {/* Ban plan | ring */}
-      <div className="draft-bottom">
-        <BanPlan plan={banPlan} isAvailable={isAvailable} onChange={setBanPlan} onSelect={select} onReset={props.resetBanPlan} />
-
-        <FearlessRing
-          opponent={opponent}
-          open={poolOpen}
-          total={opponentPool.length}
-          history={series.filter((g) => g.result !== null).map((g, i) => ({ game: i + 1, picks: picksOf(g) }))}
-          highlightGame={highlightGame}
-        />
-      </div>
+      <FearlessRing
+        opponent={opponent}
+        open={poolOpen}
+        total={opponentPool.length}
+        history={series.filter((g) => g.result !== null).map((g, i) => ({ game: i + 1, picks: picksOf(g) }))}
+        highlightGame={highlightGame}
+      />
 
       <LockBar
         step={draftDone ? null : { name: stepName(step, live.firstSide), ...order[step] }}

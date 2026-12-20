@@ -227,6 +227,21 @@ describe('gamesOf, championPool, tendenciesByPhase and rankPool', () => {
 });
 
 describe('rankBans', () => {
+  it('returns the three parts that multiply to the score', () => {
+    const allGames = [game(1, [action('pick', 'Blue', 'A')]), game(2, [action('pick', 'Blue', 'B')])];
+
+    for (const { pickRate, winRate, roleShare, score } of rankBans(allGames, 'Blue', 0, { A: 'Top', B: 'Top' }, new Set())) {
+      expect(score).toBeCloseTo((100 * pickRate * (0.5 + winRate) * (1 + roleShare)) / 3);
+    }
+  });
+
+  it('marks evidence as limited below five available games', () => {
+    const games = (count: number) => Array.from({ length: count }, (_, i) => game(i + 1, [action('pick', 'Blue', 'A')], { seriesId: `s${i}` }));
+
+    expect(rankBans(games(4), 'Blue', 0, {}, new Set())[0].limited).toBe(true);
+    expect(rankBans(games(5), 'Blue', 0, {}, new Set())[0].limited).toBe(false);
+  });
+
   it('does not count games as available after a Fearless lock outside the sample', () => {
     const allGames = [
       game(1, [action('pick', 'Red', 'A')], { seriesId: 'earlier-series' }),

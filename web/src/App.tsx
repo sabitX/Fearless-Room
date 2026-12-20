@@ -1,7 +1,7 @@
 // App.tsx - the main screen: loads the data, holds the shared settings
 // (my team, opponent, sample size, series plan) and shows one feature tab at a time.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
 import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans, sampleWarning } from './lib/stats';
@@ -12,12 +12,16 @@ import { findExampleSeries } from './lib/example';
 import { Home } from './components/Home';
 import { Footer } from './components/Footer';
 import { InfoPage, type InfoTab } from './components/InfoPage';
-import { Tendencies } from './components/Tendencies';
-import { DraftRoom } from './components/DraftRoom';
 import { hasProgress, newGameDraft } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
 import { PrintBrief } from './components/PrintBrief';
 import { Mirror } from './components/Mirror';
+
+// The two biggest pages load after the first screen, so the home page opens sooner.
+const loadTendencies = () => import('./components/Tendencies');
+const loadDraftRoom = () => import('./components/DraftRoom');
+const Tendencies = lazy(() => loadTendencies().then((m) => ({ default: m.Tendencies })));
+const DraftRoom = lazy(() => loadDraftRoom().then((m) => ({ default: m.DraftRoom })));
 
 type Tab = InfoTab | 'home' | 'tendencies' | 'planner' | 'bans' | 'mirror' | 'brief';
 
@@ -115,6 +119,11 @@ export default function App() {
   useEffect(() => {
     if (loaded) saveSession({ isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample });
   }, [loaded, isDemo, myTeam, opponent, sample, gamesInSeries, series, savedBanPlan, inExample]);
+
+  // Fetch the other pages right after the first one, so they still open if the internet drops at a venue.
+  useEffect(() => {
+    if (loaded) void Promise.allSettled([loadTendencies(), loadDraftRoom()]);
+  }, [loaded]);
 
   // On a phone the tabs scroll sideways, so bring the open one into view.
   const tabsRef = useRef<HTMLElement>(null);
@@ -237,10 +246,10 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
-  /** From the home page: carry on with the saved series, or start on the opponent. */
+  /** From the home page: carry on with the saved series, or start a new one. */
   function startPlanning() {
     if (!unsavedWork && inExample) restart();
-    setTab(unsavedWork ? 'planner' : 'tendencies');
+    setTab('planner');
     window.scrollTo(0, 0);
   }
 
@@ -364,6 +373,7 @@ export default function App() {
           onExample={openExample}
         />
       )}
+      <Suspense fallback={<p className="muted page-loading">Loading...</p>}>
       {tab === 'tendencies' && <Tendencies key={opponent} opponent={opponent} allGames={games} sample={sample} />}
       {tab === 'planner' && (
         <DraftRoom
@@ -378,6 +388,7 @@ export default function App() {
           onNewSeries={newSeriesByCoach}
           onSaveFile={saveSeriesFile}
           onOpenFile={openSeriesFile}
+          onExample={example ? openExample : null}
           inExample={inExample}
           fileError={seriesFileError}
           gamesInSeries={gamesInSeries}
@@ -391,6 +402,7 @@ export default function App() {
           isDemo={isDemo}
         />
       )}
+      </Suspense>
       {tab === 'bans' && (
         <BanSuggestions
           opponent={opponent}
