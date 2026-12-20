@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canShowBanSuggestions, newGameDraft } from './draft';
+import { canShowBanSuggestions, draftOrder, hasProgress, newGameDraft, stepName, stepType } from './draft';
 
 describe('canShowBanSuggestions', () => {
   it('allows existing games only after every earlier game finishes', () => {
@@ -11,5 +11,36 @@ describe('canShowBanSuggestions', () => {
     expect(canShowBanSuggestions([finished, unfinished], 1)).toBe(true);
     expect(canShowBanSuggestions([finished, unfinished], 2)).toBe(false);
     expect(canShowBanSuggestions([finished, finished, unfinished], 2)).toBe(true);
+  });
+});
+
+describe('who drafts first', () => {
+  it('swaps only the sides when red drafts first', () => {
+    const blueFirst = draftOrder('blue');
+    const redFirst = draftOrder('red');
+    expect(redFirst).toHaveLength(20);
+    redFirst.forEach((s, i) => {
+      expect(s.side).not.toBe(blueFirst[i].side);
+      expect(s.type).toBe(blueFirst[i].type);
+      expect(stepType(i)).toBe(s.type);
+    });
+    for (const side of ['blue', 'red'] as const) {
+      expect(redFirst.filter((s) => s.side === side && s.type === 'ban')).toHaveLength(5);
+      expect(redFirst.filter((s) => s.side === side && s.type === 'pick')).toHaveLength(5);
+    }
+  });
+
+  it('names the steps for the side that acts', () => {
+    expect([stepName(0, 'blue'), stepName(0, 'red')]).toEqual(['Blue ban 1', 'Red ban 1']);
+    expect([stepName(6, 'red'), stepName(7, 'red')]).toEqual(['Red pick 1', 'Blue pick 1']);
+  });
+});
+
+describe('hasProgress', () => {
+  it('is true after the first ban or a finished game', () => {
+    const empty = newGameDraft('blue');
+    expect(hasProgress([empty])).toBe(false);
+    expect(hasProgress([{ ...empty, slots: ['Vi', ...empty.slots.slice(1)] }])).toBe(true);
+    expect(hasProgress([{ ...empty, result: 'won' }, empty])).toBe(true);
   });
 });

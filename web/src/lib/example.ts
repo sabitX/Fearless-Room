@@ -1,7 +1,7 @@
 // example.ts - finds a real past series to show as the example on the home page.
 
 import type { Game, GameDraft } from '../types';
-import { DRAFT_ORDER, newGameDraft, type Side } from './draft';
+import { draftOrder, newGameDraft, type Side } from './draft';
 
 const FINISHED_GAMES = 3; // the example opens at Game 4, with three games already played
 
@@ -15,12 +15,13 @@ export interface ExampleSeries {
   series: GameDraft[];
 }
 
-/** True when a past draft has all 20 steps in the same order as our draft room. */
-function fitsDraftOrder(g: Game): boolean {
-  return (
-    g.actions.length === DRAFT_ORDER.length &&
-    g.actions.every((a, i) => a.type === DRAFT_ORDER[i].type && a.team === g[DRAFT_ORDER[i].side])
-  );
+/** Which side drafted first, or null when the draft does not have our 20 steps in order. */
+function firstSideOf(g: Game): Side | null {
+  const fits = (first: Side) => {
+    const order = draftOrder(first);
+    return g.actions.length === order.length && g.actions.every((a, i) => a.type === order[i].type && a.team === g[order[i].side]);
+  };
+  return fits('blue') ? 'blue' : fits('red') ? 'red' : null;
 }
 
 /**
@@ -33,7 +34,7 @@ export function findExampleSeries(allGames: Game[]): ExampleSeries | null {
     if (g.format === 'best-of-5') bySeries.set(g.seriesId, [...(bySeries.get(g.seriesId) ?? []), g]);
   }
   const usable = [...bySeries.values()]
-    .filter((s) => s.length > FINISHED_GAMES && s.slice(0, FINISHED_GAMES).every(fitsDraftOrder))
+    .filter((s) => s.length > FINISHED_GAMES && s.slice(0, FINISHED_GAMES).every((g) => firstSideOf(g) !== null))
     .reverse(); // newest first
 
   const isCloud9 = (team: string) => team.startsWith('Cloud9');
@@ -54,9 +55,10 @@ export function findExampleSeries(allGames: Game[]): ExampleSeries | null {
       ...games.slice(0, FINISHED_GAMES).map((g): GameDraft => ({
         slots: g.actions.map((a) => a.champion),
         ourSide: sideOf(g),
+        firstSide: firstSideOf(g) ?? 'blue',
         result: g.winner === myTeam ? 'won' : 'lost',
       })),
-      newGameDraft(sideOf(games[FINISHED_GAMES])),
+      newGameDraft(sideOf(games[FINISHED_GAMES]), firstSideOf(games[FINISHED_GAMES]) ?? 'blue'),
     ],
   };
 }

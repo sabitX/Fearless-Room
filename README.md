@@ -11,11 +11,13 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 
 | # | Feature | What it shows |
 |---|---|---|
-| | **Home** | Shows the Fearless problem on a live champion board. **See an example series** opens a past best-of-5 at Game 4 with 30 champions already locked, using only the games played before it. |
+| | **Home** | Shows the Fearless problem on a live champion board. **See an example series** opens a past best-of-5 at Game 4 with 30 champions already locked, using only the games played before it. If you have a series in progress, you can continue it from here. |
 | 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch and by blue or red side. |
-| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. |
+| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. The ideas for the current step sit above the champions, and the lock button is always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. |
-| 4 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game and a notes box. |
+| 4 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
+| | **Data warnings** | Says when a team's last game is more than 180 days older than the newest game in the data, or when there are few games to go on. Older teams are grouped apart in the menus. |
+| | **Saved series** | The series is kept in your own browser, so a refresh does not lose it. The app asks before clearing a draft. |
 
 ## How it works
 
@@ -33,7 +35,7 @@ GRID has no role field. It does list each team's players in a fixed order, usual
 1. A **player's** role is the list position they appear in most often across all their games.
 2. A **champion's** role is the most common role of the players who picked it.
 
-This gives sensible roles for all 154 champions (for example Leona = Support, K'Sante = Top, Lee Sin = Jungle). Flex picks get the role they are played in most.
+This gives sensible roles for all 154 champions that were picked (for example Leona = Support, K'Sante = Top, Lee Sin = Jungle). Flex picks get the role they are played in most. Champions nobody picked in the data use the usual role listed in `web/src/lib/champions.ts`, so every champion can still be drafted.
 
 ### Project layout
 
@@ -43,13 +45,15 @@ scripts/
   make_demo_data.py    made-up demo data (no GRID data), so the app runs without the dataset
 web/src/
   types.ts             shape of stats.json
-  lib/draft.ts         the 20-step pro draft order and its four phases
+  lib/draft.ts         the 20-step pro draft order (blue or red first) and its four phases
   lib/stats.ts         tendencies, champion pool, Fearless locks, ban scoring
+  lib/champions.ts     the full champion list and the name search
+  lib/session.ts       keeps the series in the browser (localStorage)
   lib/example.ts       finds the past series shown as the example
   lib/loadData.ts      loads stats.json, falls back to the demo file
-  lib/hooks.ts         usePrefersReducedMotion, useCountdown
+  lib/hooks.ts         usePrefersReducedMotion, useCountdown, useHashTab
   components/          one file per feature, plus the draft room's parts
-                       (Home, SideColumn, ChampionGrid, ScoutCard, HoldButton, BanPlan, FearlessRing, PoolPanel)
+                       (Home, SideColumn, ChampionGrid, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel)
   App.tsx              shared settings and the tabs
 web/scripts/
   backtest.ts          checks the ban score against real past drafts
@@ -133,7 +137,7 @@ Open http://localhost:5173. To print the brief, open tab 4 and click **Print / S
 - [x] Patch filter on the tendencies tab
 - [x] Blue side / red side split
 - [x] Unit tests for `web/src/lib/stats.ts` (Vitest, `npm test`)
-- [ ] Save the series in `localStorage` so it survives a page refresh
+- [x] Save the series in `localStorage` so it survives a page refresh
 - [x] Track **our own** pool shrinking, not only the opponent's
 - [ ] Optional auto-pick from the ban plan when the timer hits 0:00 (today the timer only warns)
 - [x] Weight recent games more in the ban score

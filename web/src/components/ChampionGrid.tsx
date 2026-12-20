@@ -1,7 +1,8 @@
 // ChampionGrid.tsx - every champion as a tile (initials + name, no Riot art),
 // with a search box and a role filter.
 
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
+import { searchChampions } from '../lib/champions';
 
 const ROLES = ['All', 'Top', 'Jungle', 'Mid', 'Bot', 'Support'];
 
@@ -15,7 +16,11 @@ interface Props {
   selected: string | null;
   highlightGame: number; // tiles locked by this game glow (0 = none)
   freshlyLocked: string[]; // just locked by finishing a game: fade animation
+  query: string;
+  onQuery: (query: string) => void;
+  searchRef: Ref<HTMLInputElement>;
   onSelect: (champion: string) => void;
+  onEnter: (champion: string) => void; // Enter in the search box: choose the best match
   onScout: (champion: string | null) => void;
 }
 
@@ -24,21 +29,36 @@ function initials(name: string): string {
   return name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
 }
 
-export function ChampionGrid({ champions, roles, statusOf, selected, highlightGame, freshlyLocked, onSelect, onScout }: Props) {
+export function ChampionGrid(props: Props) {
+  const { champions, roles, statusOf, selected, highlightGame, freshlyLocked, query, onQuery, onSelect, onScout } = props;
   const [role, setRole] = useState('All');
-  const [query, setQuery] = useState('');
 
-  const q = query.trim().toLowerCase();
-  const shown = champions.filter(
-    (c) => (role === 'All' || roles[c] === role) && (q === '' || c.toLowerCase().includes(q)),
-  );
+  const shown = searchChampions(champions, query).filter((c) => role === 'All' || roles[c] === role);
+  const best = query.trim() === '' ? undefined : shown.find((c) => statusOf(c).kind === 'open');
 
   return (
     <div className="pool">
       <div className="pool-tools">
         <label className="field">
-          Search champions
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Type a name" />
+          <span aria-live="polite">{best ? <>Press Enter to choose <b>{best}</b></> : 'Search champions'}</span>
+          <input
+            ref={props.searchRef}
+            type="search"
+            aria-label="Search champions"
+            autoComplete="off"
+            enterKeyHint="go"
+            value={query}
+            placeholder="Type a name"
+            onChange={(e) => {
+              onQuery(e.target.value);
+              setRole('All'); // a search looks at every role
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.repeat) return;
+              e.preventDefault();
+              if (best) props.onEnter(best);
+            }}
+          />
         </label>
         <div className="pills" role="group" aria-label="Filter by role">
           {ROLES.map((r) => (
@@ -81,7 +101,7 @@ export function ChampionGrid({ champions, roles, statusOf, selected, highlightGa
             </button>
           );
         })}
-        {shown.length === 0 && <p className="muted">No champion matches.</p>}
+        {shown.length === 0 && <p className="muted none">No champion matches.</p>}
       </div>
 
       <div className="legend">

@@ -3,7 +3,7 @@
 // That makes them easy to test and easy to explain.
 
 import type { Game, GameDraft } from '../types';
-import { DRAFT_ORDER, PHASES, phaseOf, type Phase, type Side } from './draft';
+import { PHASES, phaseOf, stepType, type Phase, type Side } from './draft';
 
 /** All team names, the team with the most games first. */
 export function listTeams(games: Game[]): string[] {
@@ -36,6 +36,42 @@ export function listChampions(games: Game[]): string[] {
 export function gamesOf(games: Game[], team: string, limit: number): Game[] {
   const played = games.filter((g) => g.blue === team || g.red === team);
   return limit > 0 ? played.slice(-limit) : played;
+}
+
+const OLD_AFTER_DAYS = 180; // half a year without a game before the newest one in the data = last season
+const SMALL_SAMPLE = 20; // fewer games than this is a thin sample
+
+/** How far a team's numbers can be trusted. sample = the chosen number of games (0 = all). */
+export interface SampleCheck {
+  games: number; // all their games in the data
+  lastPlayed: string; // YYYY-MM-DD, or '' when they have no games
+  old: boolean;
+  small: boolean;
+}
+
+export function checkSample(allGames: Game[], team: string, sample: number): SampleCheck {
+  const played = gamesOf(allGames, team, 0);
+  if (played.length === 0) return { games: 0, lastPlayed: '', old: false, small: true };
+  const lastPlayed = played[played.length - 1].date;
+  const newest = allGames[allGames.length - 1].date;
+  const daysBehind = (Date.parse(newest) - Date.parse(lastPlayed)) / 86_400_000;
+  return {
+    games: played.length,
+    lastPlayed,
+    old: daysBehind > OLD_AFTER_DAYS,
+    small: played.length < SMALL_SAMPLE && (sample === 0 || played.length < sample),
+  };
+}
+
+/** The same check as one sentence for the coach, or '' when the data is fine. */
+export function sampleWarning(allGames: Game[], team: string, sample: number): string {
+  const { games, lastPlayed, old, small } = checkSample(allGames, team, sample);
+  if (games === 0) return `No games of ${team} in the data.`;
+  const count = `only ${games} ${games === 1 ? 'game' : 'games'} of ${team} in the data`;
+  if (old && small) return `Old and thin data: ${count}, the last one on ${lastPlayed}. Their team and style may have changed.`;
+  if (old) return `Old data: ${team} last played on ${lastPlayed}. Their team and style may have changed.`;
+  if (small) return `Thin data: ${count}. Treat the numbers as hints.`;
+  return '';
 }
 
 /** The patches a team played on, newest first, with how many games on each. allGames is oldest first. */
@@ -137,7 +173,7 @@ export function scoutChampion(teamGames: Game[], team: string, champion: string)
 
 /** The champions picked (not banned) in one drafted game. */
 export function picksOf(draft: GameDraft): string[] {
-  return draft.slots.filter((c, i): c is string => c !== null && DRAFT_ORDER[i].type === 'pick');
+  return draft.slots.filter((c, i): c is string => c !== null && stepType(i) === 'pick');
 }
 
 /**
@@ -154,6 +190,8 @@ export function lockedBefore(series: GameDraft[], gameIndex: number): Map<string
 }
 
 const ROLE_ORDER = ['Top', 'Jungle', 'Mid', 'Bot', 'Support'];
+
+export const LOW_POOL = 2; // this many open champions or fewer in a role is a warning
 
 /** One role of a team's pool: how many champions they picked there, and which are still open. */
 export interface RolePool {

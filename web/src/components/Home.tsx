@@ -11,6 +11,7 @@ interface Props {
   roles: Record<string, string>;
   example: ExampleSeries | null;
   isDemo: boolean;
+  continueLabel: string; // the series in progress, '' when there is none
   onStart: () => void;
   onExample: () => void;
 }
@@ -18,7 +19,7 @@ interface Props {
 const STEP_MS = 900; // time between games while the board plays
 const SAMPLE = 20;
 
-export function Home({ champions, roles, example, isDemo, onStart, onExample }: Props) {
+export function Home({ champions, roles, example, isDemo, continueLabel, onStart, onExample }: Props) {
   const reducedMotion = usePrefersReducedMotion();
   const last = example ? example.series.length - 1 : 0; // index of Game 4
   const [shown, setShown] = useState(reducedMotion ? last : 0);
@@ -52,14 +53,22 @@ export function Home({ champions, roles, example, isDemo, onStart, onExample }: 
             Legends coaches plan all five games, not just the next draft.
           </p>
           <div className="home-actions">
+            {continueLabel && (
+              <button className="btn btn-amber" onClick={onStart}>
+                Continue your series
+              </button>
+            )}
             {example && (
-              <button className="btn btn-amber" onClick={onExample}>
+              <button className={continueLabel ? 'btn btn-ghost' : 'btn btn-amber'} onClick={onExample}>
                 See an example series
               </button>
             )}
-            <button className={example ? 'btn btn-ghost' : 'btn btn-amber'} onClick={onStart}>
-              Start planning
-            </button>
+            {!continueLabel && (
+              <button className={example ? 'btn btn-ghost' : 'btn btn-amber'} onClick={onStart}>
+                Start planning
+              </button>
+            )}
+            {continueLabel && <span className="muted small continue-what">{continueLabel}</span>}
           </div>
           {example && (
             <div className="board-steps">

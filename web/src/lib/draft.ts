@@ -28,26 +28,49 @@ export interface DraftStep {
 
 /**
  * Who does what at each of the 20 steps, written as a short code:
- * B/R = blue/red side, b/p = ban/pick. Same order as the real drafts in the data.
+ * B/R = blue/red side, b/p = ban/pick. This is the order when blue drafts first;
+ * when red drafts first, the two sides trade places.
  */
 const ORDER_CODE = 'Bb Rb Bb Rb Bb Rb Bp Rp Rp Bp Bp Rp Rb Bb Rb Bb Rp Bp Bp Rp';
 
-export const DRAFT_ORDER: DraftStep[] = ORDER_CODE.split(' ').map((code) => ({
+const BLUE_FIRST: DraftStep[] = ORDER_CODE.split(' ').map((code) => ({
   side: code[0] === 'B' ? 'blue' : 'red',
   type: code[1] === 'b' ? 'ban' : 'pick',
 }));
 
+export function otherSide(side: Side): Side {
+  return side === 'blue' ? 'red' : 'blue';
+}
+
+const RED_FIRST: DraftStep[] = BLUE_FIRST.map((s) => ({ ...s, side: otherSide(s.side) }));
+
+/** The 20 steps, for a game where this side drafts first. */
+export function draftOrder(firstSide: Side): DraftStep[] {
+  return firstSide === 'blue' ? BLUE_FIRST : RED_FIRST;
+}
+
+/** Ban or pick? The same for both sides, so it does not matter who drafts first. */
+export function stepType(index: number): DraftStep['type'] {
+  return BLUE_FIRST[index].type;
+}
+
 /** A readable name for a step (0-based index), e.g. "Blue ban 2" or "Red pick 4". */
-export function stepName(index: number): string {
-  const step = DRAFT_ORDER[index];
+export function stepName(index: number, firstSide: Side): string {
+  const order = draftOrder(firstSide);
+  const step = order[index];
   // Count how many steps of the same side and type happened up to this one.
-  const number = DRAFT_ORDER.slice(0, index + 1).filter((s) => s.side === step.side && s.type === step.type).length;
+  const number = order.slice(0, index + 1).filter((s) => s.side === step.side && s.type === step.type).length;
   return `${step.side === 'blue' ? 'Blue' : 'Red'} ${step.type} ${number}`;
 }
 
 /** A fresh, empty game for the draft room. */
-export function newGameDraft(ourSide: Side): GameDraft {
-  return { slots: Array(20).fill(null), ourSide, result: null };
+export function newGameDraft(ourSide: Side, firstSide: Side = 'blue'): GameDraft {
+  return { slots: Array(20).fill(null), ourSide, firstSide, result: null };
+}
+
+/** Whether anything has been drafted yet, so we know when to ask before clearing it. */
+export function hasProgress(series: GameDraft[]): boolean {
+  return series.some((game) => game.result !== null || game.slots.some((s) => s !== null));
 }
 
 /** Whether this game exists and every earlier game in the series has finished. */

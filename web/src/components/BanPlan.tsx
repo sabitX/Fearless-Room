@@ -8,6 +8,7 @@ interface Props {
   isAvailable: (champion: string) => boolean;
   onChange: (plan: string[]) => void;
   onSelect: (champion: string) => void;
+  onReset: (() => void) | null; // go back to the suggested order; null when the plan already follows it
 }
 
 /** Return a new array with the item at `from` moved to `to`. */
@@ -18,7 +19,7 @@ function move(list: string[], from: number, to: number): string[] {
   return next;
 }
 
-export function BanPlan({ plan, isAvailable, onChange, onSelect }: Props) {
+export function BanPlan({ plan, isAvailable, onChange, onSelect, onReset }: Props) {
   const [dragFrom, setDragFrom] = useState(-1);
   const [dragOver, setDragOver] = useState(-1);
 
@@ -74,6 +75,11 @@ export function BanPlan({ plan, isAvailable, onChange, onSelect }: Props) {
           </div>
         );
       })}
+      {onReset && (
+        <button className="btn btn-ghost btn-sm" onClick={onReset}>
+          Use the suggested order
+        </button>
+      )}
       {plan.length === 0 && <p className="muted small">No ban ideas: their pool is empty in this sample.</p>}
     </section>
   );

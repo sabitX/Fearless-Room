@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DraftAction, Game } from '../types';
 import { newGameDraft } from './draft';
 import {
-  championPool, filterGames, gamesOf, initialTeamSelection, lockedBefore, openPerGame, patchesOf, poolByRole, rankBans, rankPool, tendenciesByPhase,
+  championPool, checkSample, filterGames, gamesOf, initialTeamSelection, lockedBefore, openPerGame, patchesOf, poolByRole, rankBans, rankPool, sampleWarning, tendenciesByPhase,
 } from './stats';
 
 function action(type: DraftAction['type'], team: string, champion: string): DraftAction {
@@ -40,6 +40,35 @@ describe('initialTeamSelection', () => {
 
   it('selects the first team and then the next team when Cloud9 is absent', () => {
     expect(initialTeamSelection(['Team A', 'Team B', 'Team C'])).toEqual({ myTeam: 'Team A', opponent: 'Team B' });
+  });
+});
+
+describe('checkSample and sampleWarning', () => {
+  const on = (date: string, blue: string, red: string): Game => ({ ...game(1, []), date, blue, red });
+  // Busy plays 20 recent games. Old stopped long before. New has only two games.
+  const games = [
+    on('2025-08-01', 'Old', 'Busy'),
+    ...Array.from({ length: 18 }, () => on('2026-05-01', 'Busy', 'Someone')),
+    on('2026-06-01', 'New', 'Busy'),
+    on('2026-06-02', 'New', 'Busy'),
+  ];
+
+  it('flags old and thin data', () => {
+    expect(checkSample(games, 'Busy', 20)).toEqual({ games: 21, lastPlayed: '2026-06-02', old: false, small: false });
+    expect(checkSample(games, 'Old', 20)).toMatchObject({ games: 1, old: true, small: true });
+    expect(checkSample(games, 'New', 20)).toMatchObject({ games: 2, old: false, small: true });
+  });
+
+  it('does not complain when the coach asked for fewer games than the team has', () => {
+    expect(checkSample(games, 'Someone', 10).small).toBe(false);
+    expect(checkSample(games, 'Someone', 0).small).toBe(true);
+  });
+
+  it('writes one sentence, or nothing', () => {
+    expect(sampleWarning(games, 'Busy', 20)).toBe('');
+    expect(sampleWarning(games, 'New', 20)).toContain('only 2 games');
+    expect(sampleWarning(games, 'Old', 20)).toContain('2025-08-01');
+    expect(sampleWarning(games, 'Nobody', 20)).toContain('No games');
   });
 });
 

@@ -1,15 +1,18 @@
 // App.tsx - the main screen: loads the data, holds the shared settings
 // (my team, opponent, sample size, series plan) and shows one feature tab at a time.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
-import { championPool, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans } from './lib/stats';
+import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans, sampleWarning } from './lib/stats';
+import { allChampions, USUAL_ROLES } from './lib/champions';
+import { loadSession, saveSession } from './lib/session';
+import { useHashTab } from './lib/hooks';
 import { findExampleSeries } from './lib/example';
 import { Home } from './components/Home';
 import { Tendencies } from './components/Tendencies';
 import { DraftRoom } from './components/DraftRoom';
-import { newGameDraft } from './lib/draft';
+import { hasProgress, newGameDraft } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
 import { PrintBrief } from './components/PrintBrief';
 
@@ -22,9 +25,30 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'brief', label: '4. Pre-match brief' },
 ];
 
+const TAB_IDS: Tab[] = ['home', ...TABS.map((t) => t.id)];
+
+/** Teams with recent games first, so a team from last year is never the default. */
+function sortTeams(games: Game[]): { recent: string[]; older: string[] } {
+  const teams = listTeams(games);
+  const isOld = (t: string) => checkSample(games, t, 0).old;
+  return { recent: teams.filter((t) => !isOld(t)), older: teams.filter(isOld) };
+}
+
 /** A new series: just Game 1, empty, with my team on blue side. */
 function newSeries(): GameDraft[] {
   return [newGameDraft('blue')];
+}
+
+/** The teams in a menu, split so a coach can see whose games are out of date. */
+function TeamOptions({ teams, except }: { teams: { recent: string[]; older: string[] }; except?: string }) {
+  const list = (names: string[]) => names.filter((t) => t !== except).map((t) => <option key={t}>{t}</option>);
+  if (teams.older.length === 0) return list(teams.recent);
+  return (
+    <>
+      <optgroup label="Played recently">{list(teams.recent)}</optgroup>
+      <optgroup label="Older data only">{list(teams.older)}</optgroup>
+    </>
+  );
 }
 
 export default function App() {
@@ -33,13 +57,14 @@ export default function App() {
   const [roles, setRoles] = useState<Record<string, string>>({});
   const [isDemo, setIsDemo] = useState(false);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<Tab>('home');
+  const [tab, setTab] = useHashTab<Tab>(TAB_IDS, 'home');
   const [myTeam, setMyTeam] = useState('');
   const [opponent, setOpponent] = useState('');
   const [sample, setSample] = useState(20); // last N games of the opponent (0 = all)
   const [gamesInSeries, setGamesInSeries] = useState(5);
   const [series, setSeries] = useState<GameDraft[]>(newSeries);
   const [inExample, setInExample] = useState(false); // the example series from the home page is open
+  const [settingsOpen, setSettingsOpen] = useState(false); // phones only: the settings fold away
   const [savedBanPlan, setSavedBanPlan] = useState<string[] | null>(null);
 
   // --- Load data once when the page opens ------------------------------------
@@ -47,9 +72,25 @@ export default function App() {
     loadData()
       .then(({ stats, isDemo }) => {
         setGames(stats.games);
-        setRoles(stats.roles ?? {});
+        setRoles({ ...USUAL_ROLES, ...stats.roles });
         setIsDemo(isDemo);
-        const teams = listTeams(stats.games);
+        const { recent, older } = sortTeams(stats.games);
+        const teams = [...recent, ...older];
+
+        // Continue the series saved in this browser, if there is one.
+        const saved = loadSession(isDemo, teams);
+        const savedExample = saved?.inExample ? findExampleSeries(stats.games) : null;
+        const exampleFits = savedExample?.myTeam === saved?.myTeam && savedExample?.opponent === saved?.opponent;
+        if (saved && (!saved.inExample || exampleFits)) {
+          setMyTeam(saved.myTeam);
+          setOpponent(saved.opponent);
+          setSample(saved.sample);
+          setGamesInSeries(saved.gamesInSeries);
+          setSeries(saved.series);
+          setSavedBanPlan(saved.banPlan);
+          setInExample(saved.inExample);
+          return;
+        }
         const selection = initialTeamSelection(teams);
         setMyTeam(selection.myTeam);
         setOpponent(selection.opponent);
@@ -57,9 +98,21 @@ export default function App() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
+  // --- Save the series after every change, so a refresh does not lose it ------
+  const loaded = allGames.length > 0;
+  useEffect(() => {
+    if (loaded) saveSession({ isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample });
+  }, [loaded, isDemo, myTeam, opponent, sample, gamesInSeries, series, savedBanPlan, inExample]);
+
+  // On a phone the tabs scroll sideways, so bring the open one into view.
+  const tabsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    tabsRef.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [tab, loaded]);
+
   // --- Derived values (recalculated only when their inputs change) ----------
-  const teams = useMemo(() => listTeams(allGames), [allGames]);
-  const champions = useMemo(() => listChampions(allGames), [allGames]);
+  const teams = useMemo(() => sortTeams(allGames), [allGames]);
+  const champions = useMemo(() => allChampions(listChampions(allGames)), [allGames]);
   const example = useMemo(() => findExampleSeries(allGames), [allGames]);
   // The example only uses games played before it, so it cannot "know" the result.
   const games = inExample && example ? example.gamesBefore : allGames;
@@ -81,6 +134,13 @@ export default function App() {
       ).map((suggestion) => suggestion.champion),
     [games, opponent, opponentGames.length, roles, currentGameLockedKey],
   );
+  const warnings = useMemo(
+    () => ({ opponent: sampleWarning(games, opponent, sample), myTeam: sampleWarning(games, myTeam, sample) }),
+    [games, opponent, myTeam, sample],
+  );
+  // Work the coach would lose by starting over. The example as we opened it does not count.
+  const untouchedExample = inExample && example !== null && JSON.stringify(series) === JSON.stringify(example.series);
+  const unsavedWork = hasProgress(series) && !untouchedExample;
   const banPlan = savedBanPlan ?? suggestedBanPlan;
   const updateBanPlan = (plan: string[]) => setSavedBanPlan(plan);
   const updateSeries = (nextSeries: GameDraft[]) => {
@@ -95,8 +155,17 @@ export default function App() {
     setSeries(newSeries());
   }
 
+  /** Ask before drafted games are thrown away. True = go ahead. */
+  function okToClear(): boolean {
+    return !unsavedWork || window.confirm(`This clears your series: ${myTeam} vs ${opponent}, Game ${series.length}. Continue?`);
+  }
+
+  function newSeriesByCoach() {
+    if (okToClear()) restart();
+  }
+
   function openExample() {
-    if (!example) return;
+    if (!example || !okToClear()) return;
     setInExample(true);
     setMyTeam(example.myTeam);
     setOpponent(example.opponent);
@@ -108,9 +177,10 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  /** From the home page: carry on with the saved series, or start on the opponent. */
   function startPlanning() {
-    if (inExample) restart();
-    setTab('tendencies');
+    if (!unsavedWork && inExample) restart();
+    setTab(unsavedWork ? 'planner' : 'tendencies');
     window.scrollTo(0, 0);
   }
 
@@ -120,46 +190,63 @@ export default function App() {
   return (
     <main>
       <header className="no-print">
-        <div className="brand">
-          <img src="./favicon.svg" alt="" width={34} height={34} />
-          <div>
-            {/* The home page has its own h1, so the name is only a heading on the other tabs. */}
-            {tab === 'home' ? <div className="brand-name">FEARLESS ROOM</div> : <h1 className="brand-name">FEARLESS ROOM</h1>}
-            <div className="muted small">Draft tool for League of Legends coaches. {allGames.length} {isDemo ? 'made-up demo' : 'pro'} games loaded.</div>
+        <div className="topbar">
+          <div className="brand">
+            <img src="./favicon.svg" alt="" width={34} height={34} />
+            <div>
+              {/* The home page has its own h1, so the name is only a heading on the other tabs. */}
+              {tab === 'home' ? <div className="brand-name">FEARLESS ROOM</div> : <h1 className="brand-name">FEARLESS ROOM</h1>}
+              <div className="muted small">{allGames.length} {isDemo ? 'made-up demo' : 'pro'} games loaded</div>
+            </div>
           </div>
+          <nav className="tabs" aria-label="Pages" ref={tabsRef}>
+            <button className={tab === 'home' ? 'active' : ''} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => setTab('home')}>
+              Home
+            </button>
+            {TABS.map((t) => (
+              <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
         </div>
         {isDemo && (
           <p className="demo-banner">
-            Demo data (made-up teams). Run scripts/build_stats.py with the GRID data to see real games.
+            Demo data: made-up teams, because GRID match data can't be published.
           </p>
         )}
 
         {inExample && example && tab !== 'home' && (
           <p className="example-note">
             <span>
-              <b>Example series:</b> {example.myTeam} vs {example.opponent}, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1
-              to 3 are filled in, and everything here uses only earlier games.
+              <b>Example series:</b> {example.myTeam} vs {example.opponent}, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1 to 3 are filled in.{' '}
+              <span className="wide-only">Everything here uses only earlier games.</span>
             </span>
-            <button className="btn btn-ghost btn-sm" onClick={restart}>Start my own series</button>
+            <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>Start my own series</button>
           </p>
         )}
 
         {/* Shared settings used by every feature */}
-        {tab !== 'home' && <div className="controls">
+        {tab !== 'home' && (
+          <button className="btn btn-ghost settings-toggle" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
+            <span>{myTeam} vs {opponent}</span>
+            <span className="c-amber">{settingsOpen ? 'Close' : 'Change'}</span>
+          </button>
+        )}
+        {tab !== 'home' && <div className={settingsOpen ? 'controls open' : 'controls'}>
           <label>
             My team
             <select
               value={myTeam}
               onChange={(e) => {
+                if (!okToClear()) return;
                 const nextMyTeam = e.target.value;
                 setMyTeam(nextMyTeam);
                 if (nextMyTeam === opponent) setOpponent(myTeam);
                 restart();
               }}
             >
-              {teams.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
+              <TeamOptions teams={teams} />
             </select>
           </label>
           <label>
@@ -167,25 +254,19 @@ export default function App() {
             <select
               value={opponent}
               onChange={(e) => {
+                if (!okToClear()) return;
                 setOpponent(e.target.value);
                 restart(); // a new opponent means a new series
               }}
             >
-              {teams
-                .filter((t) => t !== myTeam)
-                .map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
+              <TeamOptions teams={teams} except={myTeam} />
             </select>
           </label>
           <label>
             Sample
             <select
               value={sample}
-              onChange={(e) => {
-                setSample(Number(e.target.value));
-                setSavedBanPlan(null);
-              }}
+              onChange={(e) => setSample(Number(e.target.value))}
             >
               <option value={10}>Last 10 games</option>
               <option value={20}>Last 20 games</option>
@@ -198,6 +279,7 @@ export default function App() {
             <select
               value={gamesInSeries}
               onChange={(e) => {
+                if (!okToClear()) return;
                 setGamesInSeries(Number(e.target.value));
                 restart();
               }}
@@ -208,16 +290,12 @@ export default function App() {
           </label>
         </div>}
 
-        <nav className="tabs">
-          <button className={tab === 'home' ? 'active' : ''} onClick={() => setTab('home')}>
-            Home
-          </button>
-          {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        {tab !== 'home' && (warnings.opponent || warnings.myTeam) && (
+          <div className="data-warning" role="status">
+            {warnings.opponent && <p>{warnings.opponent}</p>}
+            {warnings.myTeam && <p>{warnings.myTeam}</p>}
+          </div>
+        )}
       </header>
 
       {tab === 'home' && (
@@ -226,6 +304,7 @@ export default function App() {
           roles={roles}
           example={example}
           isDemo={isDemo}
+          continueLabel={unsavedWork ? `${myTeam} vs ${opponent}, Game ${series.length}` : ''}
           onStart={startPlanning}
           onExample={openExample}
         />
@@ -239,6 +318,8 @@ export default function App() {
           setSeries={updateSeries}
           banPlan={banPlan}
           setBanPlan={updateBanPlan}
+          resetBanPlan={savedBanPlan ? () => setSavedBanPlan(null) : null}
+          onNewSeries={newSeriesByCoach}
           gamesInSeries={gamesInSeries}
           champions={champions}
           roles={roles}
@@ -267,6 +348,8 @@ export default function App() {
           allGames={games}
           roles={roles}
           opponentGames={opponentGames}
+          ourPool={ourPool}
+          warning={warnings.opponent}
           series={series}
           banPlan={banPlan}
           gamesInSeries={gamesInSeries}

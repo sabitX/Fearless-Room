@@ -1,4 +1,4 @@
-// hooks.ts - two small custom React hooks used by the draft room.
+// hooks.ts - small custom React hooks.
 
 import { useEffect, useState } from 'react';
 
@@ -43,4 +43,25 @@ export function useCountdown(seconds: number, running: boolean, resetKey: string
   }, [running]);
 
   return left;
+}
+
+/**
+ * The open tab, kept in the address bar (#planner). A refresh stays on the same tab,
+ * and the browser's Back button goes to the previous tab instead of leaving the app.
+ */
+export function useHashTab<T extends string>(tabs: readonly T[], fallback: T): [T, (tab: T) => void] {
+  const read = () => tabs.find((t) => `#${t}` === window.location.hash) ?? fallback;
+  const [tab, setTab] = useState<T>(read);
+
+  useEffect(() => {
+    const onChange = () => setTab(tabs.find((t) => `#${t}` === window.location.hash) ?? fallback);
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, [tabs, fallback]);
+
+  function open(next: T) {
+    setTab(next);
+    if (read() !== next) window.location.hash = next;
+  }
+  return [tab, open];
 }
