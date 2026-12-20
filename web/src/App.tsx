@@ -89,7 +89,7 @@ export default function App() {
     <main>
       <header className="no-print">
         <div className="brand">
-          <img src="/favicon.svg" alt="" width={34} height={34} />
+          <img src="./favicon.svg" alt="" width={34} height={34} />
           <div>
             <h1>FEARLESS ROOM</h1>
             <div className="muted small">Draft tool for League of Legends coaches. {games.length} pro games loaded.</div>

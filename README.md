@@ -5,6 +5,8 @@ Entry for Category 2 (League of Legends coaching) of the Cloud9 x JetBrains *Sky
 
 In Fearless draft, a champion picked in one game of a series cannot be picked again by either team for the rest of that series. So the opponent's comfort picks disappear game by game, and a ban spent on a champion that is already gone is wasted. Fearless Room helps a coach plan for that.
 
+**Live demo:** https://sabitx.github.io/Fearless-Room/ (made-up teams, because the GRID data cannot be shared). To see real pro games, [run it](#run-it) with the GRID data.
+
 ## Features
 
 | # | Feature | What it shows |

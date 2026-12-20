@@ -24,9 +24,9 @@ async function tryLoad(url: string): Promise<StatsFile | null> {
 }
 
 export async function loadData(): Promise<LoadedData> {
-  const real = await tryLoad('/data/stats.json');
+  const real = await tryLoad('./data/stats.json');
   if (real) return { stats: real, isDemo: false };
-  const demo = await tryLoad('/data/demo-stats.json');
+  const demo = await tryLoad('./data/demo-stats.json');
   if (demo) return { stats: demo, isDemo: true };
   throw new Error('No data found. Run scripts/build_stats.py first (see README).');
 }
