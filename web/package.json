@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "backtest": "tsx scripts/backtest.ts",
+    "backtest:draft": "tsx scripts/backtest-draft.ts",
     "preview": "vite preview"
   },
   "dependencies": {

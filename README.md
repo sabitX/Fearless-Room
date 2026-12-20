@@ -17,6 +17,8 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 | | **Home** | Shows the Fearless problem on a live champion board. **See an example series** opens a past best-of-5 at Game 4 with 30 champions already locked, using only the games played before it. If you have a series in progress, you can continue it from here. |
 | 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch, blue or red side, and game in series; compare the draft in Games 1, 2 and 3 to 5. |
 | 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. The ban plan sits above the champions, the ideas for the current step open with one click, and the lock button is always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. **Use now or save** says, role by role, which comfort pick to play in this game and which to keep for a later one, and the lock bar warns when a pick leaves a role short. |
+| | **Next ban or pick** | In the draft room: the three champions the opponent is most likely to ban or pick next, with how often they did it when they had the chance. |
+| | **Practice draft** | The computer drafts for the opponent, with choices based on their past drafts. Practise one game or a whole Fearless series. |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. **How these scores are worked out** shows the parts of each score, and a champion that was available in fewer than 5 games is marked **Limited evidence**. |
 | 4 | **Mirror** | Shows how often an opponent could have predicted our picks from earlier games, with the picks they could predict, under-the-radar champions, and bans they might use against us. |
 | 5 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
@@ -31,7 +33,7 @@ GRID League feeds (.jsonl.zst)  ──►  scripts/build_stats.py  ──►  we
 ```
 
 1. **`scripts/build_stats.py`** streams each GRID series file, keeps the last full state snapshot (GRID's final box score) and writes one small JSON file with, for each game: teams, patch, game number in the series, every pick and ban in order, and the winner.
-2. **The web app** (`web/`, React + TypeScript + Vite) loads that file. All the maths is in `web/src/lib/stats.ts`, written as small pure functions.
+2. **The web app** (`web/`, React + TypeScript + Vite) loads that file. All the maths is in `web/src/lib/`, written as small pure functions.
 
 ### Champion roles (how we work them out)
 
@@ -52,6 +54,7 @@ web/src/
   types.ts             shape of stats.json
   lib/draft.ts         the 20-step pro draft order (blue or red first) and its four phases
   lib/stats.ts         tendencies, champion pool, Fearless locks, ban scoring
+  lib/predict.ts       guesses the next ban or pick, and drafts for the opponent in practice
   lib/savePlan.ts      which comfort picks to use now or save for a later game
   lib/mirror.ts        which of our own picks an opponent could have predicted
   lib/champions.ts     the full champion list and the name search
@@ -60,12 +63,13 @@ web/src/
   lib/loadData.ts      loads stats.json, falls back to the demo file
   lib/hooks.ts         usePrefersReducedMotion, useCountdown, useHashTab
   components/          one file per feature, plus the draft room's parts
-                       (Home, SideColumn, ChampionGrid, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel, SavePanel),
+                       (Home, SideColumn, ChampionGrid, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel, SavePanel, GuessPanel),
                        Fold (a panel that opens and closes), ScoreTable (the parts of each ban score),
                        Footer, and InfoPage (help, terms of use, privacy)
   App.tsx              shared settings and the tabs
 web/scripts/
   backtest.ts          checks the ban score against real past drafts
+  backtest-draft.ts    checks the next-step guesses and "Use now or save"
 ```
 
 ### The ban score
@@ -87,7 +91,26 @@ A comfort pick is a champion we picked 2 or more times in the sample. For each r
 - Not more comfort picks than games: keep the best one and play the next one, unless the opponent picked the best one in 2 or more games, because they may take it first.
 - Last game, or one more loss ends the series: save nothing.
 
-A champion banned in this game still counts as left, because a ban lasts one game only. With real best-of-5 series, this finds a champion to save in about 1 of 5 roles in Games 1 to 3. This is a simple rule, not a tested prediction like the ban score.
+A champion banned in this game still counts as left, because a ban lasts one game only. With real best-of-5 series, this finds a champion to save in about 1 of 5 roles in Games 1 to 3. This is a simple rule for the coach to weigh, not a prediction.
+
+We checked what real teams do in best-of-5 games where saving could make sense. They do not clearly follow this rule:
+
+| What the rule says | Roles | Team picked its best comfort pick |
+|---|---|---|
+| Play the best one | 2,299 | 29.1% |
+| Save the best one | 684 | 24.6% |
+
+So teams play the pick a little less often when the rule says to save it, but they still choose it more often than the one we suggest instead (16.1%). When they did hold it back and another game followed, it was neither banned nor taken by the opponent in the next game 73.0% of the time (463 cases). This does not show whether saving wins more games.
+
+### Next ban or pick
+
+For each champion we count **chances**: games where it was still open at this part of the draft and, for a pick, the team still needed its role. The guess adds up:
+
+- how often the team took it when they had the chance (recent games count more)
+- 1.5 times how often all teams did, in the newest 200 games in the data
+- for bans, how often the other team picks it
+
+A champion for a role that is already filled counts for only 5%. In a **practice draft** the computer chooses among its five best guesses, the likely ones more often, and never picks two champions for the same role.
 
 ### Does it work?
 
@@ -102,7 +125,17 @@ Result on the newest 30% of matches by date (729 team drafts). The score was not
 
 Limits: this measures how well we predict **picks**, not whether a ban wins the game. Champion roles were worked out from all games, but the result is almost the same without role data (1.34), so the role part explains *why* to ban more than it improves the prediction.
 
-To repeat it, build `stats.json` (below), then run `npm run backtest` in the `web` folder.
+**Next ban or pick.** We chose the formula on the oldest 70% of matches, then tested it on the newest 30%: 3,625 bans and 3,625 picks, using only earlier games, and champion roles worked out from the oldest 70%.
+
+| Guess | First guess right | Real choice in the top 3 |
+|---|---|---|
+| Next pick, with the ban score (what the app used before) | 9.1% | 21.7% |
+| **Next pick, new guess** | **14.6%** | **33.2%** |
+| **Next ban, new guess** | **15.6%** | **37.1%** |
+
+So about two times out of three, the real choice is not in the top 3. On a sample of the older matches the new guess found 41.7% of picks in its top 3, so it did worse on newer matches.
+
+To repeat the tests, build `stats.json` (below), then run `npm run backtest` and `npm run backtest:draft` in the `web` folder.
 
 ## Built with JetBrains tools
 

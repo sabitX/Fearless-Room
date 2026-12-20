@@ -31,6 +31,20 @@ function Help({ isDemo }: { isDemo: boolean }) {
         <li>In Series options, use Save file to keep the series or send it to another coach, who can open it with Open file.</li>
       </ol>
 
+      <h3>How do I practise against a team?</h3>
+      <p>
+        In the Draft room, choose Practice against (team), or open Series options and choose Practice draft. The computer then bans and picks for
+        the opponent, based on their past drafts, and you draft for your team. Champions lock after each game as usual. Undo
+        goes back to your own last step. Stop practice gives you both sides again.
+      </p>
+
+      <h3>How does it guess the opponent's next ban or pick?</h3>
+      <p>
+        It counts how often they took a champion at this part of the draft when they could, and what all teams do in recent
+        games. In our test on real pro drafts, the real pick was one of the three guesses in 33 of 100 cases, and the real ban
+        in 37 of 100. Use it to prepare for likely choices, not as a fact.
+      </p>
+
       <h3>What does the ban score mean?</h3>
       <p>
         A higher score means the opponent picks the champion often when they can, wins with it, and has few other options in
@@ -60,8 +74,8 @@ function Help({ isDemo }: { isDemo: boolean }) {
       <p>
         A pick can be used only once in a series. When your team has few comfort picks (picked 2 or more times) left in a role, the draft room says which
         one to play now and which one to keep. It does not save a champion the opponent also plays, and it saves nothing in
-        the last game or when one more loss ends the series. It is a simple rule based on past picks and wins, so the coach
-        decides.
+        the last game or when one more loss ends the series. It is a simple rule based on past picks and wins, and real
+        teams do not clearly follow it, so the coach decides.
       </p>
 
       <h3>Why can't I change the side or who drafts first?</h3>

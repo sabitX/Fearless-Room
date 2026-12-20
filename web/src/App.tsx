@@ -74,6 +74,7 @@ export default function App() {
   const [series, setSeries] = useState<GameDraft[]>(newSeries);
   const [draftKey, setDraftKey] = useState(0);
   const [inExample, setInExample] = useState(false); // the example series from the home page is open
+  const [practice, setPractice] = useState(false); // the computer drafts for the opponent
   const [settingsOpen, setSettingsOpen] = useState(false); // phones only: the settings fold away
   const [savedBanPlan, setSavedBanPlan] = useState<string[] | null>(null);
   const [seriesFileError, setSeriesFileError] = useState('');
@@ -87,6 +88,7 @@ export default function App() {
     setSeries(saved.series);
     setSavedBanPlan(saved.banPlan);
     setInExample(saved.inExample);
+    setPractice(saved.practice ?? false);
   }, []);
 
   // --- Load data once when the page opens ------------------------------------
@@ -117,8 +119,8 @@ export default function App() {
   // --- Save the series after every change, so a refresh does not lose it ------
   const loaded = allGames.length > 0;
   useEffect(() => {
-    if (loaded) saveSession({ isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample });
-  }, [loaded, isDemo, myTeam, opponent, sample, gamesInSeries, series, savedBanPlan, inExample]);
+    if (loaded) saveSession({ isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample, practice });
+  }, [loaded, isDemo, myTeam, opponent, sample, gamesInSeries, series, savedBanPlan, inExample, practice]);
 
   // Fetch the other pages right after the first one, so they still open if the internet drops at a venue.
   useEffect(() => {
@@ -189,6 +191,7 @@ export default function App() {
   function restart() {
     setDraftKey((key) => key + 1);
     setInExample(false);
+    setPractice(false);
     setSavedBanPlan(null);
     setSeries(newSeries());
   }
@@ -203,7 +206,7 @@ export default function App() {
   }
 
   function saveSeriesFile() {
-    const session: Session = { isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample };
+    const session: Session = { isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample, practice };
     const blob = new Blob([seriesFile(session)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -236,6 +239,7 @@ export default function App() {
   function openExample() {
     if (!example || !okToClear()) return;
     setInExample(true);
+    setPractice(false);
     setMyTeam(example.myTeam);
     setOpponent(example.opponent);
     setGamesInSeries(5);
@@ -390,6 +394,8 @@ export default function App() {
           onOpenFile={openSeriesFile}
           onExample={example ? openExample : null}
           inExample={inExample}
+          practice={practice}
+          setPractice={setPractice}
           fileError={seriesFileError}
           gamesInSeries={gamesInSeries}
           champions={champions}

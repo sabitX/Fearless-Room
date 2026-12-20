@@ -334,16 +334,8 @@ export interface BanSuggestion {
   reason: string;
 }
 
-/** Rank the team's sampled champion pool using availability, recency, and role share. */
-export function rankBans(
-  allGames: Game[],
-  team: string,
-  limit: number,
-  roles: Record<string, string>,
-  unavailable: { has(champion: string): boolean },
-  howMany = 5,
-): BanSuggestion[] {
-  const sample = gamesOf(allGames, team, limit);
+/** For each game, the champions already picked in earlier games of its series (the Fearless locks). */
+export function earlierPicksOf(allGames: Game[]): Map<Game, Set<string>> {
   const gamesBySeries = new Map<string, Game[]>();
   for (const game of allGames) {
     const seriesGames = gamesBySeries.get(game.seriesId) ?? [];
@@ -372,6 +364,20 @@ export function rankBans(
       groupStart = groupEnd;
     }
   }
+  return earlierPicksByGame;
+}
+
+/** Rank the team's sampled champion pool using availability, recency, and role share. */
+export function rankBans(
+  allGames: Game[],
+  team: string,
+  limit: number,
+  roles: Record<string, string>,
+  unavailable: { has(champion: string): boolean },
+  howMany = 5,
+): BanSuggestion[] {
+  const sample = gamesOf(allGames, team, limit);
+  const earlierPicksByGame = earlierPicksOf(allGames);
 
   const champions = new Set<string>();
   const sampledGames = sample.map((game, index) => {

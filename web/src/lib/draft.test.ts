@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canShowBanSuggestions, draftOrder, hasProgress, newGameDraft, stepName, stepType } from './draft';
+import { canShowBanSuggestions, draftOrder, hasProgress, newGameDraft, stepName, stepType, undoStep } from './draft';
 
 describe('canShowBanSuggestions', () => {
   it('allows existing games only after every earlier game finishes', () => {
@@ -42,5 +42,16 @@ describe('hasProgress', () => {
     expect(hasProgress([empty])).toBe(false);
     expect(hasProgress([{ ...empty, slots: ['Vi', ...empty.slots.slice(1)] }])).toBe(true);
     expect(hasProgress([{ ...empty, result: 'won' }, empty])).toBe(true);
+  });
+});
+
+describe('undoStep', () => {
+  it('goes to the last step, or to our own last step in practice', () => {
+    const empty = newGameDraft('blue');
+    const draft = { ...empty, slots: empty.slots.map((s, i) => (i < 4 ? `c${i}` : s)) };
+    expect(undoStep(empty, null)).toBe(-1);
+    expect(undoStep(draft, null)).toBe(3);
+    expect(undoStep(draft, 'red')).toBe(2);
+    expect(undoStep({ ...newGameDraft('blue', 'red'), slots: ['c0', ...empty.slots.slice(1)] }, 'red')).toBe(-1);
   });
 });

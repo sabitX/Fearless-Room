@@ -5,14 +5,16 @@
 //   - Each game has 20 slots, filled in the order of draftOrder() (ban, ban, ... pick, pick).
 //   - Fearless: champions PICKED in earlier games are locked for the rest of the series.
 //   - When the 20 steps are done the coach records who won, and the next game starts.
+//   - Practice: the computer drafts the opponent's steps, from their past drafts.
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { GameDraft } from '../types';
-import { draftOrder, hasProgress, newGameDraft, otherSide, phaseOf, stepName } from '../lib/draft';
+import { draftOrder, hasProgress, newGameDraft, otherSide, phaseOf, stepName, undoStep } from '../lib/draft';
 import { lockedBefore, picksOf, poolByRole, rankBans, rankPool, scoutChampion, type BanSuggestion, type ChampionCount } from '../lib/stats';
 import type { Game } from '../types';
 import { pickWarning, planSaves } from '../lib/savePlan';
+import { draftHabits, guessStep, nextStepOf, practiceChoice } from '../lib/predict';
 import { useCountdown, usePrefersReducedMotion } from '../lib/hooks';
 import { SideColumn } from './SideColumn';
 import { ChampionGrid, type TileStatus } from './ChampionGrid';
@@ -22,10 +24,12 @@ import { BanPlan } from './BanPlan';
 import { FearlessRing } from './FearlessRing';
 import { PoolPanel } from './PoolPanel';
 import { SavePanel } from './SavePanel';
+import { GuessPanel } from './GuessPanel';
 import { Fold } from './Fold';
 import { ScoreTable } from './ScoreTable';
 
 const STEP_SECONDS = 30;
+const COMPUTER_MS = 900; // practice: a short wait, so the coach can follow what the computer does
 
 interface Props {
   myTeam: string;
@@ -46,6 +50,8 @@ interface Props {
   ourSampleSize: number;
   isDemo: boolean;
   inExample: boolean;
+  practice: boolean; // the computer drafts for the opponent
+  setPractice: (on: boolean) => void;
   fileError: string;
   onSaveFile: () => void;
   onOpenFile: (file: File) => void;
@@ -101,26 +107,47 @@ export function DraftRoom(props: Props) {
   const isAvailable = (c: string) => statusOf(c).kind === 'open';
   const unavailable = { has: (c: string) => !isAvailable(c) };
 
-  // --- Suggestions for the step being drafted now -----------------------------
+  // --- What the opponent may do next -----------------------------------------
+  const theirSide = otherSide(live.ourSide);
+  const habits = useMemo(
+    () => draftHabits(allGames, opponent, myTeam, opponentGames.length, roles),
+    [allGames, opponent, myTeam, opponentGames.length, roles],
+  );
+  const theirStep = nextStepOf(live, theirSide);
+  const guesses = theirStep === -1 ? [] : guessStep(habits, live, theirStep, roles, unavailable);
+
+  // --- Practice: the computer makes the opponent's choice ---------------------
+  const computerTurn = props.practice && !draftDone && !actingIsUs && live.result === null;
+  useEffect(() => {
+    if (!computerTurn) return;
+    const id = window.setTimeout(() => {
+      const gone = new Set([...locked.keys(), ...live.slots.filter((c) => c !== null)]);
+      const choice = practiceChoice(habits, live, step, roles, champions, gone, Math.random());
+      if (!choice) return;
+      setSeries([...series.slice(0, -1), { ...live, slots: live.slots.map((c, i) => (i === step ? choice : c)) }]);
+      setPoppedStep(step);
+      setSelected((current) => (current === choice ? null : current)); // they took the champion we were about to lock
+    }, COMPUTER_MS);
+    return () => window.clearTimeout(id);
+  }, [computerTurn, series, live, step, locked, habits, roles, champions, setSeries]);
+
+  // --- Ideas for our next ban or pick (also while the opponent decides) --------
+  const ourStep = nextStepOf(live, live.ourSide);
   let suggestionTitle = 'Draft complete';
   let banIdeas: BanSuggestion[] = []; // ideas ranked with the ban score
   let comfortPicks: { champion: string; reason: string }[] = []; // or our own best picks
   let sampleTeam = opponent;
   let sampleSize = opponentGames.length;
-  if (!draftDone) {
-    const type = order[step].type;
-    if (actingIsUs && type === 'ban') {
+  if (!draftDone && ourStep === -1) suggestionTitle = `${myTeam} have no bans or picks left in this game`;
+  if (ourStep !== -1) {
+    if (order[ourStep].type === 'ban') {
       suggestionTitle = `Ban ideas vs ${opponent}`;
       banIdeas = rankBans(allGames, opponent, opponentGames.length, roles, unavailable, 3);
-    } else if (actingIsUs) {
+    } else {
       suggestionTitle = `Comfort picks for ${myTeam}`;
       comfortPicks = rankPool(ourPool, props.ourSampleSize, unavailable, 3);
       sampleTeam = myTeam;
       sampleSize = props.ourSampleSize;
-    } else {
-      // The ban score predicts their picks better than a simple count (see the backtest in the README).
-      suggestionTitle = type === 'ban' ? `While they ban: what ${opponent} may still pick` : `What ${opponent} may pick`;
-      banIdeas = rankBans(allGames, opponent, opponentGames.length, roles, unavailable, 3);
     }
   }
 
@@ -141,7 +168,7 @@ export function DraftRoom(props: Props) {
   }
 
   function lockIn(byKeyboard: boolean) {
-    if (!selected || draftDone || !isAvailable(selected)) return;
+    if (!selected || draftDone || computerTurn || !isAvailable(selected)) return;
     const slots = [...live.slots];
     slots[step] = selected;
     updateLive({ slots });
@@ -151,8 +178,11 @@ export function DraftRoom(props: Props) {
     if (byKeyboard) searchRef.current?.focus(); // ready to type the next name
   }
 
+  // In practice, undo goes back to our own last step, because the computer would fill in its steps again.
+  const undoTo = undoStep(live, props.practice ? theirSide : null);
+  const notStarted = undoTo === -1;
   // Nothing drafted yet, but there is an earlier game: undo takes back who won it.
-  const canReopen = live.result !== null || (step === 0 && gameIndex > 0);
+  const canReopen = live.result !== null || (notStarted && gameIndex > 0);
 
   function undo() {
     if (canReopen) {
@@ -162,11 +192,8 @@ export function DraftRoom(props: Props) {
       setHighlightGame(0);
       return;
     }
-    const last = draftDone ? 19 : step - 1;
-    if (last < 0) return;
-    const slots = [...live.slots];
-    slots[last] = null;
-    updateLive({ slots });
+    if (notStarted) return;
+    updateLive({ slots: live.slots.map((c, i) => (i < undoTo ? c : null)) });
     setPoppedStep(-1);
   }
 
@@ -252,15 +279,15 @@ export function DraftRoom(props: Props) {
         </nav>
         <Fold id="options" className="fold-options" title="Series options" hint={`${live.firstSide === 'blue' ? 'Blue' : 'Red'} drafts first`}>
           <div className="game-setup">
-          <div className="first-side" role="group" aria-label="Which side drafts first" title={step === 0 ? '' : 'Only before the first ban'}>
+          <div className="first-side" role="group" aria-label="Which side drafts first" title={notStarted ? '' : 'Only before the first ban'}>
             <span className="muted small">Drafts first</span>
             {(['blue', 'red'] as const).map((side) => (
               <button
                 key={side}
                 className={live.firstSide === side ? `pill on-${side}` : 'pill'}
                 aria-pressed={live.firstSide === side}
-                disabled={step !== 0}
-                onClick={() => updateLive({ firstSide: side })}
+                disabled={!notStarted}
+                onClick={() => updateLive({ firstSide: side, slots: Array(20).fill(null) })}
               >
                 {side === 'blue' ? 'Blue' : 'Red'}
               </button>
@@ -268,11 +295,14 @@ export function DraftRoom(props: Props) {
           </div>
           <button
             className="btn btn-ghost btn-sm"
-            disabled={step !== 0}
-            title={step === 0 ? `${myTeam} plays ${live.ourSide} now` : 'Only before the first ban'}
-            onClick={() => updateLive({ ourSide: otherSide(live.ourSide) })}
+            disabled={!notStarted}
+            title={notStarted ? `${myTeam} plays ${live.ourSide} now` : 'Only before the first ban'}
+            onClick={() => updateLive({ ourSide: theirSide, slots: Array(20).fill(null) })}
           >
             Swap sides
+          </button>
+          <button className="btn btn-ghost btn-sm" aria-pressed={props.practice} disabled={seriesOver} onClick={() => props.setPractice(!props.practice)}>
+            {props.practice ? 'Stop practice' : 'Practice draft'}
           </button>
           <button className="btn btn-ghost btn-sm" onClick={restartGame} disabled={step === 0 || live.result !== null}>
             Restart game
@@ -330,9 +360,21 @@ export function DraftRoom(props: Props) {
         </div>
       </section>
 
-      {!hasProgress(series) && !props.inExample && (
+      {props.practice && !seriesOver && (
+        <p className="example-note practice-note">
+          <span>
+            <b>Practice draft:</b> the computer drafts for {opponent}, with choices based on their past drafts. You draft for {myTeam}.
+          </span>
+          <button className="btn btn-ghost btn-sm" onClick={() => props.setPractice(false)}>Stop practice</button>
+        </p>
+      )}
+
+      {!hasProgress(series) && !props.inExample && !props.practice && (
         <p className="first-run">
           <span>New series: choose the teams at the top, set who drafts first in Series options, then type the first ban below.</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => props.setPractice(true)}>
+            Practice against {opponent}
+          </button>
           {props.onExample && (
             <button className="btn btn-ghost btn-sm" onClick={props.onExample}>
               See an example series
@@ -352,11 +394,20 @@ export function DraftRoom(props: Props) {
         <>
           <BanPlan plan={banPlan} isAvailable={isAvailable} onChange={setBanPlan} onSelect={select} onReset={props.resetBanPlan} />
 
-          {/* Ideas for the step being decided now. Closed, it still names them. */}
-          <Fold id="ideas" title={suggestionTitle} hint={suggestions.map((s) => s.champion).join(', ') || 'No open champions in this pool'}>
-            <p className="muted small fold-first">
+          <GuessPanel
+            opponent={opponent}
+            type={theirStep === -1 ? null : order[theirStep].type}
+            guesses={guesses}
+            roles={roles}
+            selected={selected}
+            onSelect={select}
+          />
+
+          {/* Ideas for our next step. Closed, it still names them. */}
+          <Fold id="ideas" title={suggestionTitle} hint={suggestions.map((s) => s.champion).join(', ') || (ourStep === -1 ? '' : 'No open champions in this pool')}>
+            {ourStep !== -1 && <p className="muted small fold-first">
               From the last {sampleSize} games of {sampleTeam} in the {props.isDemo ? 'demo data' : 'GRID data'}
-            </p>
+            </p>}
             <div className="sug-row">
               {suggestions.map((s, i) => (
                 <button key={s.champion} className={selected === s.champion ? 'sug on' : 'sug'} aria-pressed={selected === s.champion} onClick={() => select(s.champion)}>
@@ -439,12 +490,13 @@ export function DraftRoom(props: Props) {
         selected={selected}
         selectedRole={selected ? (roles[selected] ?? 'Unknown role') : ''}
         warning={warning}
+        waitingFor={computerTurn ? opponent : ''}
         myTeam={myTeam}
         opponent={opponent}
         seriesResult={seriesResult}
         reducedMotion={reducedMotion}
         undoLabel={canReopen ? `Undo Game ${live.result !== null ? gameIndex + 1 : gameIndex} result` : 'Undo'}
-        canUndo={currentStep > 0 || canReopen}
+        canUndo={!notStarted || canReopen}
         holdRef={holdRef}
         onLock={lockIn}
         onUndo={undo}

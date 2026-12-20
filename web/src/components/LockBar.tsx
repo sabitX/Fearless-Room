@@ -11,6 +11,7 @@ interface Props {
   selected: string | null;
   selectedRole: string;
   warning: string; // what this pick costs later in the series, '' when nothing
+  waitingFor: string; // practice: the computer is choosing for this team, '' when it is not
   myTeam: string;
   opponent: string;
   seriesResult: string; // '' while the series is still going
@@ -32,7 +33,7 @@ export function LockBar(props: Props) {
     <div className="lock-bar" role="region" aria-label="Current decision">
       <div className="lock-what">
         {step && <div className={`small c-${step.side}`}>{step.name}</div>}
-        {step && <div className={selected ? 'lock-name' : 'lock-name muted'}>{selected ?? 'Choose a champion'}</div>}
+        {step && <div className={selected ? 'lock-name' : 'lock-name muted'}>{selected ?? (props.waitingFor ? `${props.waitingFor} are choosing` : 'Choose a champion')}</div>}
         {step && selected && <div className="muted small lock-role">{selectedRole}</div>}
         <div className="c-amber small lock-warning" role="status">{props.warning}</div>
         {!step && <div className="lock-name">{seriesResult || 'Who won this game?'}</div>}
@@ -41,8 +42,8 @@ export function LockBar(props: Props) {
       {step && (
         <HoldButton
           ref={props.holdRef}
-          label={selected ? `Hold to ${verb} ${selected}` : `Hold to ${verb}`}
-          disabled={!selected}
+          label={props.waitingFor ? 'Wait for your turn' : selected ? `Hold to ${verb} ${selected}` : `Hold to ${verb}`}
+          disabled={!selected || props.waitingFor !== ''}
           instant={props.reducedMotion}
           onConfirm={props.onLock}
         />

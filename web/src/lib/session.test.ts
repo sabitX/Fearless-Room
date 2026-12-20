@@ -25,6 +25,8 @@ describe('parseSession', () => {
     expect(parse({ series: [{ ...newGameDraft('blue'), slots: ['Vi'] }] })).toBeNull();
     expect(parse({ gamesInSeries: 99 })).toBeNull();
     expect(parse({ banPlan: [1] })).toBeNull();
+    expect(parse({ practice: 'yes' })).toBeNull();
+    expect(parse({ practice: true })?.practice).toBe(true);
   });
 });
 

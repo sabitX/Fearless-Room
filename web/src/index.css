@@ -39,6 +39,7 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .c-amber { color: var(--amber); }
 .error { color: var(--red); padding: 40px; }
 .btn.settings-toggle { display: none; }
+.example-note.practice-note { margin: 0; border-color: #806a20; }
 .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; border-bottom: 1px solid var(--line); }
 .data-warning { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #806a20; border-radius: 8px; background: #2a2410; font-size: 14px; }
 .data-warning p { margin: 0; }

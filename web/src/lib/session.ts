@@ -12,6 +12,7 @@ export interface Session {
   series: GameDraft[];
   banPlan: string[] | null; // null = follow the suggestions
   inExample: boolean;
+  practice?: boolean; // the computer drafts for the opponent; files from before this option do not have it
 }
 
 export function seriesFile(session: Session): string {
@@ -56,7 +57,8 @@ export function parseSession(text: string | null, isDemo: boolean, teams: string
       s.series.length <= s.gamesInSeries &&
       s.series.every(isGame) &&
       (s.banPlan === null || (Array.isArray(s.banPlan) && s.banPlan.every((c) => typeof c === 'string'))) &&
-      typeof s.inExample === 'boolean';
+      typeof s.inExample === 'boolean' &&
+      ['undefined', 'boolean'].includes(typeof s.practice);
     return ok ? s : null;
   } catch {
     return null;

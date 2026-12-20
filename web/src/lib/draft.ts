@@ -68,6 +68,15 @@ export function newGameDraft(ourSide: Side, firstSide: Side = 'blue'): GameDraft
   return { slots: Array(20).fill(null), ourSide, firstSide, result: null };
 }
 
+/**
+ * The step that Undo goes back to: the last one drafted, or -1 when there is none.
+ * Steps of skipSide do not count (in practice, the computer drafts those).
+ */
+export function undoStep(draft: GameDraft, skipSide: Side | null): number {
+  const order = draftOrder(draft.firstSide);
+  return draft.slots.findLastIndex((champion, i) => champion !== null && order[i].side !== skipSide);
+}
+
 /** Whether anything has been drafted yet, so we know when to ask before clearing it. */
 export function hasProgress(series: GameDraft[]): boolean {
   return series.some((game) => game.result !== null || game.slots.some((s) => s !== null));
