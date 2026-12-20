@@ -24,7 +24,7 @@ function Help({ isDemo }: { isDemo: boolean }) {
       <ol>
         <li>Choose your team and the opponent at the top of any planning page.</li>
         <li>Read how the opponent drafts in <a href="#tendencies">Opponent tendencies</a>.</li>
-        <li>Open the <a href="#planner">Fearless draft room</a> and set which side drafts first.</li>
+        <li>Open the <a href="#planner">Draft room</a> and set which side drafts first.</li>
         <li>Type a champion, press Enter to choose it, then press Enter again or hold the button to lock it.</li>
         <li>After 20 steps, say who won. The 10 picks lock for the rest of the series and the next game opens.</li>
         <li>Print the <a href="#brief">Pre-match brief</a> for your players.</li>

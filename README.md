@@ -117,7 +117,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. To print the brief, open tab 4 and click **Print / Save as PDF**.
+Open http://localhost:5173. To print the brief, open **Pre-match brief** and click **Print / Save as PDF**.
 
 **No GRID data?** The app falls back to `web/public/data/demo-stats.json` (four made-up teams, random drafts) and shows a "Demo data" banner. Rebuild it with `python scripts/make_demo_data.py`.
 

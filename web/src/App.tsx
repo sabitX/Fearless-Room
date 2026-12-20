@@ -21,10 +21,10 @@ import { PrintBrief } from './components/PrintBrief';
 type Tab = InfoTab | 'home' | 'tendencies' | 'planner' | 'bans' | 'brief';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'tendencies', label: '1. Opponent tendencies' },
-  { id: 'planner', label: '2. Fearless draft room' },
-  { id: 'bans', label: '3. Ban suggestions' },
-  { id: 'brief', label: '4. Pre-match brief' },
+  { id: 'tendencies', label: 'Opponent tendencies' },
+  { id: 'planner', label: 'Draft room' },
+  { id: 'bans', label: 'Ban suggestions' },
+  { id: 'brief', label: 'Pre-match brief' },
 ];
 
 const INFO_TABS: InfoTab[] = ['help', 'terms', 'privacy'];
@@ -197,14 +197,11 @@ export default function App() {
     <main>
       <header className="no-print">
         <div className="topbar">
-          <div className="brand">
-            <img src="./favicon.svg" alt="" width={34} height={34} />
-            <div>
-              {/* The home page has its own h1, so the name is only a heading on the other tabs. */}
-              {tab === 'home' ? <div className="brand-name">FEARLESS ROOM</div> : <h1 className="brand-name">FEARLESS ROOM</h1>}
-              <div className="muted small">{allGames.length} {isDemo ? 'made-up demo' : 'pro'} games loaded</div>
-            </div>
-          </div>
+          <a className="brand" href="#home">
+            <img src="./favicon.svg" alt="" width={32} height={32} />
+            {/* The home page has its own h1, so the name is only a heading on the other pages. */}
+            {tab === 'home' ? <span className="brand-name">FEARLESS ROOM</span> : <h1 className="brand-name">FEARLESS ROOM</h1>}
+          </a>
           <nav className="tabs" aria-label="Pages" ref={tabsRef}>
             <button className={tab === 'home' ? 'active' : ''} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => setTab('home')}>
               Home
@@ -216,7 +213,7 @@ export default function App() {
             ))}
           </nav>
         </div>
-        {isDemo && (
+        {isDemo && planning && (
           <p className="demo-banner">
             Demo data: made-up teams, because GRID match data can't be published.
           </p>
@@ -362,7 +359,7 @@ export default function App() {
         />
       )}
       {infoTab && <InfoPage page={infoTab} isDemo={isDemo} />}
-      <Footer />
+      <Footer gamesLoaded={`${allGames.length} ${isDemo ? 'made-up demo' : 'pro'} games loaded`} />
     </main>
   );
 }

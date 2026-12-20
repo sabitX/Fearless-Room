@@ -7,7 +7,7 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
     title: 'Plan',
     links: [
       { label: 'Opponent tendencies', href: '#tendencies' },
-      { label: 'Fearless draft room', href: '#planner' },
+      { label: 'Draft room', href: '#planner' },
       { label: 'Ban suggestions', href: '#bans' },
       { label: 'Pre-match brief', href: '#brief' },
     ],
@@ -36,7 +36,7 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
   },
 ];
 
-export function Footer() {
+export function Footer({ gamesLoaded }: { gamesLoaded: string }) {
   return (
     <footer className="site-foot no-print">
       <nav className="foot-groups" aria-label="Footer">
@@ -61,6 +61,7 @@ export function Footer() {
         Games.
       </p>
       <p>© 2026 sabitX. Made for the Cloud9 x JetBrains Sky's the Limit hackathon.</p>
+      <p>{gamesLoaded}</p>
     </footer>
   );
 }
