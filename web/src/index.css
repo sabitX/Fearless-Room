@@ -88,7 +88,7 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .tested-track { flex: 1; height: 22px; border-radius: 5px; overflow: hidden; background: var(--bg); }
 .tested-track > span { display: block; height: 100%; background: #4a5a72; }
 .tested-track > .ours { background: var(--amber); }
-.home-foot { margin-top: 48px; max-width: 80ch; }
+.home-foot { margin: 48px auto 0; max-width: 80ch; text-align: center; text-wrap: balance; }
 .home-foot a { color: var(--text); text-underline-offset: 3px; }
 .example-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; }
 
