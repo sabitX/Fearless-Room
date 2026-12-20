@@ -143,9 +143,10 @@ nav.tabs button {
 nav.tabs button:hover { color: var(--text); }
 nav.tabs button.active { color: var(--text); }
 nav.tabs { position: relative; }
+/* 100px wide, then scaled: a 1px line gets rounded on screens at 125% or 150% and comes out too short or too long. */
 .tab-line {
-  position: absolute; left: 0; bottom: 0; width: 1px; height: 3px; background: var(--amber); pointer-events: none;
-  transform: translateX(var(--line-x, 0)) scaleX(var(--line-w, 0)); transform-origin: left; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  position: absolute; left: 0; bottom: 0; width: 100px; height: 3px; background: var(--amber); pointer-events: none;
+  transform: translateX(var(--line-x, 0)) scaleX(calc(var(--line-w, 0) / 100)); transform-origin: left; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 nav.tabs button:focus-visible { outline-offset: -4px; }
 
