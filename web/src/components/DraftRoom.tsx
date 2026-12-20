@@ -297,13 +297,7 @@ export function DraftRoom(props: Props) {
       </div>
 
       {/* Banner: whose turn, phase, timer */}
-      <section className="banner" aria-label="Current draft step">
-        <div aria-hidden="true">
-          <div className="drift" style={{ left: '4%', background: 'var(--blue)' }} />
-          <div className="drift" style={{ left: '22%', background: 'var(--blue)', animationDelay: '-3s' }} />
-          <div className="drift" style={{ right: '22%', background: 'var(--red)', animationDelay: '-5s' }} />
-          <div className="drift" style={{ right: '4%', background: 'var(--red)', animationDelay: '-1s' }} />
-        </div>
+      <section className={`banner${draftDone ? '' : ` turn-${actingSide}`}`} aria-label="Current draft step">
         <div className="banner-inner">
           <div className="banner-side">
             <div className="label c-blue">Blue side{live.firstSide === 'blue' && <span className="wide-only">, drafts first</span>}</div>

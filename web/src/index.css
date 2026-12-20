@@ -224,9 +224,16 @@ li { margin: 6px 0; }
 .tab.live { border-color: var(--amber); color: var(--amber); }
 .tab.on { background: var(--amber); color: var(--bg); }
 
-.banner { position: relative; overflow: hidden; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); padding: 10px 20px; }
-.drift { position: absolute; top: -40%; width: 14%; height: 180%; border-radius: 40px; opacity: 0.1; animation: drift 9s ease-in-out infinite alternate; }
-@keyframes drift { from { transform: translateY(-6%); } to { transform: translateY(6%); } }
+.banner {
+  --glow-blue: 9%; --glow-red: 9%; /* the side that drafts now glows stronger */
+  border-radius: 16px; border: 1px solid var(--line); padding: 10px 20px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--blue) var(--glow-blue), transparent), transparent 42%),
+    linear-gradient(270deg, color-mix(in srgb, var(--red) var(--glow-red), transparent), transparent 42%),
+    var(--panel);
+}
+.banner.turn-blue { --glow-blue: 24%; }
+.banner.turn-red { --glow-red: 24%; }
 .banner-inner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px 20px; }
 .banner-side.right { text-align: right; }
 .banner-team { font-family: var(--head); font-weight: 700; font-size: 24px; line-height: 1.2; }
@@ -386,7 +393,7 @@ li { margin: 6px 0; }
   .grow .stat-bar > span, .grow .tested-track > span { transform: none !important; }
   .btn:active, .sug:active, .tile:active { transform: none !important; }
   .tab-line, .lock-count, .cell.gone.new, .grow .stat-bar > span, .grow .tested-track > span,
-  nav.tabs button, .drift, .cell, .tile, .tab, .pop, .tile.fresh, .ring, .plan-row, .timer-fill, .hold-fill, .pool-role .stat-bar div { animation: none !important; transition: none !important; }
+  nav.tabs button, .cell, .tile, .tab, .pop, .tile.fresh, .ring, .plan-row, .timer-fill, .hold-fill, .pool-role .stat-bar div { animation: none !important; transition: none !important; }
 }
 
 /* ---------- Pre-match brief ---------- */
