@@ -28,6 +28,7 @@ function Help({ isDemo }: { isDemo: boolean }) {
         <li>Type a champion, press Enter to choose it, then press Enter again or hold the button to lock it.</li>
         <li>After 20 steps, say who won. The 10 picks lock for the rest of the series and the next game opens.</li>
         <li>Print the <a href="#brief">Pre-match brief</a> for your players.</li>
+        <li>Use Save file to keep the series or send it to another coach, who can open it with Open file.</li>
       </ol>
 
       <h3>What does the ban score mean?</h3>
@@ -117,7 +118,7 @@ function Privacy() {
       <h3>What stays in your browser</h3>
       <p>
         Your teams, drafts and ban order are saved in this browser, so a refresh does not lose them. They are not sent
-        anywhere. Other people using the same browser can see them.
+        anywhere. Other people using the same browser can see them. Save file puts a copy of your series on your computer. It is shared only if you send it to someone.
       </p>
 
       <h3>How to delete it</h3>

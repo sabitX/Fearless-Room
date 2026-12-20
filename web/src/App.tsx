@@ -1,12 +1,12 @@
 // App.tsx - the main screen: loads the data, holds the shared settings
 // (my team, opponent, sample size, series plan) and shows one feature tab at a time.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
 import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans, sampleWarning } from './lib/stats';
 import { allChampions, USUAL_ROLES } from './lib/champions';
-import { loadSession, saveSession } from './lib/session';
+import { loadSession, parseSession, saveSession, seriesFile, seriesFileName, type Session } from './lib/session';
 import { useHashTab } from './lib/hooks';
 import { findExampleSeries } from './lib/example';
 import { Home } from './components/Home';
@@ -66,9 +66,22 @@ export default function App() {
   const [sample, setSample] = useState(20); // last N games of the opponent (0 = all)
   const [gamesInSeries, setGamesInSeries] = useState(5);
   const [series, setSeries] = useState<GameDraft[]>(newSeries);
+  const [draftKey, setDraftKey] = useState(0);
   const [inExample, setInExample] = useState(false); // the example series from the home page is open
   const [settingsOpen, setSettingsOpen] = useState(false); // phones only: the settings fold away
   const [savedBanPlan, setSavedBanPlan] = useState<string[] | null>(null);
+  const [seriesFileError, setSeriesFileError] = useState('');
+
+  const restoreSession = useCallback((saved: Session) => {
+    setDraftKey((key) => key + 1);
+    setMyTeam(saved.myTeam);
+    setOpponent(saved.opponent);
+    setSample(saved.sample);
+    setGamesInSeries(saved.gamesInSeries);
+    setSeries(saved.series);
+    setSavedBanPlan(saved.banPlan);
+    setInExample(saved.inExample);
+  }, []);
 
   // --- Load data once when the page opens ------------------------------------
   useEffect(() => {
@@ -85,13 +98,7 @@ export default function App() {
         const savedExample = saved?.inExample ? findExampleSeries(stats.games) : null;
         const exampleFits = savedExample?.myTeam === saved?.myTeam && savedExample?.opponent === saved?.opponent;
         if (saved && (!saved.inExample || exampleFits)) {
-          setMyTeam(saved.myTeam);
-          setOpponent(saved.opponent);
-          setSample(saved.sample);
-          setGamesInSeries(saved.gamesInSeries);
-          setSeries(saved.series);
-          setSavedBanPlan(saved.banPlan);
-          setInExample(saved.inExample);
+          restoreSession(saved);
           return;
         }
         const selection = initialTeamSelection(teams);
@@ -99,7 +106,7 @@ export default function App() {
         setOpponent(selection.opponent);
       })
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [restoreSession]);
 
   // --- Save the series after every change, so a refresh does not lose it ------
   const loaded = allGames.length > 0;
@@ -153,6 +160,7 @@ export default function App() {
 
   /** Start a fresh, empty series (and leave the example, if it was open). */
   function restart() {
+    setDraftKey((key) => key + 1);
     setInExample(false);
     setSavedBanPlan(null);
     setSeries(newSeries());
@@ -165,6 +173,37 @@ export default function App() {
 
   function newSeriesByCoach() {
     if (okToClear()) restart();
+  }
+
+  function saveSeriesFile() {
+    const session: Session = { isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample };
+    const blob = new Blob([seriesFile(session)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = seriesFileName(session);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    setSeriesFileError('');
+  }
+
+  async function openSeriesFile(file: File) {
+    let saved: Session | null;
+    try {
+      saved = parseSession(await file.text(), isDemo, [...teams.recent, ...teams.older]);
+    } catch {
+      saved = null;
+    }
+    if (!saved || saved.inExample) {
+      setSeriesFileError('This file does not fit. It may be damaged, or made with other match data.');
+      return;
+    }
+    if (!okToClear()) return;
+    restoreSession(saved);
+    setSeriesFileError('');
+    setTab('planner');
   }
 
   function openExample() {
@@ -213,12 +252,6 @@ export default function App() {
             ))}
           </nav>
         </div>
-        {isDemo && planning && (
-          <p className="demo-banner">
-            Demo data: made-up teams, because GRID match data can't be published.
-          </p>
-        )}
-
         {inExample && example && planning && (
           <p className="example-note">
             <span>
@@ -315,6 +348,7 @@ export default function App() {
       {tab === 'tendencies' && <Tendencies key={opponent} opponent={opponent} allGames={games} sample={sample} />}
       {tab === 'planner' && (
         <DraftRoom
+          key={draftKey}
           myTeam={myTeam}
           opponent={opponent}
           series={series}
@@ -323,6 +357,10 @@ export default function App() {
           setBanPlan={updateBanPlan}
           resetBanPlan={savedBanPlan ? () => setSavedBanPlan(null) : null}
           onNewSeries={newSeriesByCoach}
+          onSaveFile={saveSeriesFile}
+          onOpenFile={openSeriesFile}
+          inExample={inExample}
+          fileError={seriesFileError}
           gamesInSeries={gamesInSeries}
           champions={champions}
           roles={roles}
@@ -359,7 +397,7 @@ export default function App() {
         />
       )}
       {infoTab && <InfoPage page={infoTab} isDemo={isDemo} />}
-      <Footer />
+      <Footer isDemo={isDemo} />
     </main>
   );
 }

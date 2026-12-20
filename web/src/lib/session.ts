@@ -14,6 +14,18 @@ export interface Session {
   inExample: boolean;
 }
 
+export function seriesFile(session: Session): string {
+  return JSON.stringify(session, null, 2);
+}
+
+function teamSlug(team: string): string {
+  return team.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+}
+
+export function seriesFileName(session: Session): string {
+  return `fearless-${teamSlug(session.myTeam)}-vs-${teamSlug(session.opponent)}-game-${session.series.length}.json`;
+}
+
 const KEY = 'fearless-room-series-v1';
 
 function isGame(g: GameDraft): boolean {

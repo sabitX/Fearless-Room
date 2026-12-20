@@ -38,7 +38,6 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .c-red { color: var(--red); }
 .c-amber { color: var(--amber); }
 .error { color: var(--red); padding: 40px; }
-.demo-banner { margin: 12px 0 0; background: #2a2410; border: 1px solid #806a20; padding: 6px 12px; border-radius: 8px; font-size: 13px; }
 .btn.settings-toggle { display: none; }
 .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; border-bottom: 1px solid var(--line); }
 .data-warning { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #806a20; border-radius: 8px; background: #2a2410; font-size: 14px; }
@@ -108,6 +107,8 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .foot-groups li { margin: 0; }
 .foot-groups a { display: block; padding: 5px 0; color: var(--muted); text-decoration: none; }
 .foot-groups a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.site-foot .foot-demo { margin-top: 36px; padding: 10px 14px; border: 1px solid #806a20; border-radius: 8px; background: #2a2410; color: var(--text); }
+.foot-demo b { color: var(--amber); }
 .foot-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 48px; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; }
 .info { max-width: 68ch; margin: 32px auto 0; }
 .info h2 { font-size: 30px; line-height: 1.15; }

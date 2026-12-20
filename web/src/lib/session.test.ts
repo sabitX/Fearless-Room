@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGameDraft } from './draft';
-import { parseSession, type Session } from './session';
+import { parseSession, seriesFile, seriesFileName, type Session } from './session';
 
 const teams = ['A', 'B'];
 const session: Session = {
@@ -25,5 +25,20 @@ describe('parseSession', () => {
     expect(parse({ series: [{ ...newGameDraft('blue'), slots: ['Vi'] }] })).toBeNull();
     expect(parse({ gamesInSeries: 99 })).toBeNull();
     expect(parse({ banPlan: [1] })).toBeNull();
+  });
+});
+
+describe('series files', () => {
+  it('writes an indented session that parseSession can read', () => {
+    const text = seriesFile(session);
+    expect(text).toContain('\n  "isDemo"');
+    expect(parseSession(text, false, teams)).toEqual(session);
+  });
+
+  it('uses the team names and live game number in the file name', () => {
+    expect(seriesFileName({ ...session, myTeam: 'Cloud9 Kia', opponent: 'Karmine Corp' })).toBe(
+      'fearless-cloud9-kia-vs-karmine-corp-game-2.json',
+    );
+    expect(seriesFileName({ ...session, myTeam: 'Team A (2)' })).toBe('fearless-team-a-2-vs-b-game-2.json');
   });
 });

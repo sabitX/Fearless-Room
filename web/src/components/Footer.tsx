@@ -26,7 +26,7 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
   },
 ];
 
-export function Footer() {
+export function Footer({ isDemo }: { isDemo: boolean }) {
   return (
     <footer className="site-foot no-print">
       <div className="foot-main">
@@ -55,6 +55,11 @@ export function Footer() {
           ))}
         </nav>
       </div>
+      {isDemo && (
+        <p className="foot-demo">
+          <b>Demo version:</b> all teams and matches here are made up, because GRID match data can't be published.
+        </p>
+      )}
       <div className="foot-legal">
         <p>© 2026 sabitX</p>
         <p>

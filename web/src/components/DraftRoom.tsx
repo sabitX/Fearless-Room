@@ -43,11 +43,16 @@ interface Props {
   ourPool: ChampionCount[];
   ourSampleSize: number;
   isDemo: boolean;
+  inExample: boolean;
+  fileError: string;
+  onSaveFile: () => void;
+  onOpenFile: (file: File) => void;
 }
 
 export function DraftRoom(props: Props) {
   const { myTeam, opponent, series, setSeries, banPlan, setBanPlan, gamesInSeries, champions, roles, allGames, opponentGames, opponentPool, ourPool } = props;
   const reducedMotion = usePrefersReducedMotion();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // --- Where are we in the series? -----------------------------------------
   const gameIndex = series.length - 1; // the live game (0-based)
@@ -206,6 +211,11 @@ export function DraftRoom(props: Props) {
 
   return (
     <div className="draft-room" ref={roomRef}>
+      {props.fileError && (
+        <div className="data-warning" role="alert">
+          <p>{props.fileError}</p>
+        </div>
+      )}
       {/* Game tabs: G1..G5 */}
       <div className="game-bar">
         <nav className="game-tabs" aria-label="Games in this series">
@@ -259,6 +269,23 @@ export function DraftRoom(props: Props) {
           <button className="btn btn-ghost btn-sm" onClick={props.onNewSeries} disabled={!hasProgress(series)}>
             New series
           </button>
+          <button className="btn btn-ghost btn-sm" onClick={props.onSaveFile} disabled={!hasProgress(series) || props.inExample}>
+            Save file
+          </button>
+          <button className="btn btn-ghost btn-sm" onClick={() => fileInputRef.current?.click()}>
+            Open file
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) props.onOpenFile(file);
+            }}
+          />
         </div>
       </div>
 

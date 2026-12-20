@@ -5,7 +5,10 @@ Entry for Category 2 (League of Legends coaching) of the Cloud9 x JetBrains *Sky
 
 In Fearless draft, a champion picked in one game of a series cannot be picked again by either team for the rest of that series. So the opponent's comfort picks disappear game by game, and a ban spent on a champion that is already gone is wasted. Fearless Room helps a coach plan for that.
 
-**Live demo:** https://sabitx.github.io/Fearless-Room/ (made-up teams, because the GRID data cannot be shared). To see real pro games, [run it](#run-it) with the GRID data.
+**Live demo:** https://sabitx.github.io/Fearless-Room/
+
+> [!IMPORTANT]
+> **The live demo uses made-up teams and matches.** The GRID data is licensed for this hackathon and cannot be published. To see real pro games, [run the app](#run-it) on your computer with the official GRID data.
 
 ## Features
 
@@ -18,6 +21,7 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 | 4 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
 | | **Data warnings** | Says when a team's last game is more than 180 days older than the newest game in the data, or when there are few games to go on. Older teams are grouped apart in the menus. |
 | | **Saved series** | The series is kept in your own browser, so a refresh does not lose it. The app asks before clearing a draft. |
+| | **Share a series** | **Save file** puts the series on your computer. **Open file** opens it again, also on another coach's computer with the same match data. Nothing is uploaded. |
 
 ## How it works
 
@@ -49,7 +53,7 @@ web/src/
   lib/stats.ts         tendencies, champion pool, Fearless locks, ban scoring
   lib/savePlan.ts      which comfort picks to use now or save for a later game
   lib/champions.ts     the full champion list and the name search
-  lib/session.ts       keeps the series in the browser (localStorage)
+  lib/session.ts       keeps the series in the browser (localStorage), and the series file
   lib/example.ts       finds the past series shown as the example
   lib/loadData.ts      loads stats.json, falls back to the demo file
   lib/hooks.ts         usePrefersReducedMotion, useCountdown, useHashTab
@@ -100,7 +104,7 @@ To repeat it, build `stats.json` (below), then run `npm run backtest` in the `we
 ## Built with JetBrains tools
 
 - **WebStorm** is the project's editor. Its shared project files are in `.idea/`.
-- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes and the change that keeps the brief on one page. Its project rules are in `.junie/guidelines.md`.
+- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes, the change that keeps the brief on one page, and "Share a series" (save and open a series file). Its project rules are in `.junie/guidelines.md`.
 
 The first version and most of the later screens were built with Claude Code, which also reviewed Junie's changes.
 
@@ -137,7 +141,7 @@ npm run dev
 
 Open http://localhost:5173. To print the brief, open **Pre-match brief** and click **Print / Save as PDF**.
 
-**No GRID data?** The app falls back to `web/public/data/demo-stats.json` (four made-up teams, random drafts) and shows a "Demo data" banner. Rebuild it with `python scripts/make_demo_data.py`.
+**No GRID data?** The app falls back to `web/public/data/demo-stats.json` (four made-up teams, random drafts) and says so in the footer. Rebuild it with `python scripts/make_demo_data.py`.
 
 ## Data and licence
 
