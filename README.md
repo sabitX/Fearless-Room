@@ -106,7 +106,7 @@ To repeat it, build `stats.json` (below), then run `npm run backtest` in the `we
 ## Built with JetBrains tools
 
 - **WebStorm** is the project's editor. Its shared project files are in `.idea/`.
-- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes, the change that keeps the brief on one page, "Share a series" (save and open a series file), and the comparison of Games 1, 2 and 3 to 5 in Opponent tendencies (`draftByStage`). Its project rules are in `.junie/guidelines.md`.
+- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes, the change that keeps the brief on one page, "Share a series" (save and open a series file), the comparison of Games 1, 2 and 3 to 5 in Opponent tendencies (`draftByStage`), and the first version of the Mirror page with its tests (`web/src/lib/mirror.ts`). Its project rules are in `.junie/guidelines.md`.
 
 The first version and most of the later screens were built with Claude Code, which also reviewed Junie's changes.
 
