@@ -28,7 +28,13 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
   },
 ];
 
-export function Footer({ isDemo, onOpenData }: { isDemo: boolean; onOpenData: () => void }) {
+interface Props {
+  isDemo: boolean;
+  dataLine: string; // where the real data in use comes from; empty on the demo
+  onOpenData: () => void;
+}
+
+export function Footer({ isDemo, dataLine, onOpenData }: Props) {
   return (
     <footer className="site-foot no-print">
       <div className="foot-main">
@@ -61,11 +67,17 @@ export function Footer({ isDemo, onOpenData }: { isDemo: boolean; onOpenData: ()
         <p className="foot-demo">
           <b>Demo version:</b> Fearless Room is built and tested on professional League of Legends match data from January
           2025 to October 2026 (LCK, LEC, LTA and LCS), collected by GRID (grid.gg), the official esports data provider.
-          That data can't be published, so all teams and matches here are made up. Have the GRID files?{' '}
+          It can't be hosted on this site, so all teams and matches here are made up. You can load it from the official
+          hackathon repository:{' '}
           <button type="button" className="link-btn" onClick={onOpenData}>
             Load real data
           </button>
           .
+        </p>
+      )}
+      {dataLine && (
+        <p className="foot-data">
+          <b>Match data:</b> {dataLine}
         </p>
       )}
       <div className="foot-legal">

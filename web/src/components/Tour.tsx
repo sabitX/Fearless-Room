@@ -78,7 +78,7 @@ const TOUR_STEPS: Step[] = [
     page: 'planner',
     targets: ['.md-control', '.settings-toggle'],
     title: 'Match data',
-    text: 'Shows which match data is in use and how new it is. Load newer GRID data here; it is read on your computer and never uploaded.',
+    text: 'Shows which match data is in use and how new it is. Load the real GRID data here in one click, from the official hackathon repository. It is read in your browser and never uploaded.',
   },
   {
     page: 'home',

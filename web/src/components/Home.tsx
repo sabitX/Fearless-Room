@@ -123,7 +123,8 @@ export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenD
         <p className="data-strip">
           <span>
             <b>This demo uses made-up teams.</b> Fearless Room is built on pro match data from January 2025 to October
-            2026, collected by GRID (grid.gg), which can't be published. Have the GRID files?
+            2026, collected by GRID (grid.gg). It can't be hosted here, but you can load it from the official hackathon
+            repository in one click.
           </span>
           <button type="button" className="link-btn" onClick={onOpenData}>
             Load real data →

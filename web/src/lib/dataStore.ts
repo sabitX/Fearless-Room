@@ -5,7 +5,7 @@
 import type { StatsFile } from '../types';
 
 export interface LoadedInfo {
-  from: 'grid' | 'file'; // GRID feed files, or a ready-made stats.json
+  from: 'grid' | 'repo' | 'file'; // GRID feed files chosen by the coach, the official GRID repository, or a ready-made stats.json
   series: number; // series read (0 for a ready-made file)
   games: number;
   firstDate: string;

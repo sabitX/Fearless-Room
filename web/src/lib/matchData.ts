@@ -36,6 +36,23 @@ export function dataFacts(games: Game[]): DataFacts {
   };
 }
 
+/** "2025-01-15" -> "January 2025". */
+export const monthOf = (date: string) =>
+  new Date(`${date.slice(0, 10)}T00:00:00Z`).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** ["LCK", "LEC", "LTA"] -> "LCK, LEC and LTA". */
+const listOf = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+/** Where the real data in use comes from, in one sentence (for the footer). */
+export function dataSourceLine(facts: DataFacts, fromRepo: boolean): string {
+  const leagues = facts.leagues.length ? ` (${listOf(facts.leagues)})` : '';
+  const repo = fromRepo ? ', loaded from the official Cloud9 x JetBrains hackathon repository' : '';
+  return (
+    `Based on ${facts.games.toLocaleString('en-US')} professional League of Legends games from ${monthOf(facts.firstDate)} ` +
+    `to ${monthOf(facts.lastDate)}${leagues}, collected by GRID (grid.gg), the official esports data provider${repo}.`
+  );
+}
+
 /**
  * The files of a drag and drop, including everything inside dropped folders.
  * The browser only lets us look at the dropped items during the drop event, so the entries

@@ -1,12 +1,13 @@
 // MatchData.tsx - which match data the app uses, and loading new GRID data.
 //   MatchDataControl: the "Match data" button in the top bar, with the data in use at a glance.
-//   MatchDataDialog: "In use" facts on the left, a drop area for the GRID lol folder on the right.
+//   MatchDataDialog: "In use" facts on the left; on the right, one click loads the data from the official GRID
+//   repository, or the coach drops their own copy of the folder.
 // The files are read in this browser (lib/gridLoad.ts); nothing is uploaded. The result is kept in
 // IndexedDB (lib/dataStore.ts) and the page reloads, so every page uses it.
 
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { clearLoaded, clearLoadNote, loadNote, saveLoaded, setLoadNote, type LoadedInfo } from '../lib/dataStore';
-import { importFiles, type Progress } from '../lib/gridLoad';
+import { GRID_REPO, importFiles, importFromRepo, type ImportResult, type Progress } from '../lib/gridLoad';
 import { filesFromDrop, type DataFacts, type DataSource } from '../lib/matchData';
 import { ChevronGlyph, CrossGlyph, FolderGlyph, LockGlyph } from './Glyphs';
 
@@ -49,8 +50,9 @@ interface DialogProps {
   confirmReplace: () => boolean; // asks first when a series is in progress
 }
 
-const TITLES: Record<DataSource, string> = {
+const TITLES: Record<DataSource | 'repo', string> = {
   loaded: 'GRID data, loaded in this browser',
+  repo: 'GRID data, from the official hackathon repository',
   built: 'GRID data, built on this computer',
   demo: 'Demo data: made-up teams',
 };
@@ -74,14 +76,27 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
     if (!open && element.open) element.close();
   }, [open]);
 
-  async function start(files: File[]) {
-    if (files.length === 0 || busy || !confirmReplace()) return;
+  const [fromRepo, setFromRepo] = useState(false); // the load in progress downloads from the repository
+
+  function start(files: File[]) {
+    if (files.length === 0) return;
+    setFromRepo(false);
+    void load((onProgress, signal) => importFiles(files, onProgress, signal));
+  }
+
+  function startRepo() {
+    setFromRepo(true);
+    void load(importFromRepo);
+  }
+
+  async function load(work: (onProgress: (p: Progress) => void, signal: AbortSignal) => Promise<ImportResult | string>) {
+    if (busy || !confirmReplace()) return;
     setError('');
     const controller = new AbortController();
     stop.current = controller;
     setProgress({ done: 0, total: 0 });
     try {
-      const result = await importFiles(files, setProgress, controller.signal);
+      const result = await work(setProgress, controller.signal);
       if (typeof result === 'string') {
         setError(result);
         return;
@@ -146,7 +161,7 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
           <p className="md-eyebrow" id="md-inuse-title">In use</p>
           <p className="md-source">
             <span className={`md-dot is-${source}`} aria-hidden="true" />
-            {loaded?.from === 'file' ? 'Stats file, loaded in this browser' : TITLES[source]}
+            {loaded?.from === 'file' ? 'Stats file, loaded in this browser' : TITLES[loaded?.from === 'repo' ? 'repo' : source]}
           </p>
           <dl className="md-facts">
             <dt>Games</dt>
@@ -171,7 +186,10 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
             )}
           </dl>
           {source === 'demo' && (
-            <p className="md-hint">GRID match data can't be published, so the demo uses made-up teams. Load your own copy to see real pro games.</p>
+            <p className="md-hint">
+              GRID match data can't be hosted on this site, so the demo uses made-up teams. Load it from the official
+              repository to see real pro games.
+            </p>
           )}
           {note && <p className="md-done" role="status">{note}</p>}
           {loaded && (
@@ -183,6 +201,19 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
 
         <section className="md-load" aria-labelledby="md-load-title">
           <p className="md-eyebrow" id="md-load-title">Load new data</p>
+          <div className="md-repo">
+            <button type="button" className={`btn ${source === 'demo' ? 'btn-amber' : 'btn-ghost'}`} onClick={startRepo} disabled={busy}>
+              {loaded?.from === 'repo' ? 'Load again from the official GRID repository' : 'Load from the official GRID repository'}
+            </button>
+            <p>
+              Downloads the League of Legends data of the Cloud9 x JetBrains hackathon (745 series, about 356 MB) from{' '}
+              <a href={GRID_REPO} target="_blank" rel="noreferrer">
+                GitHub
+              </a>{' '}
+              straight into this browser. About 2 to 3 minutes on a fast connection.
+            </p>
+          </div>
+          <p className="md-or">Or use your own copy</p>
           <div
             className={['md-drop', over && 'is-over', busy && 'is-busy'].filter(Boolean).join(' ')}
             onDragOver={(e) => {
@@ -197,7 +228,8 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
                 <span>
                   {progress.total === 0 ? 'Starting...' : (
                     <>
-                      Reading series <span className="mono">{n(progress.done)}</span> of <span className="mono">{n(progress.total)}</span>
+                      {fromRepo ? 'Downloading and reading' : 'Reading'} series <span className="mono">{n(progress.done)}</span> of{' '}
+                      <span className="mono">{n(progress.total)}</span>
                     </>
                   )}
                 </span>
@@ -252,7 +284,7 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
 
       <p className="md-foot">
         <LockGlyph size={14} />
-        Read on this computer only. Nothing is uploaded, even if your browser calls it uploading.
+        Read in this browser only. Nothing is uploaded, even if your browser calls it uploading.
       </p>
     </dialog>
   );

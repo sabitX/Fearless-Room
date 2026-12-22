@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../types';
-import { dataFacts, filesFromDrop, leagueOf } from './matchData';
+import { dataFacts, dataSourceLine, filesFromDrop, leagueOf, monthOf } from './matchData';
 
 const game = (seriesId: string, date: string, event: string) => ({ seriesId, date, event }) as Game;
 
@@ -51,5 +51,23 @@ describe('filesFromDrop', () => {
     const plain = new File(['{}'], 'stats.json');
     const files = await filesFromDrop({ items: [], files: [plain] } as unknown as DataTransfer);
     expect(files).toEqual([plain]);
+  });
+});
+
+describe('dataSourceLine', () => {
+  const facts = { games: 1697, series: 728, leagues: ['LCK', 'LEC', 'LTA', 'LCS'], firstDate: '2025-01-15', lastDate: '2026-10-12' };
+
+  it('says how many games, which months and leagues, and that GRID collected them', () => {
+    expect(dataSourceLine(facts, false)).toBe(
+      'Based on 1,697 professional League of Legends games from January 2025 to October 2026 (LCK, LEC, LTA and LCS), collected by GRID (grid.gg), the official esports data provider.',
+    );
+  });
+
+  it('names the official repository when the data was loaded from it', () => {
+    expect(dataSourceLine(facts, true)).toMatch(/provider, loaded from the official Cloud9 x JetBrains hackathon repository\.$/);
+  });
+
+  it('reads a month from a date', () => {
+    expect(monthOf('2026-10-12')).toBe('October 2026');
   });
 });

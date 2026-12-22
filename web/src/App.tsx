@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
 import { loadNote, type LoadedInfo } from './lib/dataStore';
-import { dataFacts } from './lib/matchData';
+import { dataFacts, dataSourceLine } from './lib/matchData';
 import { MatchDataControl, MatchDataDialog } from './components/MatchData';
 import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans, sampleWarning } from './lib/stats';
 import { allChampions, USUAL_ROLES } from './lib/champions';
@@ -571,7 +571,7 @@ export default function App() {
           />
         )}
         {infoTab && <InfoPage page={infoTab} isDemo={isDemo} />}
-        <Footer isDemo={isDemo} onOpenData={() => setDataOpen(true)} />
+        <Footer isDemo={isDemo} dataLine={isDemo ? '' : dataSourceLine(facts, loadedInfo?.from === 'repo')} onOpenData={() => setDataOpen(true)} />
         <MatchDataDialog
           open={dataOpen}
           onClose={() => setDataOpen(false)}

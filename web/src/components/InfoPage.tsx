@@ -111,6 +111,15 @@ function Help({ isDemo }: { isDemo: boolean }) {
       </p>
 
       <h3>How do I use real GRID data, or newer games?</h3>
+      <p>
+        <b>The quick way:</b> open Match data (in the top bar of any planning page, or Load real data in the demo) and
+        click <b>Load from the official GRID repository</b>. It downloads the League of Legends data of the Cloud9 x
+        JetBrains hackathon (745 series, January 2025 to October 2026, about 356 MB) from GitHub straight into your
+        browser, in 2 to 3 minutes on a fast connection. It is kept in this browser, so it loads only once.
+      </p>
+      <p>
+        <b>With your own copy:</b>
+      </p>
       <ol>
         <li>
           <b>Get the data.</b> League of Legends match data comes from <a href="https://grid.gg">GRID</a>, the official
@@ -159,8 +168,9 @@ function Terms() {
       <h3>Match data</h3>
       <p>
         Match data is provided by GRID and licensed for the hackathon only. Do not copy it from a version that has it loaded,
-        publish it or sell it. The public demo has only made-up teams. If you load GRID files yourself, they are read only in
-        your browser, and you are responsible for having the right to use them.
+        publish it or sell it. The public demo has only made-up teams and does not host the data. If you load GRID data,
+        from the official hackathon repository or from your own files, it is read only in your browser, and you are
+        responsible for having the right to use it under the GRID data licence.
       </p>
 
       <h3>Code</h3>
@@ -193,9 +203,9 @@ function Privacy() {
         anywhere. Other people using the same browser can see them. Save file puts a copy of your series on your computer. It is shared only if you send it to someone.
       </p>
       <p>
-        If you load GRID files in Match data, they are read on your computer and are not uploaded, even though your
-        browser may call it uploading. Only the games taken from them (teams, picks, bans and results) are kept, in this
-        browser's storage.
+        If you load GRID data in Match data, it is read on your computer and is not uploaded, even though your browser
+        may call it uploading. Only the games taken from it (teams, picks, bans and results) are kept, in this browser's
+        storage.
       </p>
       <p>This browser also remembers whether you have seen the New here? tour, so it is offered only once.</p>
 
@@ -210,7 +220,8 @@ function Privacy() {
         The public demo is hosted on GitHub Pages. Like any web host, GitHub may record visitor details such as IP addresses.
         See the{' '}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.
-        Anything you post in a GitHub report is public.
+        Anything you post in a GitHub report is public. Load from the official GRID repository downloads the files from
+        GitHub (raw.githubusercontent.com), so GitHub sees that request too, as with any download.
       </p>
     </>
   );
