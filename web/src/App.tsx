@@ -12,6 +12,7 @@ import { findExampleSeries } from './lib/example';
 import { Home } from './components/Home';
 import { Footer } from './components/Footer';
 import { NavIcon } from './components/NavIcon';
+import { HomeHeader } from './components/HomeHeader';
 import { InfoPage, type InfoTab } from './components/InfoPage';
 import { hasProgress, newGameDraft } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
@@ -312,34 +313,15 @@ export default function App() {
                 </div>
               </>
             ) : (
-              <>
-                <a className="brand" href="#home">
-                  {/* The home page has its own h1, so the name is only a heading on the other pages. */}
-                  {tab === 'home' ? <span className="brand-name">FEARLESS ROOM</span> : <h1 className="brand-name">FEARLESS ROOM</h1>}
-                </a>
-                <span className="brand-tagline">Draft planner for Fearless series</span>
-                <div className="head-right">
-                  {/* The series in progress as a small scoreboard, one click back into the draft room. */}
-                  <button className="series-chip" onClick={startPlanning}>
-                    {unsavedWork ? (
-                      <>
-                        <span className="chip-team">{myTeam}</span>
-                        <span className="chip-score" aria-label={`${ourWins} to ${theirWins}`}>
-                          {ourWins}<span aria-hidden="true">–</span>{theirWins}
-                        </span>
-                        <span className="chip-team">{opponent}</span>
-                        <span className="chip-game">{seriesOver ? 'Final' : `Game ${series.length}`}</span>
-                        <span className="chip-go">Continue ›</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="chip-game">No series yet</span>
-                        <span className="chip-go">Start a series ›</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </>
+              <HomeHeader
+                isHome={tab === 'home'}
+                active={unsavedWork}
+                series={series}
+                gamesInSeries={gamesInSeries}
+                myTeam={myTeam}
+                opponent={opponent}
+                onStart={startPlanning}
+              />
             )}
           </div>
           {inExample && example && planning && (
