@@ -149,7 +149,14 @@ nav.tabs button {
   background: none; border: 0; padding: 2px 0 0; min-height: 60px; font-size: 15px; font-weight: 500; white-space: nowrap;
   color: var(--muted); box-shadow: inset 0 0 0 var(--amber); transition: color 0.15s ease, box-shadow 0.15s ease;
 }
+nav.tabs button { display: inline-flex; align-items: center; gap: 8px; }
 nav.tabs button:hover { color: var(--text); }
+/* Menu drawings (NavIcon.tsx): thin lines in the text colour. On the open page, one detail turns amber and appears once. */
+.nav-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nav-accent { transform-box: fill-box; transform-origin: center; transition: stroke 0.15s ease; }
+nav.tabs button.active .nav-accent { stroke: var(--amber); animation: nav-accent-in 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+nav.tabs button:hover:not(.active) .nav-accent { stroke: var(--text); }
+@keyframes nav-accent-in { from { opacity: 0; transform: scale(0.4); } }
 nav.tabs button.active { color: var(--text); }
 nav.tabs { position: relative; }
 /* 100px wide, then scaled: a 1px line gets rounded on screens at 125% or 150% and comes out too short or too long. */
@@ -477,7 +484,7 @@ li { margin: 6px 0; }
   .grow .stat-bar > span, .grow .tested-track > span { transform: none !important; }
   .btn:active, .sug:active, .tile:active { transform: none !important; }
   .tab-line, .lock-count, .cell.gone.new, .grow .stat-bar > span, .grow .tested-track > span,
-  nav.tabs button, .cell, .tile, .tab, .pop, .tile.fresh, .ring, .plan-row, .timer-fill, .hold-fill, .pool-role .stat-bar div { animation: none !important; transition: none !important; }
+  nav.tabs button, .nav-accent, .cell, .tile, .tab, .pop, .tile.fresh, .ring, .plan-row, .timer-fill, .hold-fill, .pool-role .stat-bar div { animation: none !important; transition: none !important; }
 }
 
 /* ---------- Pre-match brief ---------- */

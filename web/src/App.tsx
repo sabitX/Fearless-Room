@@ -11,6 +11,7 @@ import { useHashTab } from './lib/hooks';
 import { findExampleSeries } from './lib/example';
 import { Home } from './components/Home';
 import { Footer } from './components/Footer';
+import { NavIcon } from './components/NavIcon';
 import { InfoPage, type InfoTab } from './components/InfoPage';
 import { hasProgress, newGameDraft } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
@@ -25,7 +26,7 @@ const DraftRoom = lazy(() => loadDraftRoom().then((m) => ({ default: m.DraftRoom
 
 type Tab = InfoTab | 'home' | 'tendencies' | 'planner' | 'bans' | 'mirror' | 'brief';
 
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: Exclude<Tab, InfoTab | 'home'>; label: string }[] = [
   { id: 'tendencies', label: 'Opponent tendencies' },
   { id: 'planner', label: 'Draft room' },
   { id: 'bans', label: 'Ban suggestions' },
@@ -274,10 +275,12 @@ export default function App() {
           </a>
           <nav className="tabs" aria-label="Pages" ref={tabsRef}>
             <button className={tab === 'home' ? 'active' : ''} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => setTab('home')}>
+              <NavIcon page="home" />
               Home
             </button>
             {TABS.map((t) => (
               <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+                <NavIcon page={t.id} />
                 {t.label}
               </button>
             ))}
