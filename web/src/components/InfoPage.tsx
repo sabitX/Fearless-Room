@@ -106,7 +106,7 @@ function Help({ isDemo }: { isDemo: boolean }) {
       <h3>Are these real teams?</h3>
       <p>
         {isDemo
-          ? "Not here. This version uses made-up teams, because GRID match data can't be published. With the data, the app shows real pro games."
+          ? "Not here. Fearless Room is built and tested on pro match data from January 2025 to October 2026 (LCK, LEC, LTA and LCS), collected by GRID (grid.gg). That data can't be published, so this version uses made-up teams. With the data loaded, the app shows real pro games."
           : 'Yes. This copy has GRID match data loaded, so please do not publish it.'}
       </p>
 

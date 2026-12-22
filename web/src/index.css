@@ -206,7 +206,8 @@ main > header:has(.controls) + :not(.draft-room) { margin-top: 20px; }
 /* Home, demo only: a slim strip that opens Match data. */
 .data-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 40px 0 0; padding: 12px 18px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); color: var(--muted); }
 .data-strip b { color: var(--text); font-weight: 600; }
-.data-strip .link-btn { margin-left: auto; }
+.data-strip > span { flex: 1 1 0; min-width: 260px; }
+.data-strip .link-btn { margin-left: auto; white-space: nowrap; }
 .home h2 { font-size: 30px; line-height: 1.15; text-wrap: balance; }
 .point { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px 48px; padding: 32px 0; border-top: 1px solid var(--line); }
 .points > p { margin: 0 0 28px; }
