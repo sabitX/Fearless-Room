@@ -312,10 +312,38 @@ export default function App() {
                 </div>
               </>
             ) : (
-              <a className="brand" href="#home">
-                {/* The home page has its own h1, so the name is only a heading on the other pages. */}
-                {tab === 'home' ? <span className="brand-name">FEARLESS ROOM</span> : <h1 className="brand-name">FEARLESS ROOM</h1>}
-              </a>
+              <>
+                <a className="brand" href="#home">
+                  {/* The home page has its own h1, so the name is only a heading on the other pages. */}
+                  {tab === 'home' ? <span className="brand-name">FEARLESS ROOM</span> : <h1 className="brand-name">FEARLESS ROOM</h1>}
+                </a>
+                <span className="brand-tagline">Draft planner for Fearless series</span>
+                <div className="head-right">
+                  {/* The series in progress as a small scoreboard, one click back into the draft room. */}
+                  <button className="series-chip" onClick={startPlanning}>
+                    {unsavedWork ? (
+                      <>
+                        <span className="chip-team">{myTeam}</span>
+                        <span className="chip-score" aria-label={`${ourWins} to ${theirWins}`}>
+                          {ourWins}<span aria-hidden="true">–</span>{theirWins}
+                        </span>
+                        <span className="chip-team">{opponent}</span>
+                        <span className="chip-game">{seriesOver ? 'Final' : `Game ${series.length}`}</span>
+                        <span className="chip-go">Continue ›</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="chip-game">No series yet</span>
+                        <span className="chip-go">Start a series ›</span>
+                      </>
+                    )}
+                  </button>
+                  <span className="data-tag" title={isDemo ? 'Made-up teams, so the app can be shown in public' : 'Real pro games from GRID'}>
+                    <span className="sb-dot" aria-hidden="true" />
+                    {isDemo ? 'Demo data' : 'GRID data'}
+                  </span>
+                </div>
+              </>
             )}
           </div>
           {inExample && example && planning && (
