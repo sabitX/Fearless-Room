@@ -9,11 +9,12 @@ interface Props {
   id: string;
   title: string;
   hint?: string; // the short summary next to the title
+  summary?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-export function Fold({ id, title, hint, className = 'panel', children }: Props) {
+export function Fold({ id, title, hint, summary, className = 'panel', children }: Props) {
   const [open, setOpen] = useState(openPanels.has(id));
   return (
     <details
@@ -27,8 +28,12 @@ export function Fold({ id, title, hint, className = 'panel', children }: Props) 
       }}
     >
       <summary>
-        <h2>{title}</h2>
-        {hint && <span className="muted small">{hint}</span>}
+        {summary ?? (
+          <>
+            <h2>{title}</h2>
+            {hint && <span className="muted small">{hint}</span>}
+          </>
+        )}
       </summary>
       <div className="fold-body">{children}</div>
     </details>

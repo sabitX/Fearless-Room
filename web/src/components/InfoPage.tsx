@@ -1,6 +1,8 @@
 // InfoPage.tsx - the Help, Terms of use and Privacy pages, opened from the footer.
 // Keep these true: if the app starts storing or sending something new, update the Privacy page.
 
+import { winChanceTestSentence } from '../lib/winChance';
+
 const ISSUES = 'https://github.com/sabitX/Fearless-Room/issues/new';
 
 export type InfoTab = 'help' | 'terms' | 'privacy';
@@ -50,6 +52,13 @@ function Help({ isDemo }: { isDemo: boolean }) {
         A higher score means the opponent picks the champion often when they can, wins with it, and has few other options in
         that role. Open "How these scores are worked out" on the Ban suggestions page to see each part. Use the score to compare
         champions, not as a chance of winning.
+      </p>
+
+      <h3>What does Win chance mean?</h3>
+      <p>
+        A rough guess at your team's chance to win this game, shown in the draft banner. It uses two things: each team's
+        strength from its past wins and losses (stronger when it beat strong teams), and the side, because blue wins a little
+        more often. It cannot see players' form, new patches or your game plan. {winChanceTestSentence()}
       </p>
 
       <h3>What does "Limited evidence" mean?</h3>

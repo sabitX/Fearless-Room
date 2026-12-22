@@ -16,6 +16,7 @@ import type { Game } from '../types';
 import { pickWarning, planSaves } from '../lib/savePlan';
 import { draftHabits, guessStep, nextStepOf, practiceChoice } from '../lib/predict';
 import { useCountdown, usePrefersReducedMotion } from '../lib/hooks';
+import { WIN_CHANCE_SAMPLE_SIZE, WIN_CHANCE_WEIGHTS, winChance, winChanceTestSentence } from '../lib/winChance';
 import { SideColumn } from './SideColumn';
 import { ChampionGrid, type TileStatus } from './ChampionGrid';
 import { ScoutCard } from './ScoutCard';
@@ -77,6 +78,28 @@ export function DraftRoom(props: Props) {
 
   const blueTeam = live.ourSide === 'blue' ? myTeam : opponent;
   const redTeam = live.ourSide === 'blue' ? opponent : myTeam;
+  const winChanceResult = useMemo(() => {
+    const liveOrder = draftOrder(live.firstSide);
+    const picks = live.slots.flatMap((champion, index) => {
+      if (!champion || liveOrder[index].type !== 'pick') return [];
+      return [{ team: liveOrder[index].side === 'blue' ? blueTeam : redTeam, champion }];
+    });
+    return winChance({
+      earlierGames: allGames,
+      myTeam,
+      opponent,
+      mySide: live.ourSide,
+      picks,
+      sample: WIN_CHANCE_SAMPLE_SIZE,
+      weights: WIN_CHANCE_WEIGHTS,
+    });
+  }, [allGames, blueTeam, live.firstSide, live.ourSide, live.slots, myTeam, opponent, redTeam]);
+  const myWinChance = winChanceResult.chance;
+  const blueWinChance = live.ourSide === 'blue' ? winChanceResult.chance : 1 - winChanceResult.chance;
+  const formatPart = (value: number) => {
+    const points = Math.round(value * 100);
+    return `${points > 0 ? '+' : points < 0 ? '−' : ''}${Math.abs(points)}`;
+  };
   const actingSide = draftDone ? null : order[step].side;
   const actingIsUs = actingSide === live.ourSide;
 
@@ -352,6 +375,28 @@ export function DraftRoom(props: Props) {
                 {timerOn ? 'Pause' : 'Start timer'}
               </button>
             </div>
+            <Fold
+              id="win-chance"
+              title="What moves the win chance"
+              className="fold-plain win-chance-fold"
+              summary={(
+                <span className="win-chance-summary">
+                  <span className="win-chance-label">Win chance: {myTeam} {Math.round(myWinChance * 100)}%</span>
+                  <span className="win-chance-fold-title">What moves the win chance</span>
+                  <span className="win-chance-bar" role="img" aria-label={`${blueTeam} ${Math.round(blueWinChance * 100)}%, ${redTeam} ${Math.round((1 - blueWinChance) * 100)}%`}>
+                    <span className="win-chance-blue" style={{ width: `${blueWinChance * 100}%` }} />
+                    <span className="win-chance-red" style={{ width: `${(1 - blueWinChance) * 100}%` }} />
+                  </span>
+                </span>
+              )}
+            >
+              <p className="muted small fold-first">How many points each part adds or takes away:</p>
+              <ul className="win-chance-parts">
+                {winChanceResult.parts.map((part) => <li key={part.label}><span>{part.label}</span><b>{formatPart(part.value)}</b></li>)}
+              </ul>
+              {props.isDemo && <p className="muted small">Here it uses the made-up demo games. The test below was on real pro games.</p>}
+              <p className="muted small">{winChanceTestSentence()} Teams from different leagues rarely play each other, so compare them with care.</p>
+            </Fold>
           </div>
           <div className="banner-side right">
             <div className="label c-red">Red side{live.firstSide === 'red' && <span className="wide-only">, drafts first</span>}</div>

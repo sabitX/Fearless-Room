@@ -19,6 +19,7 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 | 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. The ban plan sits above the champions, the ideas for the current step open with one click, and the lock button is always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. **Use now or save** says, role by role, which comfort pick to play in this game and which to keep for a later one, and the lock bar warns when a pick leaves a role short. |
 | | **Next ban or pick** | In the draft room: the three champions the opponent is most likely to ban or pick next, with how often they did it when they had the chance. |
 | | **Practice draft** | The computer drafts for the opponent, with choices based on their past drafts. Practise one game or a whole Fearless series. |
+| | **Win chance** | In the draft banner: a rough chance to win the game, from each team's past results and the side. Click it to see what moves it. Tested on real games (below). |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. **How these scores are worked out** shows the parts of each score, and a champion that was available in fewer than 5 games is marked **Limited evidence**. |
 | 4 | **Mirror** | Shows how often an opponent could have predicted our picks from earlier games, with the picks they could predict, under-the-radar champions, and bans they might use against us. |
 | 5 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
@@ -70,6 +71,7 @@ web/src/
 web/scripts/
   backtest.ts          checks the ban score against real past drafts
   backtest-draft.ts    checks the next-step guesses and "Use now or save"
+  backtest-win.ts      tunes and tests live win chance on earlier games
 ```
 
 ### The ban score
@@ -101,6 +103,21 @@ We checked what real teams do in best-of-5 games where saving could make sense. 
 | Save the best one | 684 | 24.6% |
 
 So teams play the pick a little less often when the rule says to save it, but they still choose it more often than the one we suggest instead (16.1%). When they did hold it back and another game followed, it was neither banned nor taken by the opponent in the next game 73.0% of the time (463 cases). This does not show whether saving wins more games.
+
+### Win chance
+
+The draft-room estimate combines Elo-like team ratings, the historical blue-side edge, and each team's recent results with champions picked so far. We chose the weights by completed-draft Brier score on the oldest 70% of games; the selected weights are `wRating=1.5`, `wSide=0.75`, `wChampion=0`. Because the training data selected a zero champion weight, picks currently do not change the estimate; bans never do.
+
+Held-out result on the newest 30% (391 real pro games, using only earlier games for each prediction):
+
+| Method | Games | Accuracy | Brier | 60%+ favourites won |
+|---|---:|---:|---:|---:|
+| Always 50% | 391 | 50.0% | 0.2500 | 0/0 |
+| Ratings + side (unit weights) | 391 | 64.5% | 0.2273 | 159/231 |
+| Full model before draft | 391 | 64.2% | 0.2330 | 184/280 |
+| Full model after draft | 391 | 64.2% | 0.2330 | 184/280 |
+
+Accuracy gives half credit when the estimate is exactly 50%; a favourite is counted at 60% or higher. The tuned model beat always-50 on this test, but it was worse than the simple unit-weight ratings-and-side comparison. Its 60%+ post-draft favourite won 184 of 280 games (65.7%).
 
 ### Next ban or pick
 
@@ -135,12 +152,12 @@ Limits: this measures how well we predict **picks**, not whether a ban wins the 
 
 So about two times out of three, the real choice is not in the top 3. On a sample of the older matches the new guess found 41.7% of picks in its top 3, so it did worse on newer matches.
 
-To repeat the tests, build `stats.json` (below), then run `npm run backtest` and `npm run backtest:draft` in the `web` folder.
+To repeat the tests, build `stats.json` (below), then run `npm run backtest`, `npm run backtest:draft` and `npm run backtest:win` in the `web` folder.
 
 ## Built with JetBrains tools
 
 - **WebStorm** is the project's editor. Its shared project files are in `.idea/`.
-- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes, the change that keeps the brief on one page, "Share a series" (save and open a series file), the comparison of Games 1, 2 and 3 to 5 in Opponent tendencies (`draftByStage`), and the first version of the Mirror page with its tests (`web/src/lib/mirror.ts`). Its project rules are in `.junie/guidelines.md`.
+- **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes, the change that keeps the brief on one page, "Share a series" (save and open a series file), the comparison of Games 1, 2 and 3 to 5 in Opponent tendencies (`draftByStage`), the first version of the Mirror page with its tests (`web/src/lib/mirror.ts`), and Win chance with its tests and real-game test (`web/src/lib/winChance.ts`, `web/scripts/backtest-win.ts`). Its project rules are in `.junie/guidelines.md`.
 
 The first version and most of the later screens were built with Claude Code, which also reviewed Junie's changes.
 

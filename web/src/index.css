@@ -271,6 +271,22 @@ li { margin: 6px 0; }
 .fold-body { padding: 4px 0 12px; }
 .fold-first { margin: 0 0 8px; }
 .fold-plain > summary h2, .fold-options > summary h2 { font-size: 14px; font-family: inherit; font-weight: 600; }
+.win-chance-fold { position: relative; width: min(340px, 100%); max-width: 100%; min-width: 0; margin: 8px auto 0; }
+/* Open, the panel floats over the page, so the banner keeps its size. */
+.win-chance-fold > .fold-body { position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); text-align: left; }
+.win-chance-fold > summary { flex-direction: column; align-items: center; gap: 3px; padding: 2px 6px; text-align: center; }
+.win-chance-fold > summary::before { margin: 0; }
+.win-chance-fold > summary:hover .win-chance-fold-title { text-decoration: underline; text-underline-offset: 4px; }
+.win-chance-summary { display: flex; flex-direction: column; align-items: center; gap: 3px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.win-chance-label { font-size: 13px; font-weight: 600; }
+.win-chance-fold-title { color: var(--muted); font-size: 12px; }
+.win-chance-bar { display: flex; width: min(260px, 100%); height: 5px; overflow: hidden; border-radius: 999px; background: var(--line); }
+.win-chance-blue { background: var(--blue); }
+.win-chance-red { background: var(--red); }
+.win-chance-parts { list-style: none; margin: 0; padding: 0; }
+.win-chance-parts li { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.win-chance-parts li span { min-width: 0; overflow-wrap: anywhere; }
+.win-chance-parts li b { flex: none; font-family: var(--mono); }
 .ban-now .fold { margin-top: 6px; border-top: 1px solid var(--line); }
 .fold-options[open] { flex: 1 1 100%; }
 .score-parts { max-width: 760px; overflow-x: auto; }
