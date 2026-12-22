@@ -63,7 +63,7 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
   const theirWins = series.filter((g) => g.result === 'lost').length;
   const seriesOver = ourWins >= winsNeeded || theirWins >= winsNeeded;
   const tiles = active ? headerTiles(series, MAX_TILES) : [];
-  const start = { text: active ? 'Continue ›' : 'Start a series ›', onClick: onStart };
+  const start = { text: active ? 'Continue ›' : 'Open the draft room ›', onClick: onStart };
   const winner = ourWins >= winsNeeded ? myTeam : opponent;
   const liveGame = active ? series.find((g) => g.result === null) : undefined;
   const liveSteps = liveGame ? liveGame.slots.filter((c) => c !== null).length : 0;
@@ -76,7 +76,7 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
     if (state === 'unused') return `Not needed: ${winner} already won the series.`;
     return active
       ? `Not played yet. Every champion picked before Game ${i + 1} will be locked in it.`
-      : `Not played yet. Start a series to plan Game ${i + 1} with the champions that are still open.`;
+      : `Not played yet. Open the draft room to plan Game ${i + 1} with the champions that are still open.`;
   }
 
   return (
@@ -101,7 +101,7 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
                   label={
                     <>
                       <LockMark />
-                      Start a series: your picks, bans and locked champions show here.
+                      Your picks, bans and locked champions show here.
                     </>
                   }
                   title="The champion strip"
@@ -211,13 +211,13 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
           >
             <p>You have not started a series in this browser.</p>
             <p>
-              Start one to plan every game of a Best of {gamesInSeries}. After each game its 10 picks lock for both teams,
+              Open the draft room to plan every game of a Best of {gamesInSeries}. After each game its 10 picks lock for both teams,
               and the app shows what is still open. Your series is saved in this browser.
             </p>
           </InfoTip>
         )}
         <button className={isHome ? 'btn btn-ghost head-go' : 'btn btn-amber head-go'} onClick={onStart}>
-          {active ? 'Continue ›' : 'Start a series ›'}
+          {start.text}
         </button>
       </div>
     </div>

@@ -76,8 +76,8 @@ export function planSaves(
     }
     const use = { ...base, use: best };
 
-    if (nothingToSave === 'last') return { ...use, reason: 'Last game, so play the best one.' };
-    if (nothingToSave === 'must-win') return { ...use, reason: 'One more loss ends the series, so play the best one.' };
+    // Last game or one loss from the end: the panel says it once above the rows, so the rows add nothing.
+    if (nothingToSave) return { ...use, reason: '' };
     if (!tight) return { ...use, reason: `Enough choices: ${left} comfort picks for up to ${games(gamesLeft)}.` };
     if (left === 1) return { ...use, reason: `The only comfort pick left for up to ${games(gamesLeft)}.` };
     const theirs = theirPicks.get(best.champion) ?? 0;
@@ -89,6 +89,37 @@ export function planSaves(
   });
 
   return { gamesLeft, nothingToSave, roles: plan };
+}
+
+export const MAIN_PICKS_PER_ROLE = 2;
+
+/**
+ * Our main picks: in each role, our best two comfort picks still open, in the same order as "Use now or save".
+ * A ban idea in this list is a clash: the app would tell the coach to ban a champion the team wants to play.
+ * Returns champion -> how often we picked it.
+ */
+export function ourMainPicks(
+  ourPool: ChampionCount[],
+  roles: Record<string, string>,
+  unavailable: { has(champion: string): boolean },
+): Map<string, number> {
+  const counts = new Map(ourPool.map((c) => [c.champion, c.count]));
+  const perRole = new Map<string, number>();
+  const main = new Map<string, number>();
+  for (const { champion } of rankPool(ourPool, 0, unavailable, ourPool.length)) {
+    const count = counts.get(champion) ?? 0;
+    const role = roles[champion] ?? '';
+    const taken = perRole.get(role) ?? 0;
+    if (count < COMFORT_PICKS || taken >= MAIN_PICKS_PER_ROLE) continue;
+    perRole.set(role, taken + 1);
+    main.set(champion, count);
+  }
+  return main;
+}
+
+/** The one sentence that explains the "We play it too" tag. */
+export function playItTooNote(myTeam: string, opponent: string): string {
+  return `We play it too: one of ${myTeam}'s two most played champions still open in that role. If you can pick it first, that takes it from ${opponent} for the rest of the series and frees this ban.`;
 }
 
 /** A warning when locking this champion leaves a role short for the games after this one, or ''. */

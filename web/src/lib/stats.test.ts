@@ -54,7 +54,7 @@ describe('checkSample and sampleWarning', () => {
   ];
 
   it('flags old and thin data', () => {
-    expect(checkSample(games, 'Busy', 20)).toEqual({ games: 21, lastPlayed: '2026-06-02', old: false, small: false });
+    expect(checkSample(games, 'Busy', 20)).toMatchObject({ games: 21, lastPlayed: '2026-06-02', old: false, stale: false, small: false });
     expect(checkSample(games, 'Old', 20)).toMatchObject({ games: 1, old: true, small: true });
     expect(checkSample(games, 'New', 20)).toMatchObject({ games: 2, old: false, small: true });
   });
@@ -67,8 +67,21 @@ describe('checkSample and sampleWarning', () => {
   it('writes one sentence, or nothing', () => {
     expect(sampleWarning(games, 'Busy', 20)).toBe('');
     expect(sampleWarning(games, 'New', 20)).toContain('only 2 games');
-    expect(sampleWarning(games, 'Old', 20)).toContain('2025-08-01');
+    expect(sampleWarning(games, 'Old', 20)).toContain('1 Aug 2025');
     expect(sampleWarning(games, 'Nobody', 20)).toContain('No games');
+  });
+
+  it('says when a team is a few months and patches behind', () => {
+    const withPatch = (date: string, blue: string, red: string, patch: string): Game => ({ ...on(date, blue, red), patch });
+    const later = [
+      ...Array.from({ length: 20 }, () => withPatch('2026-06-07', 'Away', 'Busy', '16.10')),
+      withPatch('2026-10-12', 'Busy', 'Someone', '16.17'),
+    ];
+    expect(checkSample(later, 'Away', 20)).toMatchObject({ old: false, stale: true, lastPatch: '16.10', newestPatch: '16.17' });
+    expect(sampleWarning(later, 'Away', 20)).toBe(
+      'Not recent: Away last played on 7 Jun 2026 (patch 16.10). The data runs to 12 Oct 2026 (patch 16.17), so their picks may have changed.',
+    );
+    expect(sampleWarning(later, 'Busy', 20)).not.toContain('Not recent');
   });
 });
 
@@ -134,14 +147,18 @@ describe('draftByStage', () => {
         games: 1,
         from: '2025-01-01',
         to: '2025-01-01',
+        patchFrom: '1',
+        patchTo: '1',
         picks: [{ champion: 'Aatrox', count: 1 }, { champion: 'Ahri', count: 1 }, { champion: 'Ashe', count: 1 }],
         bans: [{ champion: 'Aatrox', count: 1 }],
       },
-      '2': { games: 1, from: '2025-01-02', to: '2025-01-02', picks: [{ champion: 'Zeri', count: 1 }], bans: [{ champion: 'Braum', count: 1 }] },
+      '2': { games: 1, from: '2025-01-02', to: '2025-01-02', patchFrom: '1', patchTo: '1', picks: [{ champion: 'Zeri', count: 1 }], bans: [{ champion: 'Braum', count: 1 }] },
       '3+': {
         games: 3,
         from: '2025-01-03',
         to: '2025-01-05',
+        patchFrom: '1',
+        patchTo: '1',
         picks: [{ champion: 'Akali', count: 2 }, { champion: 'Ahri', count: 1 }],
         bans: [{ champion: 'Braum', count: 2 }, { champion: 'Aatrox', count: 1 }],
       },
@@ -168,7 +185,7 @@ describe('draftByStage', () => {
   it('returns an empty summary for a stage with no games', () => {
     const result = draftByStage([game(1, [action('pick', 'Blue', 'A')])], 'Blue', { patch: '', side: '' }, 0);
 
-    expect(result['2']).toEqual({ games: 0, from: '', to: '', picks: [], bans: [] });
+    expect(result['2']).toEqual({ games: 0, from: '', to: '', patchFrom: '', patchTo: '', picks: [], bans: [] });
   });
 });
 

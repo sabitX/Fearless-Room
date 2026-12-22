@@ -54,7 +54,7 @@ const TOUR_STEPS: Step[] = [
     page: 'planner',
     targets: ['.ban-plan', '.draft-lower'],
     title: 'Your ban plan',
-    text: 'Your ban order for this game. Drag a row to change it. "Why this order" shows the numbers behind each ban.',
+    text: 'Your ban order for this game. Drag a row to change it. Open "Why this order" to see the numbers behind each ban. "We play it too" marks a champion your own team plays: picking it may beat banning it.',
   },
   {
     page: 'bans',

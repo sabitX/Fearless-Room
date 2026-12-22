@@ -31,6 +31,8 @@ function setup() {
       isAvailable={() => true}
       evidence={new Map([['Taliyah', taliyah]])}
       sampleText="From the last 7 games of Team B"
+      ours={new Map([['Jax', 3]])}
+      oursNote="We play it too: test note."
       onChange={onChange}
       onSelect={onSelect}
       onReset={null}
@@ -74,9 +76,16 @@ describe('BanPlan', () => {
 
   it('shows the counts behind the order, with the sample', () => {
     setup();
-    expect(screen.getByText(/Spend early on/).textContent).toBe('Spend early on Taliyah: 4/7 when open.');
+    expect(screen.getByText(/Spend early on/).textContent).toBe('Spend early on Taliyah: 4/7 when open');
     const row = screen.getByRole('row', { name: /Taliyah/ });
     expect(within(row).getByText('41')).toBeTruthy();
     expect(screen.getByText(/From the last 7 games of Team B/)).toBeTruthy();
+  });
+
+  it('marks a ban idea that is also one of our comfort picks, and explains it once', () => {
+    setup();
+    expect(within(screen.getByRole('row', { name: /Jax/ })).getByText('We play it too')).toBeTruthy();
+    expect(screen.queryByRole('row', { name: /Taliyah.*We play it too/ })).toBeNull();
+    expect(screen.getAllByText('We play it too: test note.')).toHaveLength(1);
   });
 });

@@ -38,6 +38,7 @@ function Help({ isDemo }: { isDemo: boolean }) {
         <li>After 20 steps, say who won. The 10 picks lock for the rest of the series and the next game opens.</li>
         <li>Print the <a href="#brief">Pre-match brief</a> for your players.</li>
         <li>In Series options, use Save file to keep the series or send it to another coach, who can open it with Open file.</li>
+        <li>Preparing for several opponents? Your last 5 series stay under Recent series on the Home page. Click one to open it again.</li>
       </ol>
 
       <h3>How do I practise against a team?</h3>
@@ -76,8 +77,9 @@ function Help({ isDemo }: { isDemo: boolean }) {
 
       <h3>How does the opponent's draft change during a series?</h3>
       <p>
-        Compare their most common picks and bans in Games 1, 2 and 3 to 5. Patch and side filters apply, and each stage uses
-        its own recent-game sample; small samples are only hints.
+        Compare their most common picks and bans in Games 1, 2 and 3 to 5. Patch and side filters apply. Each column uses
+        their last games of that stage, so it can reach further back than the numbers above it; each column shows its dates
+        and patches. Small samples are only hints.
       </p>
 
       <h3>What does Mirror show?</h3>
@@ -97,10 +99,11 @@ function Help({ isDemo }: { isDemo: boolean }) {
       <h3>Why can't I change the side or who drafts first?</h3>
       <p>Both are fixed after the first ban. Use Undo, or Restart game in Series options, then change them.</p>
 
-      <h3>Why does it say the data is old or thin?</h3>
+      <h3>Why does it say the data is not recent, old or thin?</h3>
       <p>
-        The team has not played for half a year before the newest game in the data, or has fewer than 20 games. The numbers
-        are still correct, but they may not describe the team today.
+        "Not recent" means the team's newest game is more than two months older than the newest game in the data, so it
+        names both patches. "Old" means half a year or more, and those teams are listed under Older data only in the team
+        menus. "Thin" means fewer than 20 games. The numbers are still correct, but they may not describe the team today.
       </p>
 
       <h3>Are these real teams?</h3>
@@ -199,8 +202,8 @@ function Privacy() {
 
       <h3>What stays in your browser</h3>
       <p>
-        Your teams, drafts and ban order are saved in this browser, so a refresh does not lose them. They are not sent
-        anywhere. Other people using the same browser can see them. Save file puts a copy of your series on your computer. It is shared only if you send it to someone.
+        Your teams, drafts and ban order are saved in this browser, so a refresh does not lose them. Your last 5 series are
+        kept the same way, under Recent series on the Home page; Forget removes one. They are not sent anywhere. Other people using the same browser can see them. Save file puts a copy of your series on your computer. It is shared only if you send it to someone.
       </p>
       <p>
         If you load GRID data in Match data, it is read on your computer and is not uploaded, even though your browser
@@ -211,7 +214,8 @@ function Privacy() {
 
       <h3>How to delete it</h3>
       <p>
-        New series clears the draft. Remove loaded data, in Match data, deletes the match data you loaded. To remove
+        New series starts an empty draft; the old series stays under Recent series on the Home page until you click Forget
+        or a new series against the same team replaces it. Remove loaded data, in Match data, deletes the match data you loaded. To remove
         everything, clear this site's data in your browser settings.
       </p>
 

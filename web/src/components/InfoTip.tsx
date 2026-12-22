@@ -9,7 +9,7 @@ interface Props {
   label: ReactNode; // what the button shows
   title: string; // the description's heading
   children: ReactNode; // the description
-  action?: { text: string; onClick: () => void }; // one optional next step, e.g. Start a series
+  action?: { text: string; onClick: () => void }; // one optional next step, e.g. Open the draft room
   ariaLabel?: string; // when the label alone does not say enough
 }
 

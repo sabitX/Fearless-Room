@@ -3,12 +3,15 @@
 
 import type { Game, GameDraft } from '../types';
 import { canShowBanSuggestions } from '../lib/draft';
-import { lockedBefore, rankBans } from '../lib/stats';
+import { lockedBefore, rankBans, type ChampionCount } from '../lib/stats';
+import { ourMainPicks, playItTooNote } from '../lib/savePlan';
 import { Fold } from './Fold';
 import { ScoreTable } from './ScoreTable';
 
 interface Props {
+  myTeam: string;
   opponent: string;
+  ourPool: ChampionCount[]; // our own picks in the sample, to spot a ban idea we also play
   series: GameDraft[];
   gamesInSeries: number;
   allGames: Game[];
@@ -16,13 +19,15 @@ interface Props {
   sampleSize: number;
 }
 
-export function BanSuggestions({ opponent, series, gamesInSeries, allGames, roles, sampleSize }: Props) {
+export function BanSuggestions({ myTeam, opponent, ourPool, series, gamesInSeries, allGames, roles, sampleSize }: Props) {
   const current = series.length - 1; // the game being drafted now, or the last one when the series is over
   const seriesOver = series[current].result !== null;
   const locked = lockedBefore(series, current);
   const bansFor = (game: number) =>
     canShowBanSuggestions(series, game) ? rankBans(allGames, opponent, sampleSize, roles, lockedBefore(series, game)) : [];
   const bans = bansFor(current);
+  const ours = ourMainPicks(ourPool, roles, locked);
+  const top = bans[0]?.score ?? 0; // the bars compare each idea with the best one, because real scores stay far below 100
   const otherGames = Array.from({ length: gamesInSeries }, (_, i) => i).filter((i) => i !== current);
 
   return (
@@ -51,16 +56,23 @@ export function BanSuggestions({ opponent, series, gamesInSeries, allGames, role
                 </span>
                 <span className="reason">
                   {b.reason} {b.limited && <span className="evidence-tag">Limited evidence</span>}
+                  {ours.has(b.champion) && <> <span className="ours-tag">We play it too · picked {ours.get(b.champion)}</span></>}
                 </span>
                 <span className="ban-score" aria-label={`Ban score ${Math.round(b.score)} out of 100`}>
                   <b className="mono">{Math.round(b.score)}</b>
                   <span className="muted small">/100</span>
-                  <span className="score-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, b.score)}%` }} /></span>
+                  <span className="score-bar" aria-hidden="true"><span style={{ width: `${top > 0 ? (b.score / top) * 100 : 0}%` }} /></span>
                 </span>
               </li>
             ))}
           </ol>
         )}
+        {bans.length > 0 && (
+          <p className="muted small ban-bars-note">
+            The bars compare each idea with the top one. In the real match data, a team's top idea scores between about 12 and 35, so 25 is already a strong ban.
+          </p>
+        )}
+        {bans.some((b) => ours.has(b.champion)) && <p className="ours-note small">{playItTooNote(myTeam, opponent)}</p>}
         {bans.length > 0 && (
           <Fold id="ban-scores" className="fold-plain" title="How these scores are worked out">
             <ScoreTable bans={bans} />

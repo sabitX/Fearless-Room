@@ -1,23 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { newGameDraft } from './draft';
-import { parseSession, seriesFile, seriesFileName, type Session } from './session';
+import type { GameDraft } from '../types';
+import { draftOrder, newGameDraft } from './draft';
+import { parseRecent, parseSession, RECENT_MAX, seriesFile, seriesFileName, withRecent, type Session } from './session';
 
 const teams = ['A', 'B'];
+const champions = Array.from({ length: 60 }, (_, i) => `Champ${i}`);
+/** A full draft of 20 different champions, starting at champions[from]. */
+const fullGame = (from: number, result: 'won' | 'lost' | null): GameDraft => ({
+  ...newGameDraft('blue', 'red'),
+  slots: champions.slice(from, from + 20),
+  result,
+});
 const session: Session = {
   isDemo: false, myTeam: 'A', opponent: 'B', sample: 20, gamesInSeries: 5, banPlan: ['Vi'], inExample: false,
-  series: [{ ...newGameDraft('blue', 'red'), result: 'won' }, newGameDraft('red')],
+  series: [fullGame(0, 'won'), newGameDraft('red')],
 };
+const parseText = (text: string | null) => parseSession(text, false, teams, champions);
+const parse = (change: object) => parseText(JSON.stringify({ ...session, ...change }));
 
 describe('parseSession', () => {
   it('gives back what was saved', () => {
-    expect(parseSession(JSON.stringify(session), false, teams)).toEqual(session);
+    expect(parseText(JSON.stringify(session))).toEqual(session);
   });
 
   it('ignores anything that is damaged or does not fit the loaded data', () => {
-    const parse = (change: object) => parseSession(JSON.stringify({ ...session, ...change }), false, teams);
-    expect(parseSession(null, false, teams)).toBeNull();
-    expect(parseSession('{not json', false, teams)).toBeNull();
-    expect(parseSession('null', false, teams)).toBeNull();
+    expect(parseText(null)).toBeNull();
+    expect(parseText('{not json')).toBeNull();
+    expect(parseText('null')).toBeNull();
     expect(parse({ isDemo: true })).toBeNull();
     expect(parse({ opponent: 'Gone' })).toBeNull();
     expect(parse({ opponent: 'A' })).toBeNull();
@@ -28,13 +37,41 @@ describe('parseSession', () => {
     expect(parse({ practice: 'yes' })).toBeNull();
     expect(parse({ practice: true })?.practice).toBe(true);
   });
+
+  it('refuses a series that breaks the draft rules', () => {
+    const live = (slots: (string | null)[]): GameDraft => ({ ...newGameDraft('blue'), slots: [...slots, ...Array(20 - slots.length).fill(null)] });
+    // A champion the data does not know.
+    expect(parse({ series: [live(['Nobody'])] })).toBeNull();
+    // The same champion twice in one game.
+    expect(parse({ series: [live(['Champ1', 'Champ1'])] })).toBeNull();
+    // A gap: step 3 is filled but step 2 is not.
+    expect(parse({ series: [live(['Champ1', null, 'Champ2'])] })).toBeNull();
+    // A champion picked in Game 1 used again in Game 2 (Fearless lock). Game 1 picks start at step 7 (index 6).
+    const pickedInGame1 = fullGame(0, 'won').slots[draftOrder('red').findIndex((s) => s.type === 'pick')]!;
+    expect(parse({ series: [fullGame(0, 'won'), live([pickedInGame1])] })).toBeNull();
+    // A champion only banned in Game 1 is fine in Game 2.
+    const bannedInGame1 = fullGame(0, 'won').slots[0]!;
+    expect(parse({ series: [fullGame(0, 'won'), live([bannedInGame1])] })).not.toBeNull();
+    // A result on an unfinished draft.
+    expect(parse({ series: [{ ...live(['Champ1']), result: 'won' }] })).toBeNull();
+    // An earlier game with no result.
+    expect(parse({ series: [fullGame(0, null), newGameDraft('blue')] })).toBeNull();
+    // A finished game with no next game, while the series is not over.
+    expect(parse({ series: [fullGame(0, 'won')] })).toBeNull();
+  });
+
+  it('accepts a series that is over, and refuses a game after the end', () => {
+    const bo3 = (series: GameDraft[]) => parse({ gamesInSeries: 3, series });
+    expect(bo3([fullGame(0, 'won'), fullGame(20, 'won')])).not.toBeNull();
+    expect(bo3([fullGame(0, 'won'), fullGame(20, 'won'), newGameDraft('blue')])).toBeNull();
+  });
 });
 
 describe('series files', () => {
   it('writes an indented session that parseSession can read', () => {
     const text = seriesFile(session);
     expect(text).toContain('\n  "isDemo"');
-    expect(parseSession(text, false, teams)).toEqual(session);
+    expect(parseText(text)).toEqual(session);
   });
 
   it('uses the team names and live game number in the file name', () => {
@@ -42,5 +79,36 @@ describe('series files', () => {
       'fearless-cloud9-kia-vs-karmine-corp-game-2.json',
     );
     expect(seriesFileName({ ...session, myTeam: 'Team A (2)' })).toBe('fearless-team-a-2-vs-b-game-2.json');
+  });
+});
+
+describe('recent series', () => {
+  const vs = (opponent: string): Session => ({ ...session, opponent });
+  const allTeams = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+
+  it('puts the newest first and keeps one entry per match-up', () => {
+    let list = withRecent([], vs('B'), '2026-12-01');
+    list = withRecent(list, vs('C'), '2026-12-02');
+    list = withRecent(list, vs('B'), '2026-12-03');
+    expect(list.map((r) => [r.session.opponent, r.savedAt])).toEqual([['B', '2026-12-03'], ['C', '2026-12-02']]);
+  });
+
+  it(`keeps at most ${RECENT_MAX}`, () => {
+    const list = ['B', 'C', 'D', 'E', 'F', 'G'].reduce((l, o, i) => withRecent(l, vs(o), `2026-12-0${i + 1}`), [] as ReturnType<typeof withRecent>);
+    expect(list).toHaveLength(RECENT_MAX);
+    expect(list[0].session.opponent).toBe('G');
+  });
+
+  it('drops entries that are damaged or do not fit the loaded data', () => {
+    const text = JSON.stringify([
+      { session: vs('B'), savedAt: '2026-12-01' },
+      { session: vs('Gone'), savedAt: '2026-12-01' },
+      { session: { ...vs('C'), inExample: true }, savedAt: '2026-12-01' },
+      { session: vs('D') },
+      null,
+    ]);
+    expect(parseRecent(text, false, allTeams, champions).map((r) => r.session.opponent)).toEqual(['B']);
+    expect(parseRecent('{oops', false, allTeams, champions)).toEqual([]);
+    expect(parseRecent(text, true, allTeams, champions)).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { Game, GameDraft } from '../types';
 import { lockedBefore, rankBans, gamesOf } from '../lib/stats';
 import { mirrorSummary, readDrafts, type MirrorDraft } from '../lib/mirror';
+import { formatDate } from '../lib/format';
 
 interface Props {
   myTeam: string;
@@ -40,7 +41,7 @@ export function Mirror({ myTeam, opponent, allGames, roles, sample, series }: Pr
   // One group per match day and opponent, so a coach can find a series.
   const days: { title: string; drafts: MirrorDraft[] }[] = [];
   for (const draft of drafts) {
-    const title = `${draft.date} vs ${draft.opponent}`;
+    const title = `${formatDate(draft.date)} vs ${draft.opponent}`;
     const last = days[days.length - 1];
     if (last?.title === title) last.drafts.push(draft);
     else days.push({ title, drafts: [draft] });
@@ -141,7 +142,7 @@ export function Mirror({ myTeam, opponent, allGames, roles, sample, series }: Pr
 
           {selected && (
             <section className="panel mirror-selected" aria-live="polite">
-              <h3>{selected.date}: vs {selected.opponent}, Game {selected.gameNumber}</h3>
+              <h3>{formatDate(selected.date)}: vs {selected.opponent}, Game {selected.gameNumber}</h3>
               <ul className="mirror-picks">
                 {selected.picks.map((pick, index) => {
                   const wasCalled = selected.called.includes(pick);

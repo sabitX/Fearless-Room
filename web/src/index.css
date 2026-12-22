@@ -156,6 +156,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .tip-action { margin-top: 12px; }
 
 @media (max-width: 1100px) { .home-head .head-tiles { display: none; } }
+/* With no series, the strip is only a hint: hide it before it squeezes to three cut-off lines. */
+@media (max-width: 1240px) { .home-head .head-tile-item:has(.head-tile.empty) { display: none; } }
 @media (max-width: 900px) { .home-head .head-series { display: none; } .home-head .head-actions { margin-left: auto; } }
 main > header:has(.controls) + :not(.draft-room) { margin-top: 20px; }
 .data-warning { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #806a20; border-radius: 8px; background: #2a2410; font-size: 14px; }
@@ -184,6 +186,7 @@ main > header:has(.controls) + :not(.draft-room) { margin-top: 20px; }
 .board .ctile { min-height: 0; padding: 2px 6px; align-items: center; overflow: hidden; font-size: 12px; font-weight: 500; line-height: 1.1; text-align: center; }
 .board .ctile.is-locked { padding-right: 16px; }
 .board .ctile-name { text-align: center; }
+.board-more { display: none; }
 .board .ctile-glyph { top: 4px; right: 4px; }
 /* Locked in the game just shown: the tiles flip over one after another. */
 .board .ctile.is-newest { animation: flap 0.45s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--flip) * 35ms) backwards; }
@@ -195,6 +198,12 @@ main > header:has(.controls) + :not(.draft-room) { margin-top: 20px; }
 .grow.seen .stat-bar > span, .grow.seen .tested-track > span { transform: none; }
 
 .how { margin-top: 72px; }
+/* Recent series on Home: each row opens a kept series; Forget removes it from this browser. */
+.recent { margin-top: 48px; }
+.recent ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px 16px; }
+.recent li { display: flex; align-items: center; gap: 12px; margin: 0; padding: 4px 12px 4px 4px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.recent-open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.recent-open:hover { background: var(--line); }
 .how ol { list-style: none; counter-reset: how; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px 48px; }
 .how li { counter-increment: how; margin: 0; }
 .how h3 { margin: 0 0 4px; font-size: 21px; }
@@ -753,15 +762,18 @@ button.ctile[aria-disabled='true'] { cursor: not-allowed; }
 .icon-btn.plan-grip { display: grid; place-items: center; min-width: 36px; min-height: 40px; border-radius: var(--r-sm); color: var(--muted); cursor: grab; touch-action: none; }
 .icon-btn.plan-grip:hover { color: var(--text); background: var(--panel); }
 .is-dragging .plan-grip { cursor: grabbing; }
-.plan-why { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
-.plan-why h3 { margin: 0 0 4px; }
-.plan-why-lead { margin: 0 0 6px; font-size: 14px; }
 .plan-why-table { width: 100%; margin: 0 0 8px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .plan-why-table th, .plan-why-table td { padding: 5px 0 5px 8px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: baseline; }
 .plan-why-table thead th { font-size: 12px; font-weight: 500; color: var(--muted); }
 .plan-why-table th:first-child { padding-left: 0; text-align: left; }
 .plan-why-table tbody th { font-weight: 600; }
 .limited-mark { display: block; font-size: 12px; font-weight: 500; color: var(--amber); }
+/* "We play it too": a ban idea that is also one of our comfort picks. Neutral, because blue and coral mean sides. */
+.ours-tag { display: inline-block; align-self: flex-start; padding: 0 8px; border: 1px solid var(--muted); border-radius: 999px; color: var(--text); font-size: 12px; white-space: nowrap; }
+.limited-mark.ours-mark { color: var(--text); }
+.ours-note { margin: 10px 0 0; color: var(--muted); }
+.plan-why { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
+.plan-why > summary h3 { margin: 0; font-size: 14px; font-family: inherit; font-weight: 600; }
 .plan-why > p:last-child { margin: 0; }
 
 .sug {
@@ -867,6 +879,7 @@ button.ctile[aria-disabled='true'] { cursor: not-allowed; }
 .brief table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 14px; }
 .brief th, .brief td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
 .brief-warning { color: var(--amber); }
+.brief-small { font-size: 13px; color: var(--muted); }
 .notes-box { height: 120px; border: 1px solid var(--line); border-radius: var(--r-md); background: repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px); }
 .brief-brand { margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: var(--muted); }
 .brief-locked th { width: 70px; white-space: nowrap; }
@@ -903,6 +916,9 @@ button.ctile[aria-disabled='true'] { cursor: not-allowed; }
 
 /* Phones: stack everything. */
 @media (max-width: 640px) {
+  /* Phones: 173 tiles are 20 screens of names. Show the locked ones, which tell the story, and a button for the rest. */
+  .board:not(.show-all) > .ctile:not(.is-locked) { display: none; }
+  .board-more { display: inline-flex; grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
   .home-head { flex-wrap: wrap; padding: 10px 0 12px; }
   .home-head .head-actions { margin-left: 0; padding-left: 0; border-left: 0; width: 100%; }
   .head-status { flex: 1; min-width: 0; min-height: 44px; overflow: hidden; }
@@ -1013,7 +1029,7 @@ button.ctile[aria-disabled='true'] { cursor: not-allowed; }
   .brief .print-ban-plan { margin: 0; padding-left: 16px; }
   .brief .print-ban-plan li { margin: 1px 0; }
   .brief .print-ban-plan strong, .brief .print-ban-plan .evidence, .brief .print-ban-plan .reason { font-size: 12px; }
-  .brief .reason, .brief .evidence, .brief-warning { color: #333 !important; }
+  .brief .reason, .brief .evidence, .brief-warning, .brief-small { color: #333 !important; }
   .notes-box { border-color: #999; height: 224px; background: repeating-linear-gradient(transparent 0 27px, #bbb 27px 28px); }
   .brief-brand, .brief-notice { color: #333 !important; }
   .brief-notice { margin-top: 6px; line-height: 1.3; }

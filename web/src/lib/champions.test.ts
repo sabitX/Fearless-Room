@@ -22,8 +22,8 @@ describe('searchChampions', () => {
     expect(searchChampions(all, ' LEE sin')[0]).toBe('Lee Sin');
   });
   it('knows the short names coaches use', () => {
-    expect(['tf', 'mf', 'j4', 'gp', 'xz', 'lb'].map((q) => searchChampions(all, q)[0])).toEqual([
-      'Twisted Fate', 'Miss Fortune', 'Jarvan IV', 'Gangplank', 'Xin Zhao', 'LeBlanc',
+    expect(['tf', 'mf', 'j4', 'gp', 'xz', 'lb', 'asol'].map((q) => searchChampions(all, q)[0])).toEqual([
+      'Twisted Fate', 'Miss Fortune', 'Jarvan IV', 'Gangplank', 'Xin Zhao', 'LeBlanc', 'Aurelion Sol',
     ]);
   });
   it('returns everything for an empty search and nothing for nonsense', () => {

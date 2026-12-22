@@ -9,9 +9,10 @@ import { dataFacts, dataSourceLine } from './lib/matchData';
 import { MatchDataControl, MatchDataDialog } from './components/MatchData';
 import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans, sampleWarning } from './lib/stats';
 import { allChampions, USUAL_ROLES } from './lib/champions';
-import { loadSession, parseSession, saveSession, seriesFile, seriesFileName, type Session } from './lib/session';
+import { loadRecent, loadSession, parseSession, saveRecent, saveSession, seriesFile, seriesFileName, withRecent, type RecentSeries, type Session } from './lib/session';
 import { useHashTab } from './lib/hooks';
 import { findExampleSeries } from './lib/example';
+import { formatDate } from './lib/format';
 import { Home } from './components/Home';
 import { Footer } from './components/Footer';
 import { NavIcon } from './components/NavIcon';
@@ -40,6 +41,13 @@ const TABS: { id: Exclude<Tab, InfoTab | 'home'>; label: string }[] = [
 ];
 
 const INFO_TABS: InfoTab[] = ['help', 'terms', 'privacy'];
+const PAGE_NAMES: Record<Tab, string> = {
+  home: '',
+  ...Object.fromEntries(TABS.map((t) => [t.id, t.label])),
+  help: 'Help and questions',
+  terms: 'Terms of use',
+  privacy: 'Privacy',
+} as Record<Tab, string>;
 const TAB_IDS: Tab[] = ['home', ...TABS.map((t) => t.id), ...INFO_TABS];
 const TOUR_SEEN = 'fearless-room-tour'; // set once the tour was started or turned down
 
@@ -98,6 +106,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false); // phones only: the settings fold away
   const [savedBanPlan, setSavedBanPlan] = useState<string[] | null>(null);
   const [seriesFileError, setSeriesFileError] = useState('');
+  const [recent, setRecent] = useState<RecentSeries[]>([]); // the last few series, newest first (Home: Recent series)
 
   const restoreSession = useCallback((saved: Session) => {
     setDraftKey((key) => key + 1);
@@ -123,7 +132,9 @@ export default function App() {
         const teams = [...recent, ...older];
 
         // Continue the series saved in this browser, if there is one.
-        const saved = loadSession(isDemo, teams);
+        const known = allChampions(listChampions(stats.games));
+        setRecent(loadRecent(isDemo, teams, known));
+        const saved = loadSession(isDemo, teams, known);
         const savedExample = saved?.inExample ? findExampleSeries(stats.games) : null;
         const exampleFits = savedExample?.myTeam === saved?.myTeam && savedExample?.opponent === saved?.opponent;
         if (saved && (!saved.inExample || exampleFits)) {
@@ -139,9 +150,20 @@ export default function App() {
 
   // --- Save the series after every change, so a refresh does not lose it ------
   const loaded = allGames.length > 0;
+  // A series with drafted steps is also stored at the top of Recent series, so a refresh or a switch loses nothing.
   useEffect(() => {
-    if (loaded) saveSession({ isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample, practice });
-  }, [loaded, isDemo, myTeam, opponent, sample, gamesInSeries, series, savedBanPlan, inExample, practice]);
+    if (!loaded) return;
+    const session: Session = { isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample, practice };
+    saveSession(session);
+    saveRecent(!inExample && hasProgress(series) ? withRecent(recent, session, new Date().toISOString()) : recent, isDemo);
+  }, [loaded, isDemo, myTeam, opponent, sample, gamesInSeries, series, savedBanPlan, inExample, practice, recent]);
+
+  /** Before the open series is replaced: put it in Recent series, so Home can open it again. */
+  function keepCurrent() {
+    if (inExample || !hasProgress(series)) return;
+    const session: Session = { isDemo, myTeam, opponent, sample, gamesInSeries, series, banPlan: savedBanPlan, inExample, practice };
+    setRecent(withRecent(recent, session, new Date().toISOString()));
+  }
 
   // Fetch the other pages right after the first one, so they still open if the internet drops at a venue.
   useEffect(() => {
@@ -231,6 +253,7 @@ export default function App() {
 
   /** Start a fresh, empty series (and leave the example, if it was open). */
   function restart() {
+    keepCurrent();
     setDraftKey((key) => key + 1);
     setInExample(false);
     setPractice(false);
@@ -238,9 +261,28 @@ export default function App() {
     setSeries(newSeries());
   }
 
-  /** Ask before drafted games are thrown away. True = go ahead. */
+  /** Ask before drafted games are put away. True = go ahead. */
   function okToClear(): boolean {
-    return !unsavedWork || window.confirm(`This clears your series: ${myTeam} vs ${opponent}, Game ${series.length}. Continue?`);
+    if (!unsavedWork) return true;
+    // An example series is not kept anywhere. Your own series stays in Recent series until a new one against the same team replaces it.
+    return window.confirm(
+      inExample
+        ? `This clears the example series: ${myTeam} vs ${opponent}, Game ${series.length}. Continue?`
+        : `Put away your series ${myTeam} vs ${opponent}, Game ${series.length}? You can open it again from Recent series on the Home page, until you draft a new series against ${opponent}.`,
+    );
+  }
+
+  /** Home: open a series from Recent series. The one open now is already kept there, so nothing is lost. */
+  function openRecent(entry: RecentSeries) {
+    if (inExample && !okToClear()) return; // a changed example is not kept, so ask first
+    keepCurrent();
+    restoreSession(entry.session);
+    setTab('planner');
+    window.scrollTo(0, 0);
+  }
+
+  function forgetRecent(entry: RecentSeries) {
+    setRecent(recent.filter((r) => r !== entry)); // the effect above stores the shorter list
   }
 
   function newSeriesByCoach() {
@@ -264,7 +306,7 @@ export default function App() {
   async function openSeriesFile(file: File) {
     let saved: Session | null;
     try {
-      saved = parseSession(await file.text(), isDemo, [...teams.recent, ...teams.older]);
+      saved = parseSession(await file.text(), isDemo, [...teams.recent, ...teams.older], champions);
     } catch {
       saved = null;
     }
@@ -273,6 +315,7 @@ export default function App() {
       return;
     }
     if (!okToClear()) return;
+    keepCurrent();
     restoreSession(saved);
     setSeriesFileError('');
     setTab('planner');
@@ -280,6 +323,7 @@ export default function App() {
 
   function openExample() {
     if (!example || !okToClear()) return;
+    keepCurrent();
     setInExample(true);
     setPractice(false);
     setMyTeam(example.myTeam);
@@ -336,6 +380,12 @@ export default function App() {
   const confirmReplace = () =>
     !unsavedWork || window.confirm('Your series in progress is cleared if its teams are not in the new data. Continue?');
   const planning = tab !== 'home' && !infoTab; // the pages that use the team settings
+
+  // The browser tab names the open page. The brief also names the teams, because a saved PDF takes this as its file name.
+  const pageName = tab === 'brief' && myTeam ? `Pre-match brief, ${myTeam} vs ${opponent}` : PAGE_NAMES[tab];
+  useEffect(() => {
+    document.title = pageName ? `${pageName} · Fearless Room` : 'Fearless Room';
+  }, [pageName]);
 
   if (error) return <main className="error">{error}</main>;
   if (allGames.length === 0) return <main>Loading data...</main>;
@@ -408,7 +458,7 @@ export default function App() {
             <p className="example-note">
               <span>
                 <b>Example series:</b> {example.myTeam} vs {example.opponent}
-                <span className="wide-only">, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1 to 3 are filled in. Everything here uses only earlier games.</span>
+                <span className="wide-only">, {isDemo ? 'made-up' : `played on ${formatDate(example.date)}`}. Games 1 to 3 are filled in. Everything here uses only earlier games.</span>
               </span>
               <span className="example-note-actions">
                 {isDemo && (
@@ -416,7 +466,7 @@ export default function App() {
                     Load real data
                   </button>
                 )}
-                <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>Start my own series</button>
+                <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>New series</button>
               </span>
             </p>
           )}
@@ -506,6 +556,9 @@ export default function App() {
             showDataStrip={isDemo}
             onOpenData={() => setDataOpen(true)}
             continueLabel={unsavedWork ? `${myTeam} vs ${opponent}, Game ${series.length}` : ''}
+            recent={recent.filter((r) => !(unsavedWork && !inExample && r.session.myTeam === myTeam && r.session.opponent === opponent))}
+            onOpenRecent={openRecent}
+            onForgetRecent={forgetRecent}
             onStart={startPlanning}
             onExample={openExample}
           />
@@ -545,7 +598,9 @@ export default function App() {
         </Suspense>
         {tab === 'bans' && (
           <BanSuggestions
+            myTeam={myTeam}
             opponent={opponent}
+            ourPool={ourPool}
             series={series}
             gamesInSeries={gamesInSeries}
             allGames={games}

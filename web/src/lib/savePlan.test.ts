@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameDraft } from '../types';
 import { newGameDraft } from './draft';
-import { pickWarning, planSaves } from './savePlan';
+import { ourMainPicks, pickWarning, planSaves, playItTooNote } from './savePlan';
 
 const champ = (champion: string, count: number, wins = 0) => ({ champion, count, wins });
 const mids = [champ('Ahri', 9, 6), champ('Azir', 5, 3), champ('Orianna', 2, 1)];
@@ -95,5 +95,31 @@ describe('pickWarning', () => {
     expect(warn([live()], 'Ahri', mids, 3)).toBe('');
     expect(warn([finished('lost'), live()], 'Ahri', mids, 3)).toBe('');
     expect(warn([live()], 'Viktor')).toBe('');
+  });
+});
+
+describe('planSaves when nothing can be saved', () => {
+  it('leaves the row reason empty, because the panel says it once', () => {
+    const mustWin = mid([finished('lost'), finished('lost'), live()]);
+    expect(mustWin.use?.champion).toBe('Ahri');
+    expect(mustWin.reason).toBe('');
+  });
+});
+
+describe('ourMainPicks', () => {
+  const tops = { Rumble: 'Top', KSante: 'Top', Jax: 'Top', Gnar: 'Top' };
+  it('keeps our best two comfort picks per role that are still open', () => {
+    const pool = [champ('Rumble', 3, 2), champ('Ahri', 1, 1), champ('KSante', 4, 3), champ('Jax', 2, 0), champ('Azir', 5, 3)];
+    const main = ourMainPicks(pool, { ...roles, ...tops }, new Set());
+    expect([...main]).toEqual([['Azir', 5], ['KSante', 4], ['Rumble', 3]]); // Jax is third at Top, Ahri was picked once
+  });
+
+  it('moves up the next one when a main pick is locked', () => {
+    const pool = [champ('Rumble', 3, 2), champ('KSante', 4, 3), champ('Jax', 2, 0)];
+    expect([...ourMainPicks(pool, tops, new Set(['KSante'])).keys()]).toEqual(['Rumble', 'Jax']);
+  });
+
+  it('explains the clash in one sentence', () => {
+    expect(playItTooNote('Cloud9 Kia', 'Karmine Corp')).toContain('takes it from Karmine Corp for the rest of the series');
   });
 });

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'r
 import { clearLoaded, clearLoadNote, loadNote, saveLoaded, setLoadNote, type LoadedInfo } from '../lib/dataStore';
 import { GRID_REPO, importFiles, importFromRepo, type ImportResult, type Progress } from '../lib/gridLoad';
 import { filesFromDrop, type DataFacts, type DataSource } from '../lib/matchData';
+import { formatDate, formatRange } from '../lib/format';
 import { ChevronGlyph, CrossGlyph, FolderGlyph, LockGlyph } from './Glyphs';
 
 const GRID = 'https://grid.gg';
@@ -26,7 +27,7 @@ interface ControlProps {
 
 /** The newest game is what a coach checks first: how fresh is this? */
 export function MatchDataControl({ source, facts, fromFile, onOpen, className = '' }: ControlProps) {
-  const text = source === 'demo' ? 'Demo · made-up teams' : `${fromFile ? 'Stats file' : 'GRID'} · to ${facts.lastDate}`;
+  const text = source === 'demo' ? 'Demo · made-up teams' : `${fromFile ? 'Stats file' : 'GRID'} · to ${formatDate(facts.lastDate)}`;
   return (
     <div className={`md-control ${className}`}>
       <button type="button" className="md-chip" aria-haspopup="dialog" onClick={onOpen}>
@@ -176,12 +177,12 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
             )}
             <dt>Dates</dt>
             <dd>
-              <span className="mono">{facts.firstDate}</span> to <span className="mono">{facts.lastDate}</span>
+              {formatRange(facts.firstDate, facts.lastDate)}
             </dd>
             {loaded && (
               <>
                 <dt>Loaded</dt>
-                <dd className="mono">{loaded.loadedAt.slice(0, 10)}</dd>
+                <dd>{formatDate(loaded.loadedAt)}</dd>
               </>
             )}
           </dl>

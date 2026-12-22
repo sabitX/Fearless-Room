@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { Game } from '../types';
 import { PHASES, type Side } from '../lib/draft';
 import { draftByStage, filterGames, gamesOf, patchesOf, record, tendenciesByPhase, type GameStage } from '../lib/stats';
+import { formatRange } from '../lib/format';
 
 interface Props {
   opponent: string;
@@ -32,7 +33,9 @@ function TendencyRow({ champion, count, games, top }: { champion: string; count:
   );
 }
 
-const stageRange = (s: { from: string; to: string }) => (s.from === s.to ? s.from : `${s.from} to ${s.to}`);
+const stageRange = (s: { from: string; to: string }) => formatRange(s.from, s.to);
+const patchRange = (s: { patchFrom: string; patchTo: string }) =>
+  s.patchFrom === s.patchTo ? `patch ${s.patchFrom}` : `patches ${s.patchFrom} to ${s.patchTo}`;
 
 export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
   const [patch, setPatch] = useState('');
@@ -103,7 +106,7 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
             </span>
           </p>
           <p className="muted">
-            Based on {n} {n === 1 ? 'game' : 'games'}, {games[0].date} to {games[n - 1].date}.
+            Based on {n} {n === 1 ? 'game' : 'games'}, {formatRange(games[0].date, games[n - 1].date)}.
             {n < 5 && ' This is a small sample, so treat it as a hint only.'}
           </p>
 
@@ -125,7 +128,14 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
 
       <section className="series-comparison">
         <h2>How their draft changes during a series</h2>
-        {datesShared && <p className="muted">All stages use games from {stageRange(stagesWithGames[0])}.</p>}
+        {datesShared ? (
+          <p className="muted">All stages use games from {stageRange(stagesWithGames[0])}, {patchRange(stagesWithGames[0])}.</p>
+        ) : (
+          <p className="muted">
+            Each column uses {sample > 0 ? `their last ${sample} games` : 'all their games'} of that stage, so it can reach
+            further back than the numbers above. Check the dates and patches before you trust an old habit.
+          </p>
+        )}
         <div className="grid-4 stage-grid">
           {([
             ['1', 'Game 1'],
@@ -138,7 +148,13 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
                 <h3>{title}</h3>
                 <p className="muted stage-games">
                   {summary.games === 0 ? 'No games' : `${summary.games} ${summary.games === 1 ? 'game' : 'games'}`}
-                  {summary.games > 0 && !datesShared && <span className="stage-dates">{stageRange(summary)}</span>}
+                  {summary.games > 0 && !datesShared && (
+                    <span className="stage-dates">
+                      {stageRange(summary)}
+                      <br />
+                      {patchRange(summary)}
+                    </span>
+                  )}
                 </p>
                 {summary.games > 0 && summary.games < 5 && (
                   <p className="muted stage-warning">Small sample, so treat it as a hint only.</p>

@@ -22,7 +22,7 @@ export function allChampions(inData: string[]): string[] {
 }
 
 /** Short names coaches type that the name itself does not give away. */
-const NICKNAMES: Record<string, string> = { gp: 'Gangplank', j4: 'Jarvan IV', lb: 'LeBlanc', ww: 'Warwick', mundo: 'Dr. Mundo' };
+const NICKNAMES: Record<string, string> = { asol: 'Aurelion Sol', gp: 'Gangplank', j4: 'Jarvan IV', lb: 'LeBlanc', ww: 'Warwick', mundo: 'Dr. Mundo' };
 
 /** "K'Sante" -> "ksante", so nobody has to type the apostrophe. */
 function plain(text: string): string {

@@ -40,6 +40,7 @@ export interface WinChanceBacktestResult {
   confidentFavorites: number;
   baselineBrier: number;
   unitRatingSideBrier: number;
+  unitRatingSideAccuracy: number; // the simpler version: ratings and side with untuned weights
 }
 
 const K_FACTOR = 24;
@@ -63,6 +64,7 @@ export const WIN_CHANCE_BACKTEST: WinChanceBacktestResult = {
   confidentFavorites: 280,
   baselineBrier: 0.25,
   unitRatingSideBrier: 0.2273,
+  unitRatingSideAccuracy: 0.645,
 };
 
 function chronologically(games: Game[]): Game[] {
@@ -150,5 +152,10 @@ export function winChanceTestSentence(): string {
   if (r.games === 0) return 'It has not been tested on real games yet.';
   const percent = Math.round((100 * r.confidentFavoriteWins) / r.confidentFavorites);
   const picks = WIN_CHANCE_WEIGHTS.wChampion === 0 ? ' Picks do not change it: past results with a champion did not make the test better.' : '';
-  return `Tested on ${r.games} newer pro games, using only the games before each one: the team given 60% or more won ${r.confidentFavoriteWins} of ${r.confidentFavorites} times (${percent}%). A simpler version did about as well.${picks}`;
+  const tuned = (100 * r.accuracy).toFixed(1);
+  const simple = (100 * r.unitRatingSideAccuracy).toFixed(1);
+  const simpler = r.unitRatingSideAccuracy > r.accuracy
+    ? ` A simpler version with untuned weights did slightly better (${simple}% of games right, against ${tuned}%).`
+    : ` A simpler version with untuned weights got ${simple}% of games right, against ${tuned}%.`;
+  return `Tested on ${r.games} newer pro games, using only the games before each one: the team given 60% or more won ${r.confidentFavoriteWins} of ${r.confidentFavorites} times (${percent}%).${simpler}${picks}`;
 }

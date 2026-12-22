@@ -4,6 +4,7 @@
 
 import type { Game, GameDraft } from '../types';
 import { PHASES, phaseOf, stepType, type Phase, type Side } from './draft';
+import { formatDate } from './format';
 
 export type GameStage = '1' | '2' | '3+';
 
@@ -41,37 +42,53 @@ export function gamesOf(games: Game[], team: string, limit: number): Game[] {
 }
 
 const OLD_AFTER_DAYS = 180; // half a year without a game before the newest one in the data = last season
+const STALE_AFTER_DAYS = 60; // two months behind = several patches behind, so say which patch the numbers are from
 const SMALL_SAMPLE = 20; // fewer games than this is a thin sample
 
 /** How far a team's numbers can be trusted. sample = the chosen number of games (0 = all). */
 export interface SampleCheck {
   games: number; // all their games in the data
   lastPlayed: string; // YYYY-MM-DD, or '' when they have no games
-  old: boolean;
+  lastPatch: string; // the patch of their newest game, or ''
+  newest: string; // the newest game in the whole data: date and patch
+  newestPatch: string;
+  old: boolean; // last season: put them under "Older data only" in the team menus
+  stale: boolean; // two months or more behind the newest game (also true when old)
   small: boolean;
 }
 
 export function checkSample(allGames: Game[], team: string, sample: number): SampleCheck {
   const played = gamesOf(allGames, team, 0);
-  if (played.length === 0) return { games: 0, lastPlayed: '', old: false, small: true };
-  const lastPlayed = played[played.length - 1].date;
-  const newest = allGames[allGames.length - 1].date;
-  const daysBehind = (Date.parse(newest) - Date.parse(lastPlayed)) / 86_400_000;
+  const last = allGames[allGames.length - 1];
+  const newest = last?.date ?? '';
+  const newestPatch = last?.patch ?? '';
+  if (played.length === 0) return { games: 0, lastPlayed: '', lastPatch: '', newest, newestPatch, old: false, stale: false, small: true };
+  const mine = played[played.length - 1];
+  const daysBehind = (Date.parse(newest) - Date.parse(mine.date)) / 86_400_000;
   return {
     games: played.length,
-    lastPlayed,
+    lastPlayed: mine.date,
+    lastPatch: mine.patch,
+    newest,
+    newestPatch,
     old: daysBehind > OLD_AFTER_DAYS,
+    stale: daysBehind > STALE_AFTER_DAYS,
     small: played.length < SMALL_SAMPLE && (sample === 0 || played.length < sample),
   };
 }
 
 /** The same check as one sentence for the coach, or '' when the data is fine. */
 export function sampleWarning(allGames: Game[], team: string, sample: number): string {
-  const { games, lastPlayed, old, small } = checkSample(allGames, team, sample);
+  const { games, lastPlayed, lastPatch, newest, newestPatch, old, stale, small } = checkSample(allGames, team, sample);
   if (games === 0) return `No games of ${team} in the data.`;
   const count = `only ${games} ${games === 1 ? 'game' : 'games'} of ${team} in the data`;
-  if (old && small) return `Old and thin data: ${count}, the last one on ${lastPlayed}. Their team and style may have changed.`;
-  if (old) return `Old data: ${team} last played on ${lastPlayed}. Their team and style may have changed.`;
+  const patch = (p: string) => (p ? ` (patch ${p})` : '');
+  const when = `${formatDate(lastPlayed)}${patch(lastPatch)}`;
+  const runsTo = `The data runs to ${formatDate(newest)}${patch(newestPatch)}`;
+  if (old && small) return `Old and thin data: ${count}, the last one on ${when}. Their team and style may have changed.`;
+  if (old) return `Old data: ${team} last played on ${when}. Their team and style may have changed.`;
+  if (stale && small) return `Not recent and thin: ${count}, the last one on ${when}. ${runsTo}, so their picks may have changed.`;
+  if (stale) return `Not recent: ${team} last played on ${when}. ${runsTo}, so their picks may have changed.`;
   if (small) return `Thin data: ${count}. Treat the numbers as hints.`;
   return '';
 }
@@ -119,6 +136,8 @@ export interface StageTendencies {
   games: number;
   from: string; // date of the oldest game in this stage's sample, '' when none
   to: string; // date of the newest one
+  patchFrom: string; // patch of the oldest game, '' when none
+  patchTo: string; // patch of the newest one
   picks: StageChampionCount[];
   bans: StageChampionCount[];
 }
@@ -146,11 +165,13 @@ export function draftByStage(
 ): Record<GameStage, StageTendencies> {
   const summarize = (stage: GameStage): StageTendencies => {
     const teamGames = gamesOf(filterGames(allGames, team, { ...filter, stage }), team, sample);
-    const dates = teamGames.map((g) => g.date).sort();
+    const byDate = [...teamGames].sort((a, b) => a.date.localeCompare(b.date));
     return {
       games: teamGames.length,
-      from: dates[0] ?? '',
-      to: dates.at(-1) ?? '',
+      from: byDate[0]?.date ?? '',
+      to: byDate.at(-1)?.date ?? '',
+      patchFrom: byDate[0]?.patch ?? '',
+      patchTo: byDate.at(-1)?.patch ?? '',
       picks: topActions(teamGames, team, 'pick'),
       bans: topActions(teamGames, team, 'ban'),
     };

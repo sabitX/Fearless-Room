@@ -3,7 +3,7 @@
 
 import type { Game, GameDraft } from '../types';
 import { canShowBanSuggestions, PHASES } from '../lib/draft';
-import { planSaves } from '../lib/savePlan';
+import { ourMainPicks, planSaves, playItTooNote } from '../lib/savePlan';
 import { championPool, lockedBefore, picksOf, poolByRole, rankBans, record, tendenciesByPhase, type ChampionCount } from '../lib/stats';
 import { DATA_NOTICE, RIOT_NOTICE } from '../lib/legal';
 
@@ -35,6 +35,8 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
   const ourOpen = poolByRole(bestFirst, roles, currentGameLocked);
   const savePlan = planSaves(ourPool, pool, roles, series, gamesInSeries);
   const ourCount = new Map(ourPool.map((c) => [c.champion, c]));
+  const ours = ourMainPicks(ourPool, roles, currentGameLocked);
+  const clash = seriesRunning && banPlan.some((c) => ours.has(c) && !currentGameLocked.has(c));
   const banReasons = new Map(
     rankBans(allGames, opponent, n, roles, currentGameLocked, Math.max(5, banPlan.length)).map((suggestion) => [
       suggestion.champion,
@@ -99,6 +101,7 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
             const isCurrentGame = i === series.length - 1;
             const finishedGame = series[i]?.result != null;
             const open = pool.filter((c) => !locked.has(c.champion)).length;
+            const known = i <= series.length - 1; // a later game's pool depends on games not played yet
             return (
               <tr key={i}>
                 <td>{i + 1}</td>
@@ -120,6 +123,7 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
                                   {suggestion.limited && ' · limited evidence'}
                                 </span>
                               )}
+                              {ours.has(champion) && <span className="reason"> · we play it too</span>}
                             </li>
                           );
                         })}
@@ -133,14 +137,14 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
                     `Updates after Game ${i}`
                   )}
                 </td>
-                <td>
-                  {open} of {pool.length}
-                </td>
+                <td>{known ? `${open} of ${pool.length}` : '–'}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
+
+      {clash && <p className="brief-small">{playItTooNote(myTeam, opponent)}</p>}
 
       {finishedGames.length > 0 && (
         <>

@@ -13,7 +13,7 @@ import type { GameDraft } from '../types';
 import { draftOrder, hasProgress, newGameDraft, otherSide, phaseOf, stepName, undoStep } from '../lib/draft';
 import { lockedBefore, picksOf, poolByRole, rankBans, rankPool, scoutChampion, type BanSuggestion, type ChampionCount } from '../lib/stats';
 import type { Game } from '../types';
-import { pickWarning, planSaves } from '../lib/savePlan';
+import { ourMainPicks, pickWarning, planSaves, playItTooNote } from '../lib/savePlan';
 import { draftHabits, guessStep, nextStepOf, practiceChoice } from '../lib/predict';
 import { useCountdown, usePrefersReducedMotion } from '../lib/hooks';
 import { WIN_CHANCE_SAMPLE_SIZE, WIN_CHANCE_WEIGHTS, winChance, winChanceTestSentence } from '../lib/winChance';
@@ -176,10 +176,13 @@ export function DraftRoom(props: Props) {
     }
   }
 
+  // A ban idea that is also one of our comfort picks: picking it ourselves may be better than banning it.
+  const ours = ourMainPicks(ourPool, roles, unavailable);
   const suggestions = [
-    ...banIdeas.map(({ champion, reason, limited }) => ({ champion, reason, limited })),
-    ...comfortPicks.map(({ champion, reason }) => ({ champion, reason, limited: false })),
+    ...banIdeas.map(({ champion, reason, limited }) => ({ champion, reason, limited, ours: ours.get(champion) ?? 0 })),
+    ...comfortPicks.map(({ champion, reason }) => ({ champion, reason, limited: false, ours: 0 })),
   ];
+  const oursNote = playItTooNote(myTeam, opponent);
 
   // --- Use now or save: which comfort picks to keep for a later game -----------
   const savePlan = planSaves(ourPool, opponentPool, roles, series, gamesInSeries);
@@ -516,6 +519,8 @@ export function DraftRoom(props: Props) {
             isAvailable={isAvailable}
             evidence={banEvidence}
             sampleText={`From the last ${opponentGames.length} games of ${opponent}`}
+            ours={ours}
+            oursNote={oursNote}
             onChange={setBanPlan}
             onSelect={select}
             onReset={props.resetBanPlan}
@@ -543,9 +548,11 @@ export function DraftRoom(props: Props) {
                       </span>
                       <span className="muted small sug-why">{s.reason}</span>
                       {s.limited && <span className="evidence-tag">Limited evidence</span>}
+                      {s.ours > 0 && <span className="ours-tag">We play it too · picked {s.ours}</span>}
                     </button>
                   ))}
                 </div>
+                {suggestions.some((s) => s.ours > 0) && <p className="ours-note small">{oursNote}</p>}
                 {banIdeas.length > 0 && <ScoreTable bans={banIdeas} />}
               </Fold>
             )}

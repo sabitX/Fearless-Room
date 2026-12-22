@@ -6,14 +6,16 @@ import type { BanSuggestion } from '../lib/stats';
 const percent = (n: number) => `${Math.round(n * 100)}%`;
 
 export function ScoreTable({ bans }: { bans: BanSuggestion[] }) {
+  // One real row, so the coach sees why "5 of 7" and the weighted rate are not the same number.
+  const example = bans.find((b) => b.available > 0);
   return (
     <div className="score-parts">
       <table>
         <thead>
           <tr>
             <th scope="col">Champion</th>
-            <th scope="col">Pick rate</th>
-            <th scope="col">Win rate</th>
+            <th scope="col">Weighted pick rate</th>
+            <th scope="col">Weighted win rate</th>
             <th scope="col">Role share</th>
             <th scope="col">Score (of 100)</th>
           </tr>
@@ -31,9 +33,16 @@ export function ScoreTable({ bans }: { bans: BanSuggestion[] }) {
         </tbody>
       </table>
       <p className="muted small">
-        A ban score ranks ban ideas from 0 to 100; it is not a chance of winning. Score = 100 x pick rate x (0.5 + win rate) x (1 + role share) / 3. Pick rate counts games when the champion was
-        available, and recent games count more. With few games, pick rate is lowered and win rate moves towards 50%. Role share
-        is the champion's part of their open picks in that role.
+        Weighted means two things: recent games count more, and with few games the pick rate is lowered and the win rate moves
+        towards 50%, so a lucky 3 of 3 does not look like a sure pick.
+        {example && (
+          <>
+            {' '}That is why the numbers differ from the plain counts: {example.champion} was picked in {example.picked} of{' '}
+            {example.available} games when available ({percent(example.picked / example.available)}), weighted {percent(example.pickRate)}.
+          </>
+        )}{' '}
+        Role share is the champion's part of their open picks in that role. Score = 100 x pick rate x (0.5 + win rate) x (1 +
+        role share) / 3. A ban score ranks ban ideas; it is not a chance of winning.
       </p>
     </div>
   );

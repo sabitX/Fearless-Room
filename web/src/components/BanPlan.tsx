@@ -6,6 +6,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { BanSuggestion } from '../lib/stats';
 import type { TileState } from '../lib/tiles';
 import { ChampionTile } from './ChampionTile';
+import { Fold } from './Fold';
 import { GripGlyph } from './Glyphs';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   isAvailable: (champion: string) => boolean;
   evidence: Map<string, BanSuggestion>; // the ban score parts for champions still open
   sampleText: string; // e.g. "From the last 20 games of Team B"
+  ours: Map<string, number>; // our own comfort picks: a ban idea we also play
+  oursNote: string; // the sentence that explains the "We play it too" tag
   onChange: (plan: string[]) => void;
   onSelect: (champion: string) => void;
   onReset: (() => void) | null; // go back to the suggested order; null when the plan already follows it
@@ -34,7 +37,7 @@ interface Drag {
   step: number; // height of one row plus the gap
 }
 
-export function BanPlan({ plan, lookOf, isAvailable, evidence, sampleText, onChange, onSelect, onReset }: Props) {
+export function BanPlan({ plan, lookOf, isAvailable, evidence, sampleText, ours, oursNote, onChange, onSelect, onReset }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const startY = useRef(0);
 
@@ -79,6 +82,8 @@ export function BanPlan({ plan, lookOf, isAvailable, evidence, sampleText, onCha
 
   const first = plan.find((c) => evidence.has(c));
   const firstEvidence = first ? evidence.get(first) : undefined;
+  const lead = first && firstEvidence ? `Spend early on ${first}: ${firstEvidence.picked}/${firstEvidence.available} when open` : '';
+  const clashes = plan.filter((c) => ours.has(c) && isAvailable(c));
 
   return (
     <section className="ban-plan panel" aria-label="Ban plan">
@@ -101,7 +106,7 @@ export function BanPlan({ plan, lookOf, isAvailable, evidence, sampleText, onCha
               <ChampionTile
                 name={champ}
                 state={state}
-                meta={meta}
+                meta={ours.has(champ) && ok ? `${meta} · We play it too` : meta}
                 className="plan-tile"
                 aria-disabled={!ok}
                 aria-label={`${i + 1}. ${champ}${ok ? ', select it' : `, ${meta === 'Ban' ? 'banned' : 'not available'}`}`}
@@ -126,14 +131,10 @@ export function BanPlan({ plan, lookOf, isAvailable, evidence, sampleText, onCha
       </ol>
       {plan.length === 0 && <p className="muted small">No ban ideas: their pool is empty in this sample.</p>}
 
+      {clashes.length > 0 && <p className="ours-note small">{oursNote}</p>}
+
       {plan.length > 0 && (
-        <div className="plan-why">
-          <h3 className="label">Why this order</h3>
-          {first && firstEvidence && (
-            <p className="plan-why-lead">
-              Spend early on <b>{first}</b>: <span className="mono">{firstEvidence.picked}/{firstEvidence.available}</span> when open.
-            </p>
-          )}
+        <Fold id="plan-why" className="fold-plain plan-why" headingLevel={3} title="Why this order" hint={lead}>
           <table className="plan-why-table">
             <thead>
               <tr>
@@ -151,6 +152,7 @@ export function BanPlan({ plan, lookOf, isAvailable, evidence, sampleText, onCha
                     <th scope="row">
                       {champ}
                       {ev?.limited && <span className="limited-mark">Limited evidence</span>}
+                      {ours.has(champ) && <span className="limited-mark ours-mark">We play it too</span>}
                     </th>
                     {ev ? (
                       <>
@@ -167,7 +169,7 @@ export function BanPlan({ plan, lookOf, isAvailable, evidence, sampleText, onCha
             </tbody>
           </table>
           <p className="muted small">{sampleText}. A ban score ranks ban ideas; it is not a win chance.</p>
-        </div>
+        </Fold>
       )}
     </section>
   );

@@ -3,9 +3,11 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ExampleSeries } from '../lib/example';
+import type { RecentSeries } from '../lib/session';
 import { usePrefersReducedMotion, useSeen } from '../lib/hooks';
 import { championPool, gamesOf, lockedBefore, poolByRole, rankBans } from '../lib/stats';
 import { ChampionTile, TileLegend } from './ChampionTile';
+import { formatDate } from '../lib/format';
 
 interface Props {
   champions: string[];
@@ -15,6 +17,9 @@ interface Props {
   showDataStrip: boolean; // demo only: point to Match data
   onOpenData: () => void;
   continueLabel: string; // the series in progress, '' when there is none
+  recent: RecentSeries[]; // other series kept in this browser, newest first
+  onOpenRecent: (entry: RecentSeries) => void;
+  onForgetRecent: (entry: RecentSeries) => void;
   onStart: () => void;
   onExample: () => void;
 }
@@ -22,11 +27,12 @@ interface Props {
 const STEP_MS = 900; // time between games while the board plays
 const SAMPLE = 20;
 
-export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenData, continueLabel, onStart, onExample }: Props) {
+export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenData, continueLabel, recent, onOpenRecent, onForgetRecent, onStart, onExample }: Props) {
   const reducedMotion = usePrefersReducedMotion();
   const last = example ? example.series.length - 1 : 0; // index of Game 4
   const [shown, setShown] = useState(reducedMotion ? last : 0);
   const [playing, setPlaying] = useState(!reducedMotion);
+  const [showAll, setShowAll] = useState(false); // phones: only the locked tiles, unless the visitor asks for all
 
   // Play Game 1 to Game 4 once. Choosing a game stops it.
   useEffect(() => {
@@ -54,7 +60,7 @@ export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenD
 
   return (
     <div className="home">
-      <section className="board" aria-label="Champion board">
+      <section className={showAll ? 'board show-all' : 'board'} aria-label="Champion board">
         <div className="board-hero">
           <h1>By Game 4, 30&nbsp;champions are gone. <span>What do you ban now?</span></h1>
           <p>
@@ -117,6 +123,9 @@ export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenD
             />
           );
         })}
+        <button type="button" className="btn btn-ghost btn-sm board-more" aria-pressed={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? 'Show only the locked champions' : `Show all ${champions.length} champions`}
+        </button>
       </section>
 
       {showDataStrip && (
@@ -130,6 +139,34 @@ export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenD
             Load real data →
           </button>
         </p>
+      )}
+
+      {recent.length > 0 && (
+        <section className="recent" aria-labelledby="recent-title">
+          <h2 id="recent-title">Recent series</h2>
+          <ul>
+            {recent.map((entry) => {
+              const { myTeam, opponent, series, gamesInSeries } = entry.session;
+              const won = series.filter((g) => g.result === 'won').length;
+              const lost = series.filter((g) => g.result === 'lost').length;
+              const over = Math.max(won, lost) >= Math.ceil(gamesInSeries / 2);
+              return (
+                <li key={`${myTeam}|${opponent}`}>
+                  <button type="button" className="recent-open" onClick={() => onOpenRecent(entry)}>
+                    <b>{myTeam} vs {opponent}</b>
+                    <span className="muted small">
+                      {over ? 'Final' : `Game ${series.length}`} · <span className="mono">{won}–{lost}</span> · Best of {gamesInSeries} · last change{' '}
+                      {formatDate(entry.savedAt)}
+                    </span>
+                  </button>
+                  <button type="button" className="link-btn small" aria-label={`Forget ${myTeam} vs ${opponent}`} onClick={() => onForgetRecent(entry)}>
+                    Forget
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       <section className="how">
@@ -154,7 +191,7 @@ export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenD
         <section className="points">
           <h2>What it tells you before Game 4</h2>
           <p className="muted">
-            {proof.myTeam} vs {proof.opponent}, {isDemo ? 'a made-up series' : `played on ${example!.date}`}. These answers use only
+            {proof.myTeam} vs {proof.opponent}, {isDemo ? 'a made-up series' : `played on ${formatDate(example!.date)}`}. These answers use only
             earlier games.
           </p>
 
