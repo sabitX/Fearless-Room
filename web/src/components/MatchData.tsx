@@ -1,13 +1,15 @@
 // MatchData.tsx - which match data the app uses, and loading new GRID data.
 //   MatchDataControl: the "Match data" button in the top bar, with the data in use at a glance.
 //   MatchDataDialog: "In use" facts on the left; on the right, one click loads the data from the official GRID
-//   repository, or the coach drops their own copy of the folder.
+//   repository, a pasted link loads it from another place (only links that pass lib/dataLink.ts can be loaded),
+//   or the coach drops their own copy of the folder.
 // The files are read in this browser (lib/gridLoad.ts); nothing is uploaded. The result is kept in
 // IndexedDB (lib/dataStore.ts) and the page reloads, so every page uses it.
 
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { clearLoaded, clearLoadNote, loadNote, saveLoaded, setLoadNote, type LoadedInfo } from '../lib/dataStore';
-import { GRID_REPO, importFiles, importFromRepo, type ImportResult, type Progress } from '../lib/gridLoad';
+import { GRID_REPO, importFiles, importFromLink, importFromRepo, type ImportResult, type Progress } from '../lib/gridLoad';
+import { LINK_HELP, parseDataLink } from '../lib/dataLink';
 import { filesFromDrop, type DataFacts, type DataSource } from '../lib/matchData';
 import { formatDate, formatRange } from '../lib/format';
 import { ChevronGlyph, CrossGlyph, FolderGlyph, LockGlyph } from './Glyphs';
@@ -51,9 +53,10 @@ interface DialogProps {
   confirmReplace: () => boolean; // asks first when a series is in progress
 }
 
-const TITLES: Record<DataSource | 'repo', string> = {
+const TITLES: Record<DataSource | 'repo' | 'link', string> = {
   loaded: 'GRID data, loaded in this browser',
   repo: 'GRID data, from the official hackathon repository',
+  link: 'Match data, loaded from a link',
   built: 'GRID data, built on this computer',
   demo: 'Demo data: made-up teams',
 };
@@ -77,17 +80,29 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
     if (!open && element.open) element.close();
   }, [open]);
 
-  const [fromRepo, setFromRepo] = useState(false); // the load in progress downloads from the repository
+  const [downloading, setDownloading] = useState(false); // the load in progress downloads (repository or link)
+  const [linkText, setLinkText] = useState('');
+  const linkId = useId();
+  // Checked while typing: only a link that passes can be loaded. Whether the files are there is checked on Load.
+  const link = linkText.trim() ? parseDataLink(linkText) : null;
+  const linkProblem = typeof link === 'string' ? link : '';
 
   function start(files: File[]) {
     if (files.length === 0) return;
-    setFromRepo(false);
+    setDownloading(false);
     void load((onProgress, signal) => importFiles(files, onProgress, signal));
   }
 
   function startRepo() {
-    setFromRepo(true);
+    setDownloading(true);
     void load(importFromRepo);
+  }
+
+  function startLink(event: FormEvent) {
+    event.preventDefault();
+    if (!link || typeof link === 'string') return;
+    setDownloading(true);
+    void load((onProgress, signal) => importFromLink(link, onProgress, signal));
   }
 
   async function load(work: (onProgress: (p: Progress) => void, signal: AbortSignal) => Promise<ImportResult | string>) {
@@ -162,7 +177,7 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
           <p className="md-eyebrow" id="md-inuse-title">In use</p>
           <p className="md-source">
             <span className={`md-dot is-${source}`} aria-hidden="true" />
-            {loaded?.from === 'file' ? 'Stats file, loaded in this browser' : TITLES[loaded?.from === 'repo' ? 'repo' : source]}
+            {loaded?.from === 'file' ? 'Stats file, loaded in this browser' : TITLES[loaded?.from === 'repo' || loaded?.from === 'link' ? loaded.from : source]}
           </p>
           <dl className="md-facts">
             <dt>Games</dt>
@@ -183,6 +198,12 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
               <>
                 <dt>Loaded</dt>
                 <dd>{formatDate(loaded.loadedAt)}</dd>
+              </>
+            )}
+            {loaded?.link && (
+              <>
+                <dt>From</dt>
+                <dd className="md-link-from">{loaded.link}</dd>
               </>
             )}
           </dl>
@@ -214,6 +235,30 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
               straight into this browser. About 2 to 3 minutes on a fast connection.
             </p>
           </div>
+          <form className="md-link" onSubmit={startLink} noValidate>
+            <label htmlFor={linkId}>Or load from a link</label>
+            <div className="md-link-row">
+              <input
+                id={linkId}
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="https://github.com/owner/repository"
+                value={linkText}
+                onChange={(e) => setLinkText(e.target.value)}
+                aria-invalid={linkProblem ? true : undefined}
+                aria-describedby={`${linkId}-hint`}
+                disabled={busy}
+              />
+              <button type="submit" className="btn btn-ghost" disabled={busy || !link || !!linkProblem}>
+                Load
+              </button>
+            </div>
+            <p id={`${linkId}-hint`} className={linkProblem ? 'md-link-hint is-bad' : 'md-link-hint'} aria-live="polite">
+              {linkProblem || (link && typeof link !== 'string' ? `Ready to load from ${link.label}.` : LINK_HELP)}
+            </p>
+          </form>
           <p className="md-or">Or use your own copy</p>
           <div
             className={['md-drop', over && 'is-over', busy && 'is-busy'].filter(Boolean).join(' ')}
@@ -229,7 +274,7 @@ export function MatchDataDialog({ open, onClose, source, facts, loaded, confirmR
                 <span>
                   {progress.total === 0 ? 'Starting...' : (
                     <>
-                      {fromRepo ? 'Downloading and reading' : 'Reading'} series <span className="mono">{n(progress.done)}</span> of{' '}
+                      {downloading ? 'Downloading and reading' : 'Reading'} series <span className="mono">{n(progress.done)}</span> of{' '}
                       <span className="mono">{n(progress.total)}</span>
                     </>
                   )}

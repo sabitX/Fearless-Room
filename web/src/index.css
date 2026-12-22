@@ -324,6 +324,16 @@ main > header:has(.controls) + :not(.draft-room) { margin-top: 20px; }
 .md-repo p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .md-or { display: flex; align-items: center; gap: 12px; width: 100%; margin: 2px 0 -4px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .md-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+/* Load from a link: one field, checked while typing; Load stays off until the link is valid. */
+.md-link { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; }
+.md-link label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.md-link-row { display: flex; gap: 8px; }
+.md-link-row input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+.md-link-row input::placeholder { color: var(--muted); opacity: 0.7; }
+.md-link-row input[aria-invalid='true'] { border-color: var(--red); }
+.md-link-hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.md-link-hint.is-bad { color: var(--red); }
+.md-link-from { overflow-wrap: anywhere; }
 .md-more { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; }
 .md-where summary { min-height: 32px; display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; color: var(--muted); }
 .md-where summary::-webkit-details-marker { display: none; }

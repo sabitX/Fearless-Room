@@ -1,12 +1,14 @@
-// gridLoad.ts - load GRID match data and build the stats file, in this browser. Two ways:
+// gridLoad.ts - load GRID match data and build the stats file, in this browser. Three ways:
 //   importFiles: the files the coach chose (a GRID data folder, or a stats.json);
 //   importFromRepo: straight from the official hackathon repository on GitHub, which its licence asks projects
-//     to load the data from rather than bundle it. Nothing is uploaded either way.
+//     to load the data from rather than bundle it;
+//   importFromLink: from a link the coach pasted (checked first by lib/dataLink.ts). Nothing is uploaded any way.
 // The feeds are shared among a few background workers, so 745 series take about a minute, not three.
 
 import type { Game, StatsFile } from '../types';
 import { baseName, buildStatsFile, readSeriesList, readStatsFile, type SeriesRow } from './gridImport';
 import { describe, type LoadedInfo } from './dataStore';
+import { folderOf, type DataLink } from './dataLink';
 import type { FeedTask } from './gridWorker';
 
 export interface Progress {
@@ -27,25 +29,72 @@ const isFeed = (name: string) => name.endsWith('.jsonl.zst');
 export const GRID_REPO = 'https://github.com/cloud9esports/stl-hackathon-2026-grid-starter';
 const GRID_RAW = 'https://raw.githubusercontent.com/cloud9esports/stl-hackathon-2026-grid-starter/main/';
 
-/** Download series.csv and every League of Legends feed it names from the official repository, and build the stats file. */
-export async function importFromRepo(onProgress: (p: Progress) => void, signal: AbortSignal): Promise<ImportResult | string> {
-  let csv: string;
-  try {
-    const response = await fetch(`${GRID_RAW}lol/series.csv`, { signal });
-    if (!response.ok) return `The GRID repository could not be reached (${response.status}). Try again later, or load your own copy.`;
-    csv = await response.text();
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    return 'The GRID repository could not be reached. Check the internet connection and try again.';
+const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
+
+/**
+ * Download the first address that answers. Returns the text and where it came from, or 'network' when nothing
+ * could be reached at all (no internet, or a site that does not let other pages read it), or 'missing'.
+ */
+async function fetchFirst(candidates: string[], signal: AbortSignal): Promise<{ url: string; text: string } | 'network' | 'missing'> {
+  let reached = false;
+  for (const url of candidates) {
+    try {
+      const response = await fetch(url, { signal });
+      reached = true;
+      if (response.ok) return { url, text: await response.text() };
+    } catch (error) {
+      if (isAbort(error)) throw error;
+    }
   }
+  return reached ? 'missing' : 'network';
+}
+
+/** series.csv and the feeds next to it: download, read, and build the stats file. */
+async function importFromCsvText(
+  csvUrl: string,
+  csv: string,
+  info: { from: 'repo' | 'link'; link?: string },
+  onProgress: (p: Progress) => void,
+  signal: AbortSignal,
+): Promise<ImportResult | string> {
   const rows = readSeriesList(csv);
   if (typeof rows === 'string') return rows;
-  const tasks: FeedTask[] = rows.map((row, index) => ({ index, row, file: GRID_RAW + (row.file.includes('/') ? row.file : `lol/${row.file}`) }));
+  const folder = folderOf(csvUrl); // the feeds sit next to series.csv, as in the official starter
+  const tasks: FeedTask[] = rows.map((row, index) => ({ index, row, file: folder + baseName(row.file) }));
   const { perSeries, failed } = await readFeeds(rows, tasks, onProgress, signal);
-  if (failed === tasks.length) return 'None of the match files could be downloaded. Check the internet connection and try again.';
+  if (failed === tasks.length) {
+    return 'None of the match files could be downloaded. They must sit next to series.csv. Check the internet connection and try again.';
+  }
   const stats = buildStatsFile(perSeries);
   if (stats.games.length === 0) return 'The files were read, but they hold no finished games with a draft.';
-  return { stats, info: describe(stats, 'repo', tasks.length - failed), missing: 0, failed };
+  return { stats, info: describe(stats, info.from, tasks.length - failed, info.link), missing: 0, failed };
+}
+
+/** Download series.csv and every League of Legends feed it names from the official repository, and build the stats file. */
+export async function importFromRepo(onProgress: (p: Progress) => void, signal: AbortSignal): Promise<ImportResult | string> {
+  const csv = await fetchFirst([`${GRID_RAW}lol/series.csv`], signal);
+  if (csv === 'network') return 'The GRID repository could not be reached. Check the internet connection and try again.';
+  if (csv === 'missing') return 'The GRID repository did not send its series list. Try again later, or load your own copy.';
+  return importFromCsvText(csv.url, csv.text, { from: 'repo' }, onProgress, signal);
+}
+
+/** Load from a link the coach pasted: a series.csv with its feeds, or a ready-made stats.json. */
+export async function importFromLink(link: DataLink, onProgress: (p: Progress) => void, signal: AbortSignal): Promise<ImportResult | string> {
+  const found = await fetchFirst(link.kind === 'csv' ? link.candidates : [link.url], signal);
+  if (found === 'network') {
+    return 'This link could not be reached. Check the internet connection, or the site may not allow other pages to load its files.';
+  }
+  if (found === 'missing') {
+    return link.kind === 'csv'
+      ? 'No series.csv was found at this link. The folder must hold series.csv and the .jsonl.zst files. A private repository cannot be read.'
+      : 'Nothing was found at this link. Check that it is right and that the file is public.';
+  }
+  if (link.kind === 'stats') {
+    const stats = readStatsFile(found.text);
+    if (typeof stats === 'string') return `This link does not hold a Fearless Room stats file: ${stats}`;
+    return { stats, info: describe(stats, 'link', 0, link.label), missing: 0, failed: 0 };
+  }
+  return importFromCsvText(found.url, found.text, { from: 'link', link: link.label }, onProgress, signal);
 }
 
 /** Build the stats file from the chosen files, or return a message saying what is wrong. */

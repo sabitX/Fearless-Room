@@ -5,7 +5,8 @@
 import type { StatsFile } from '../types';
 
 export interface LoadedInfo {
-  from: 'grid' | 'repo' | 'file'; // GRID feed files chosen by the coach, the official GRID repository, or a ready-made stats.json
+  from: 'grid' | 'repo' | 'file' | 'link'; // GRID feed files chosen by the coach, the official GRID repository, a ready-made stats.json, or a link
+  link?: string; // where a link load came from, e.g. github.com/owner/repo
   series: number; // series read (0 for a ready-made file)
   games: number;
   firstDate: string;
@@ -66,9 +67,10 @@ export function clearLoaded(): Promise<undefined> {
 }
 
 /** The summary shown to the coach, from the finished file. */
-export function describe(stats: StatsFile, from: LoadedInfo['from'], series: number): LoadedInfo {
+export function describe(stats: StatsFile, from: LoadedInfo['from'], series: number, link?: string): LoadedInfo {
   const dates = stats.games.map((g) => g.date).sort();
-  return { from, series, games: stats.games.length, firstDate: dates[0] ?? '', lastDate: dates[dates.length - 1] ?? '', loadedAt: new Date().toISOString() };
+  const info: LoadedInfo = { from, series, games: stats.games.length, firstDate: dates[0] ?? '', lastDate: dates[dates.length - 1] ?? '', loadedAt: new Date().toISOString() };
+  return link ? { ...info, link } : info;
 }
 
 /* A one-time message for after the reload that follows a load ("Loaded 1,697 games."). */

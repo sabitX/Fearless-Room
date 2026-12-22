@@ -121,6 +121,13 @@ function Help({ isDemo }: { isDemo: boolean }) {
         browser, in 2 to 3 minutes on a fast connection. It is kept in this browser, so it loads only once.
       </p>
       <p>
+        <b>From a link:</b> paste a link in <b>Or load from a link</b> in Match data. It accepts a GitHub repository or
+        a folder in one that holds <code>series.csv</code> and the <code>.jsonl.zst</code> files (for example a copy of
+        the official starter), or a direct https link to a <code>series.csv</code> or a <code>stats.json</code>. Load
+        stays off until the link has that form, and nothing changes unless a real series list or stats file is found there.
+        The repository or site must be public.
+      </p>
+      <p>
         <b>With your own copy:</b>
       </p>
       <ol>
@@ -172,7 +179,7 @@ function Terms() {
       <p>
         Match data is provided by GRID and licensed for the hackathon only. Do not copy it from a version that has it loaded,
         publish it or sell it. The public demo has only made-up teams and does not host the data. If you load GRID data,
-        from the official hackathon repository or from your own files, it is read only in your browser, and you are
+        from the official hackathon repository, from a link or from your own files, it is read only in your browser, and you are
         responsible for having the right to use it under the GRID data licence.
       </p>
 
@@ -225,7 +232,9 @@ function Privacy() {
         See the{' '}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.
         Anything you post in a GitHub report is public. Load from the official GRID repository downloads the files from
-        GitHub (raw.githubusercontent.com), so GitHub sees that request too, as with any download.
+        GitHub (raw.githubusercontent.com), so GitHub sees that request too, as with any download. Load from a link
+        downloads from the site in the link, which sees the request in the same way; the link is kept in this browser to
+        show where the data came from.
       </p>
     </>
   );
