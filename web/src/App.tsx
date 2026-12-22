@@ -338,10 +338,6 @@ export default function App() {
                       </>
                     )}
                   </button>
-                  <span className="data-tag" title={isDemo ? 'Made-up teams, so the app can be shown in public' : 'Real pro games from GRID'}>
-                    <span className="sb-dot" aria-hidden="true" />
-                    {isDemo ? 'Demo data' : 'GRID data'}
-                  </span>
                 </div>
               </>
             )}

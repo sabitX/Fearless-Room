@@ -52,7 +52,7 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .sb-state b { color: var(--amber); font-weight: 600; }
 .sb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
 
-/* Home and the info pages: the name, a short line, then the series in progress and which data is loaded. */
+/* Home and the info pages: the name, a short line, then the series in progress. */
 .topbar { flex-wrap: wrap; gap: 10px 20px; }
 .brand-tagline { padding-left: 20px; border-left: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .head-right { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -66,7 +66,6 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .chip-score > span { color: var(--muted); font-weight: 400; }
 .chip-game { color: var(--muted); }
 .chip-go { color: var(--amber); font-weight: 600; }
-.data-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 @media (max-width: 1180px) { .brand-tagline { display: none; } }
 .data-warning { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #806a20; border-radius: 8px; background: #2a2410; font-size: 14px; }
 .data-warning p { margin: 0; }
