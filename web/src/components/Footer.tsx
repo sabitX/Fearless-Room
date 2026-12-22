@@ -63,8 +63,7 @@ export function Footer({ isDemo }: { isDemo: boolean }) {
       <div className="foot-legal">
         <p>© 2026 sabitX</p>
         <p>
-          Match data provided by GRID. League of Legends is a trademark of Riot Games, Inc. This project is not endorsed by Riot
-          Games.
+          Match data provided by GRID. Fearless Room isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
         </p>
       </div>
     </footer>
