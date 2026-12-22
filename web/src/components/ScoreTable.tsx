@@ -15,7 +15,7 @@ export function ScoreTable({ bans }: { bans: BanSuggestion[] }) {
             <th scope="col">Pick rate</th>
             <th scope="col">Win rate</th>
             <th scope="col">Role share</th>
-            <th scope="col">Score</th>
+            <th scope="col">Score (of 100)</th>
           </tr>
         </thead>
         <tbody>
@@ -31,7 +31,7 @@ export function ScoreTable({ bans }: { bans: BanSuggestion[] }) {
         </tbody>
       </table>
       <p className="muted small">
-        Score = 100 x pick rate x (0.5 + win rate) x (1 + role share) / 3. Pick rate counts games when the champion was
+        A ban score ranks ban ideas from 0 to 100; it is not a chance of winning. Score = 100 x pick rate x (0.5 + win rate) x (1 + role share) / 3. Pick rate counts games when the champion was
         available, and recent games count more. With few games, pick rate is lowered and win rate moves towards 50%. Role share
         is the champion's part of their open picks in that role.
       </p>

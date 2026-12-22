@@ -16,13 +16,13 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 |---|---|---|
 | | **Home** | Shows the Fearless problem on a live champion board. **See an example series** opens a past best-of-5 at Game 4 with 30 champions already locked, using only the games played before it. If you have a series in progress, you can continue it from here. |
 | 1 | **Opponent tendencies** | Top picks and bans in each draft phase (Ban 1, Pick 1, Ban 2, Pick 2), each with evidence like "7 of 10 games". Filter by patch, blue or red side, and game in series; compare the draft in Games 1, 2 and 3 to 5. |
-| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. The ban plan sits above the champions, the ideas for the current step open with one click, and the lock button is always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-lock and undo. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a ring showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. **Use now or save** says, role by role, which comfort pick to play in this game and which to keep for a later one, and the lock bar warns when a pick leaves a role short. |
+| 2 | **Fearless draft room** (series planner) | A live draft screen for Game 1 to Game 5, with either side drafting first. Blue side, the champion pool and red side sit side by side, with the action bar always in view. Type a name (or a short one like `tf`) and press Enter to choose it. Draft all 20 steps with a 30-second timer, hold-to-confirm (a quick click never locks a champion) and undo. Below the draft are the ban plan, with the numbers behind its order, and two groups of panels: Draft intelligence and Planning. When a game ends, its 10 picks fade into Fearless locks and the next game starts. Includes a role filter, a scout card with real GRID numbers, a drag-to-reorder ban plan, a bar showing how much of the opponent's pool is still open, and both teams' champion pools by role, so you can see who is running out of options. **Use now or save** says, role by role, which comfort pick to play in this game and which to keep for a later one, and the action bar warns when a pick leaves a role short. |
 | | **Next ban or pick** | In the draft room: the three champions the opponent is most likely to ban or pick next, with how often they did it when they had the chance. |
 | | **Practice draft** | The computer drafts for the opponent, with choices based on their past drafts. Practise one game or a whole Fearless series. |
 | | **Win chance** | In the draft banner: a rough chance to win the game, from each team's past results and the side. Click it to see what moves it. Tested on real games (below). |
 | 3 | **Ban suggestions** | Top 5 bans for each game, with the reason (how often they pick it when they can, how often they win with it, and what else they have in that role). Champions already locked by Fearless are never suggested. **How these scores are worked out** shows the parts of each score, and a champion that was available in fewer than 5 games is marked **Limited evidence**. |
 | 4 | **Mirror** | Shows how often an opponent could have predicted our picks from earlier games, with the picks they could predict, under-the-radar champions, and bans they might use against us. |
-| 5 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, our own comfort picks still open in each role, and a notes box. |
+| 5 | **Pre-match brief** | One printable A4 page: record, tendencies, ban plan per game, the champions Fearless has already locked, our own comfort picks still open in each role, and a box for coach notes. |
 | | **Data warnings** | Says when a team's last game is more than 180 days older than the newest game in the data, or when there are few games to go on. Older teams are grouped apart in the menus. |
 | | **Saved series** | The series is kept in your own browser, so a refresh does not lose it. The app asks before clearing a draft. |
 | | **Share a series** | **Save file** puts the series on your computer. **Open file** opens it again, also on another coach's computer with the same match data. Nothing is uploaded. |
@@ -63,8 +63,10 @@ web/src/
   lib/example.ts       finds the past series shown as the example
   lib/loadData.ts      loads stats.json, falls back to the demo file
   lib/hooks.ts         usePrefersReducedMotion, useCountdown, useHashTab
+  lib/tiles.ts         the champion tile states (open, locked, banned, picked) and short panel summaries
   components/          one file per feature, plus the draft room's parts
-                       (Home, SideColumn, ChampionGrid, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel, SavePanel, GuessPanel),
+                       (Home, SideColumn, ChampionGrid, ChampionTile, DraftTimer, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel, SavePanel, GuessPanel),
+                       Glyphs (small drawings: lock, ban, pause...),
                        Fold (a panel that opens and closes), ScoreTable (the parts of each ban score),
                        Footer, and InfoPage (help, terms of use, privacy)
   App.tsx              shared settings and the tabs
@@ -203,9 +205,9 @@ Open http://localhost:5173. To print the brief, open **Pre-match brief** and cli
   ```bash
   git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter|(^|/)stats\.json$'
   ```
-- The app shows champion **names and initials only**: no Riot images or art. The logo is our own drawing (`web/public/favicon.svg`).
+- The app shows champion **names only**, in text tiles: no Riot images or art. The logo is our own drawing (`web/public/favicon.svg`).
 - Fonts (Chakra Petch, Barlow, JetBrains Mono) are open-licence fonts bundled through `@fontsource`, so the app needs no internet at a venue.
-- Accessibility: every control is a real button or input, Enter/Space locks a pick, and with "reduce motion" switched on the timer starts paused and the animations are off.
+- Accessibility: every control is a real button or input. To lock a ban or pick, hold the button (mouse, touch, or Enter/Space) for 0.7 seconds; a ring shows the progress and letting go early cancels. A screen reader's plain click opens a small Confirm / Cancel box instead, so it can still lock in two steps. The ban plan can be reordered with the arrow keys. With "reduce motion" switched on, the timer starts paused and the animations are off.
 - Code: [MIT](LICENSE). Match data provided by GRID. Fearless Room isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## Roadmap (next steps)

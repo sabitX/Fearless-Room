@@ -1,20 +1,25 @@
-// SideColumn.tsx - one side of the draft (blue or red): its 5 bans and 5 picks,
-// with how many champions the team still has open in each role.
+// SideColumn.tsx - one side of the draft (blue or red): how many of the team's champions are
+// still open in each role, then its 5 ban slots and 5 pick slots.
 
 import { draftOrder, type Side } from '../lib/draft';
 import { LOW_POOL, type RolePool } from '../lib/stats';
+import { BanGlyph } from './Glyphs';
+
+const SHORT_ROLE: Record<string, string> = { Top: 'TOP', Jungle: 'JNG', Mid: 'MID', Bot: 'BOT', Support: 'SUP' };
 
 interface Props {
   side: Side;
   teamName: string;
-  firstSide: Side; // which side drafts first in this game
+  isMyTeam: boolean;
   pools: RolePool[]; // the team's champion pool, split by role
   slots: (string | null)[]; // all 20 slots of the live game
+  roles: Record<string, string>;
+  firstSide: Side; // which side drafts first in this game
   currentStep: number; // index of the step being drafted now (20 = done)
   poppedStep: number; // the step that was locked last, gets a small "pop" animation
 }
 
-export function SideColumn({ side, teamName, firstSide, pools, slots, currentStep, poppedStep }: Props) {
+export function SideColumn({ side, teamName, isMyTeam, pools, slots, roles, firstSide, currentStep, poppedStep }: Props) {
   // The step numbers (0-19) that belong to this side, split into bans and picks.
   const steps = draftOrder(firstSide).map((s, i) => ({ ...s, i })).filter((s) => s.side === side);
   const bans = steps.filter((s) => s.type === 'ban');
@@ -25,35 +30,63 @@ export function SideColumn({ side, teamName, firstSide, pools, slots, currentSte
     [base, i === currentStep ? 'is-active' : slots[i] ? 'is-filled' : 'is-empty', i === poppedStep ? 'pop' : ''].join(' ');
 
   return (
-    <section className={`panel side-col side-${side}`} aria-label={`${side} side draft`}>
-      <div className="side-team">{teamName}</div>
-      <div className="label">Still open by role</div>
-      <ul className="role-counts">
-        {pools.map((r) => (
-          <li
-            key={r.role}
-            className={r.open.length <= LOW_POOL ? 'low' : ''}
-            title={`${r.role}: ${r.open.length} of ${r.total} open${r.open.length > 0 ? ` (${r.open.join(', ')})` : ''}`}
-          >
-            <b className="mono">{r.open.length}</b> {r.role === 'Support' ? 'Supp' : r.role === 'Jungle' ? 'Jgl' : r.role}
-          </li>
-        ))}
-      </ul>
-      <div className="label">Bans</div>
-      <div className="ban-row">
-        {bans.map((s) => (
-          <div key={s.i} className={slotClass(s.i, 'ban-slot')}>
-            {slots[s.i] ?? (s.i === currentStep ? 'Now' : '-')}
-          </div>
-        ))}
+    <section className={`side-col side-${side}`} aria-label={`${side === 'blue' ? 'Blue' : 'Red'} side: ${teamName}`}>
+      <header className="side-head">
+        <span className="label">{side === 'blue' ? 'Blue side' : 'Red side'}</span>
+        <span className="side-team">{teamName}</span>
+        <span className="side-who">{isMyTeam ? 'My team' : 'Opponent'}</span>
+      </header>
+
+      <div className="side-block">
+        <div className="label">Still open by role</div>
+        <ul className="role-counts">
+          {pools.map((r) => (
+            <li
+              key={r.role}
+              className={r.open.length <= LOW_POOL ? 'low' : ''}
+              title={`${r.role}: ${r.open.length} of ${r.total} open${r.open.length > 0 ? ` (${r.open.join(', ')})` : ''}`}
+            >
+              <b className="mono">{r.open.length}</b>
+              <span>{SHORT_ROLE[r.role] ?? r.role}</span>
+              <span className="sr-only">{` ${r.role}, of ${r.total}`}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <div className="label">Picks</div>
-      {picks.map((s, n) => (
-        <div key={s.i} className={slotClass(s.i, 'pick-slot')}>
-          <span className="mono muted">P{n + 1}</span>
-          <span className="pick-name">{slots[s.i] ?? (s.i === currentStep ? 'Picking now' : 'Empty')}</span>
-        </div>
-      ))}
+
+      <div className="side-block">
+        <div className="label">Bans</div>
+        <ol className="ban-row">
+          {bans.map((s, n) => (
+            <li key={s.i} className={slotClass(s.i, 'ban-slot')}>
+              {slots[s.i] ? (
+                <>
+                  <BanGlyph className="slot-glyph" />
+                  <span className="ban-slot-name">{slots[s.i]}</span>
+                </>
+              ) : (
+                <span className="slot-empty">{s.i === currentStep ? 'Now' : `B${n + 1}`}</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="side-block">
+        <div className="label">Picks</div>
+        <ol className="pick-list">
+          {picks.map((s, n) => {
+            const champion = slots[s.i];
+            const role = champion ? roles[champion] : undefined;
+            return (
+              <li key={s.i} className={slotClass(s.i, 'pick-slot')}>
+                <span className="pick-hint mono">P{n + 1}{role && <> · {SHORT_ROLE[role] ?? role}</>}</span>
+                <span className="pick-name">{champion ?? (s.i === currentStep ? 'Picking now' : '')}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { ExampleSeries } from '../lib/example';
 import { usePrefersReducedMotion, useSeen } from '../lib/hooks';
 import { championPool, gamesOf, lockedBefore, poolByRole, rankBans } from '../lib/stats';
+import { ChampionTile, TileLegend } from './ChampionTile';
 
 interface Props {
   champions: string[];
@@ -94,17 +95,24 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
                 ))}
               </div>
               <span>
-                <b key={locked.size} className="c-amber lock-count">{locked.size} locked</b>, {champions.length - locked.size} open
+                <b key={locked.size} className="lock-count"><span className="mono">{locked.size}</span> locked</b>, <span className="mono">{champions.length - locked.size}</span> open
               </span>
+              <TileLegend picked={false} />
             </div>
           )}
         </div>
         {champions.map((c) => {
           const game = locked.get(c);
           return (
-            <span key={c} className={game ? (game === shown ? 'cell gone new' : 'cell gone') : 'cell'} style={{ '--flip': newLocks.indexOf(c) } as CSSProperties} aria-hidden="true">
-              {c}
-            </span>
+            <ChampionTile
+              key={c}
+              static
+              name={c}
+              state={game ? 'locked' : 'open'}
+              newest={game !== undefined && game === shown}
+              style={{ '--flip': newLocks.indexOf(c) } as CSSProperties}
+              aria-hidden
+            />
           );
         })}
       </section>

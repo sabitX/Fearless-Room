@@ -84,7 +84,13 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
       </ul>
 
       <div className="head-series">
-        <span className="label">Fearless series · Best of {gamesInSeries}</span>
+        <span className="label">
+          <svg className="crown" width="15" height="13" viewBox="0 0 15 13" aria-hidden="true">
+            <path d="M2 10.5L1 3.5l3.6 3L7.5 1.5l2.9 5 3.6-3-1 7z" />
+            <path d="M2.5 12.3h10" />
+          </svg>
+          Fearless series · Best of {gamesInSeries}
+        </span>
         <ol className="head-steps" aria-label="Games">
           {Array.from({ length: gamesInSeries }, (_, i) => {
             const game = active ? series[i] : undefined;
@@ -117,7 +123,7 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
             No series yet
           </span>
         )}
-        <button className="btn btn-amber head-go" onClick={onStart}>
+        <button className={isHome ? 'btn btn-ghost head-go' : 'btn btn-amber head-go'} onClick={onStart}>
           {active ? 'Continue ›' : 'Start a series ›'}
         </button>
       </div>

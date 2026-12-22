@@ -180,7 +180,7 @@ export function Mirror({ myTeam, opponent, allGames, roles, sample, series }: Pr
                   {summary.called.slice(0, 5).map((entry) => (
                     <li key={entry.champion}>
                       <strong>{entry.champion}</strong>
-                      <span className="evidence">predicted in {entry.count} of {summary.drafts} drafts</span>
+                      <span className="evidence">predicted in <span className="mono">{entry.count}</span> of <span className="mono">{summary.drafts}</span> drafts</span>
                     </li>
                   ))}
                 </ol>
@@ -194,7 +194,7 @@ export function Mirror({ myTeam, opponent, allGames, roles, sample, series }: Pr
                   {summary.underTheRadar.slice(0, 5).map((entry) => (
                     <li key={entry.champion}>
                       <strong>{entry.champion}</strong>
-                      <span className="evidence">picked in {entry.count} drafts</span>
+                      <span className="evidence">picked in <span className="mono">{entry.count}</span> drafts</span>
                     </li>
                   ))}
                 </ol>

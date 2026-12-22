@@ -132,12 +132,16 @@ describe('draftByStage', () => {
     expect(draftByStage(games, 'Blue', { patch: '', side: '' }, 0)).toEqual({
       '1': {
         games: 1,
+        from: '2025-01-01',
+        to: '2025-01-01',
         picks: [{ champion: 'Aatrox', count: 1 }, { champion: 'Ahri', count: 1 }, { champion: 'Ashe', count: 1 }],
         bans: [{ champion: 'Aatrox', count: 1 }],
       },
-      '2': { games: 1, picks: [{ champion: 'Zeri', count: 1 }], bans: [{ champion: 'Braum', count: 1 }] },
+      '2': { games: 1, from: '2025-01-02', to: '2025-01-02', picks: [{ champion: 'Zeri', count: 1 }], bans: [{ champion: 'Braum', count: 1 }] },
       '3+': {
         games: 3,
+        from: '2025-01-03',
+        to: '2025-01-05',
         picks: [{ champion: 'Akali', count: 2 }, { champion: 'Ahri', count: 1 }],
         bans: [{ champion: 'Braum', count: 2 }, { champion: 'Aatrox', count: 1 }],
       },
@@ -164,7 +168,7 @@ describe('draftByStage', () => {
   it('returns an empty summary for a stage with no games', () => {
     const result = draftByStage([game(1, [action('pick', 'Blue', 'A')])], 'Blue', { patch: '', side: '' }, 0);
 
-    expect(result['2']).toEqual({ games: 0, picks: [], bans: [] });
+    expect(result['2']).toEqual({ games: 0, from: '', to: '', picks: [], bans: [] });
   });
 });
 

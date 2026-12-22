@@ -1,5 +1,5 @@
-// FearlessRing.tsx - a ring showing how much of the opponent's champion pool is still open,
-// plus the list of champions each earlier game locked.
+// FearlessRing.tsx - how much of the opponent's champion pool is still open, as one bar,
+// plus the champions each earlier game locked. (It was a ring; a bar is easier to read exactly.)
 
 import { Fold } from './Fold';
 
@@ -11,32 +11,18 @@ interface Props {
   highlightGame: number;
 }
 
-const RADIUS = 40;
-const CIRCLE = 2 * Math.PI * RADIUS; // length of the full ring
-
 export function FearlessRing({ opponent, open, total, history, highlightGame }: Props) {
-  const filled = total > 0 ? (CIRCLE * open) / total : 0;
   return (
-    <Fold id="ring" title="Their pool still open" hint={`${open} of ${total} champions`}>
-      <div className="ring-head">
-        <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label={`${open} of ${total} ${opponent} champions still open`}>
-          <circle cx="48" cy="48" r={RADIUS} fill="none" stroke="var(--line)" strokeWidth="8" />
-          <circle
-            className="ring"
-            cx="48" cy="48" r={RADIUS} fill="none" stroke="var(--blue)" strokeWidth="8" strokeLinecap="round"
-            strokeDasharray={`${filled.toFixed(1)} ${CIRCLE.toFixed(1)}`}
-            transform="rotate(-90 48 48)"
-          />
-          <text x="48" y="55" textAnchor="middle" fill="var(--text)" fontFamily="JetBrains Mono, monospace" fontSize="20">
-            {open}
-          </text>
-        </svg>
-        <div>
-          <div className="muted small">
-            {open} of the {total} champions {opponent} picked in the sample. Bans, picks and earlier games remove the rest.
-          </div>
+    <Fold id="ring" headingLevel={3} title="Their pool still open" hint={`${open} of ${total} champions`}>
+      <div className="pool-meter fold-first">
+        <span className="pool-meter-num mono">{open}<span className="muted"> / {total}</span></span>
+        <div className="stat-bar" role="img" aria-label={`${open} of ${total} ${opponent} champions still open`}>
+          <div style={{ width: `${total > 0 ? (open / total) * 100 : 0}%` }} />
         </div>
       </div>
+      <p className="muted small">
+        Of the {total} champions {opponent} picked in the sample, {open} are still open. Bans, picks and earlier games remove the rest.
+      </p>
       <div className="label">Locked by Fearless</div>
       {history.length === 0 && <div className="muted small">Nothing yet. Finish Game 1 to lock its 10 picks.</div>}
       {history.map((h) => (

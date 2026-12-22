@@ -1,13 +1,14 @@
-// LockBar.tsx - the bar that stays at the bottom of the screen while drafting:
-// what is being decided, the hold-to-lock button, undo, and who won once the draft is done.
-// It never scrolls away, so on a phone the champion and the lock button are always together.
+// LockBar.tsx - the action bar at the bottom of the screen while drafting:
+// left, the step being decided; middle, the hold-to-confirm button; right, undo with the last action.
+// When the 20 steps are done, the middle asks who won. It never scrolls away while drafting.
 
 import type { Ref } from 'react';
 import type { Side } from '../lib/draft';
 import { HoldButton } from './HoldButton';
+import { UndoGlyph } from './Glyphs';
 
 interface Props {
-  step: { name: string; side: Side; type: 'ban' | 'pick' } | null; // null = all 20 steps are done
+  step: { name: string; side: Side; type: 'ban' | 'pick'; phase: string } | null; // null = all 20 steps are done
   selected: string | null;
   selectedRole: string;
   warning: string; // what this pick costs later in the series, '' when nothing
@@ -15,8 +16,7 @@ interface Props {
   myTeam: string;
   opponent: string;
   seriesResult: string; // '' while the series is still going
-  reducedMotion: boolean;
-  undoLabel: string;
+  undoLabel: string; // e.g. "Undo: Jax ban"
   canUndo: boolean;
   holdRef: Ref<HTMLButtonElement>;
   onLock: (byKeyboard: boolean) => void;
@@ -27,39 +27,57 @@ interface Props {
 
 export function LockBar(props: Props) {
   const { step, selected, selectedRole, myTeam, opponent, seriesResult } = props;
-  const verb = step?.type === 'ban' ? 'ban' : 'lock';
+  const verb = step?.type === 'ban' ? 'ban' : 'pick';
 
   return (
     <div className="lock-bar" role="region" aria-label="Current decision">
       <div className="lock-what">
-        {step && <div className={`small c-${step.side}`}>{step.name}</div>}
-        {step && <div className={selected ? 'lock-name' : 'lock-name muted'}>{selected ?? (props.waitingFor ? `${props.waitingFor} are choosing` : 'Choose a champion')}</div>}
-        {step && selected && <div className="muted small lock-role">{selectedRole}</div>}
-        <div className="c-amber small lock-warning" role="status">{props.warning}</div>
-        {!step && <div className="lock-name">{seriesResult || 'Who won this game?'}</div>}
+        {step ? (
+          <>
+            <div className="lock-step">
+              <span className={`lock-side-dot dot-${step.side}`} aria-hidden="true" />
+              <span className={`lock-step-name c-${step.side}`}>{step.name}</span>
+              <span className="lock-phase">{step.phase}</span>
+            </div>
+            <div className="lock-choice">
+              {selected ? (
+                <><b>{selected}</b> <span className="muted">{selectedRole}</span></>
+              ) : (
+                <span className="muted">{props.waitingFor ? `${props.waitingFor} are choosing` : 'Choose a champion'}</span>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="lock-step-name">{seriesResult || 'Who won this game?'}</div>
+        )}
+        <div className="c-amber lock-warning" role="status">{props.warning}</div>
       </div>
 
-      {step && (
-        <HoldButton
-          ref={props.holdRef}
-          label={props.waitingFor ? 'Wait for your turn' : selected ? `Hold to ${verb} ${selected}` : `Hold to ${verb}`}
-          disabled={!selected || props.waitingFor !== ''}
-          instant={props.reducedMotion}
-          onConfirm={props.onLock}
-        />
-      )}
-      {!step && !seriesResult && (
-        <div className="finish">
-          <button className="btn btn-light" onClick={() => props.onFinish('won')}>{myTeam} won</button>
-          <button className="btn btn-light" onClick={() => props.onFinish('lost')}>{opponent} won</button>
-        </div>
-      )}
-      {seriesResult && <button className="btn btn-amber" onClick={props.onNewSeries}>New series</button>}
+      <div className="lock-main">
+        {step && (
+          <HoldButton
+            ref={props.holdRef}
+            label={props.waitingFor ? 'Wait for your turn' : selected ? `Hold to ${verb} ${selected}` : `Hold to ${verb}`}
+            question={`${verb === 'ban' ? 'Ban' : 'Pick'} ${selected ?? ''}?`}
+            disabled={!selected || props.waitingFor !== ''}
+            onConfirm={props.onLock}
+          />
+        )}
+        {!step && !seriesResult && (
+          <div className="finish">
+            <button className="btn btn-ghost btn-mine" onClick={() => props.onFinish('won')}>{myTeam} won</button>
+            <button className="btn btn-ghost btn-them" onClick={() => props.onFinish('lost')}>{opponent} won</button>
+          </div>
+        )}
+        {seriesResult && <button className="btn btn-amber" onClick={props.onNewSeries}>New series</button>}
+      </div>
 
-      <button className="btn btn-ghost lock-undo" disabled={!props.canUndo} onClick={props.onUndo} aria-label={props.undoLabel}>
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L2 7l4 4M2 7h8a4 4 0 010 8H8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <span className="wide-only">{props.undoLabel}</span>
-      </button>
+      <div className="lock-end">
+        <button className="btn btn-ghost lock-undo" disabled={!props.canUndo} onClick={props.onUndo} aria-label={props.undoLabel}>
+          <UndoGlyph />
+          <span className="wide-only">{props.undoLabel}</span>
+        </button>
+      </div>
     </div>
   );
 }

@@ -22,7 +22,7 @@ function TendencyRow({ champion, count, games, top }: { champion: string; count:
       <div className="tendency-row-head">
         <strong>{champion}</strong>
         <span className="evidence">
-          {count} of {games}<span className="unit"> {games === 1 ? 'game' : 'games'}</span>
+          <span className="mono">{count}</span> of <span className="mono">{games}</span><span className="unit"> {games === 1 ? 'game' : 'games'}</span>
         </span>
       </div>
       <div className="stat-bar tendency-bar" aria-hidden="true">
@@ -31,6 +31,8 @@ function TendencyRow({ champion, count, games, top }: { champion: string; count:
     </li>
   );
 }
+
+const stageRange = (s: { from: string; to: string }) => (s.from === s.to ? s.from : `${s.from} to ${s.to}`);
 
 export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
   const [patch, setPatch] = useState('');
@@ -47,6 +49,11 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
     () => draftByStage(allGames, opponent, { patch, side }, sample),
     [allGames, opponent, patch, side, sample],
   );
+
+  // Usually every stage covers the same dates (each series has a Game 1 and 2): then say it once, not three times.
+  const stagesWithGames = (['1', '2', '3+'] as const).map((k) => byStage[k]).filter((s) => s.games > 0);
+  const datesShared =
+    stagesWithGames.length > 1 && stagesWithGames.every((s) => s.from === stagesWithGames[0].from && s.to === stagesWithGames[0].to);
 
   const n = games.length;
   const byPhase = tendenciesByPhase(games, opponent);
@@ -118,6 +125,7 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
 
       <section className="series-comparison">
         <h2>How their draft changes during a series</h2>
+        {datesShared && <p className="muted">All stages use games from {stageRange(stagesWithGames[0])}.</p>}
         <div className="grid-4 stage-grid">
           {([
             ['1', 'Game 1'],
@@ -130,6 +138,7 @@ export function Tendencies({ opponent, allGames, sample, topN = 5 }: Props) {
                 <h3>{title}</h3>
                 <p className="muted stage-games">
                   {summary.games === 0 ? 'No games' : `${summary.games} ${summary.games === 1 ? 'game' : 'games'}`}
+                  {summary.games > 0 && !datesShared && <span className="stage-dates">{stageRange(summary)}</span>}
                 </p>
                 {summary.games > 0 && summary.games < 5 && (
                   <p className="muted stage-warning">Small sample, so treat it as a hint only.</p>

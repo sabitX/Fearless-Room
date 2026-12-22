@@ -18,7 +18,9 @@ import { draftHabits, guessStep, nextStepOf, practiceChoice } from '../lib/predi
 import { useCountdown, usePrefersReducedMotion } from '../lib/hooks';
 import { WIN_CHANCE_SAMPLE_SIZE, WIN_CHANCE_WEIGHTS, winChance, winChanceTestSentence } from '../lib/winChance';
 import { SideColumn } from './SideColumn';
-import { ChampionGrid, type TileStatus } from './ChampionGrid';
+import { ChampionGrid } from './ChampionGrid';
+import { listHint, tileLook, type TileStatus } from '../lib/tiles';
+import { DraftTimer } from './DraftTimer';
 import { ScoutCard } from './ScoutCard';
 import { LockBar } from './LockBar';
 import { BanPlan } from './BanPlan';
@@ -95,7 +97,6 @@ export function DraftRoom(props: Props) {
     });
   }, [allGames, blueTeam, live.firstSide, live.ourSide, live.slots, myTeam, opponent, redTeam]);
   const myWinChance = winChanceResult.chance;
-  const blueWinChance = live.ourSide === 'blue' ? winChanceResult.chance : 1 - winChanceResult.chance;
   const formatPart = (value: number) => {
     const points = Math.round(value * 100);
     return `${points > 0 ? '+' : points < 0 ? '−' : ''}${Math.abs(points)}`;
@@ -210,6 +211,8 @@ export function DraftRoom(props: Props) {
   function undo() {
     if (canReopen) {
       const finished = live.result !== null ? gameIndex : gameIndex - 1;
+      const winner = series[finished].result === 'won' ? myTeam : opponent;
+      if (!window.confirm(`Undo the Game ${finished + 1} result (${winner} won)? Its 10 picks will no longer be locked.`)) return;
       setSeries([...series.slice(0, finished), { ...series[finished], result: null }]);
       setFreshlyLocked([]);
       setHighlightGame(0);
@@ -259,15 +262,44 @@ export function DraftRoom(props: Props) {
           ? 'Open to pick'
           : 'Picked this game';
 
-  // --- Ring: how much of the opponent's pool is still open --------------------
+  // --- Their pool still open ---------------------------------------------------
   const poolOpen = opponentPool.filter((c) => isAvailable(c.champion)).length;
 
-  // --- Timer text -----------------------------------------------------------
-  const timerLow = secondsLeft <= 10 && !draftDone;
-  const timerText = draftDone ? '-' : `0:${String(secondsLeft).padStart(2, '0')}`;
-  const phase = draftDone ? 'All 20 steps done' : `${phaseOf(step + 1)}, step ${step + 1} of 20`;
+  // --- Ban plan evidence: the score parts for each champion Fearless has not locked ----
+  const banEvidence = useMemo(
+    () => new Map(rankBans(allGames, opponent, opponentGames.length, roles, locked, 500).map((b) => [b.champion, b])),
+    [allGames, opponent, opponentGames.length, roles, locked],
+  );
+
+  // --- Texts ------------------------------------------------------------------
+  const phase = draftDone ? 'All 20 steps done' : `${phaseOf(step + 1)} · step ${step + 1} of 20`;
   const seriesResult = seriesOver ? `${ourWins > theirWins ? myTeam : opponent} win the series ${Math.max(ourWins, theirWins)}-${Math.min(ourWins, theirWins)}` : '';
   const openByRole = { [live.ourSide]: poolByRole(ourPool, roles, unavailable), [otherSide(live.ourSide)]: poolByRole(opponentPool, roles, unavailable) };
+  const lastFilled = live.slots.findLastIndex((c) => c !== null);
+  const newest = lastFilled >= 0 ? live.slots[lastFilled] : null;
+  const undoLabel = canReopen
+    ? `Undo Game ${live.result !== null ? gameIndex + 1 : gameIndex} result`
+    : notStarted
+      ? 'Undo'
+      : `Undo: ${live.slots[undoTo]} ${order[undoTo].type}`;
+  const theirType = theirStep === -1 ? null : order[theirStep].type;
+  const intelHint = [
+    theirType ? `${opponent} may ${theirType}: ${listHint(guesses.map((g) => g.champion))}` : '',
+    suggestions.length > 0 ? `Ideas: ${listHint(suggestions.map((s) => s.champion))}` : '',
+  ].filter(Boolean).join('  ·  ') || 'Nothing to guess right now';
+  const savedNames = savePlan.roles.flatMap(({ save }) => (save ? [save.champion] : []));
+  const planningHint = `${savedNames.length > 0 ? `Save: ${listHint(savedNames)}` : 'Nothing to save'}  ·  their pool ${poolOpen} of ${opponentPool.length} open`;
+  const myPct = Math.round(myWinChance * 100);
+  // The model ignores picks when their weight is 0, so the number is the chance before the draft.
+  const winChanceWhen = WIN_CHANCE_WEIGHTS.wChampion === 0 ? 'before the draft' : 'now';
+
+  // --- Quick choices: our ban plan or comfort picks, right above the champions when it is our turn ----
+  const ourTurnNow = !draftDone && actingIsUs && !computerTurn;
+  const quick = !ourTurnNow
+    ? null
+    : order[step].type === 'ban'
+      ? { label: 'Your ban plan', names: banPlan.filter(isAvailable).slice(0, 3) }
+      : { label: 'Comfort picks', names: comfortPicks.map((c) => c.champion) };
 
   return (
     <div className="draft-room" ref={roomRef}>
@@ -276,26 +308,28 @@ export function DraftRoom(props: Props) {
           <p>{props.fileError}</p>
         </div>
       )}
-      {/* Game tabs: G1..G5 */}
+
+      {/* Series navigation: G1 W, G2 L, G3 LIVE, ... and the series options */}
       <div className="game-bar">
         <nav className="game-tabs" aria-label="Games in this series">
-          <span className="mono small" title={`${myTeam} ${ourWins}, ${opponent} ${theirWins}`}>
-            Best of {gamesInSeries}: {ourWins}-{theirWins}
-          </span>
+          <span className="label game-tabs-label">Best of {gamesInSeries}</span>
           {Array.from({ length: gamesInSeries }, (_, i) => {
             const g = series[i];
             const past = g && g.result !== null;
             const isLive = i === gameIndex && !past;
-            const label = `G${i + 1}${past ? (g.result === 'won' ? ' W' : ' L') : isLive ? ' LIVE' : ''}`;
+            const result = past ? (g.result === 'won' ? 'W' : 'L') : isLive ? 'LIVE' : '';
             return (
               <button
                 key={i}
-                className={['tab', isLive ? 'live' : '', highlightGame === i + 1 ? 'on' : ''].join(' ')}
+                className={['game-tab', isLive ? 'is-live' : '', past ? `is-${g.result}` : '', highlightGame === i + 1 ? 'is-on' : ''].join(' ')}
                 disabled={!past && !isLive}
-                aria-pressed={highlightGame === i + 1}
+                aria-pressed={past ? highlightGame === i + 1 : undefined}
+                aria-current={isLive ? 'step' : undefined}
+                title={past ? `Light up what Game ${i + 1} locked` : isLive ? 'Drafting now' : 'Not played yet'}
                 onClick={() => past && setHighlightGame(highlightGame === i + 1 ? 0 : i + 1)}
               >
-                {label}
+                <span className="mono">G{i + 1}</span>
+                {result && <span className="game-tab-result">{result}</span>}
               </button>
             );
           })}
@@ -354,54 +388,54 @@ export function DraftRoom(props: Props) {
         </Fold>
       </div>
 
-      {/* Banner: whose turn, phase, timer */}
+      {/* Live draft banner: blue side | step, timer, win chance | red side */}
       <section className={`banner${draftDone ? '' : ` turn-${actingSide}`}`} aria-label="Current draft step">
-        <div className="banner-inner">
-          <div className="banner-side">
-            <div className="label c-blue">Blue side{live.firstSide === 'blue' && <span className="wide-only">, drafts first</span>}</div>
-            <div className="banner-team">{blueTeam}</div>
+        <div className="banner-side">
+          <div className="label c-blue">Blue side{live.firstSide === 'blue' && <span className="wide-only"> · first</span>}</div>
+          <div className="banner-team">{blueTeam}</div>
+          <div className="banner-who">{live.ourSide === 'blue' ? 'My team' : 'Opponent'}</div>
+        </div>
+        <div className="banner-mid">
+          <div className="label">{seriesOver ? 'Series over' : phase}</div>
+          <div aria-live="polite" className={`step-name ${draftDone ? '' : actingSide === 'blue' ? 'c-blue' : 'c-red'}`}>
+            {seriesOver ? (ourWins > theirWins ? `${myTeam} win` : `${opponent} win`) : draftDone ? 'Draft complete' : stepName(step, live.firstSide)}
           </div>
-          <div className="banner-mid">
-            <div className="label muted">{seriesOver ? 'Series over' : phase}</div>
-            <div aria-live="polite" className={`step-name ${draftDone ? '' : actingSide === 'blue' ? 'c-blue' : 'c-red'}`}>
-              {seriesOver ? (ourWins > theirWins ? `${myTeam} win` : `${opponent} win`) : draftDone ? 'Draft complete' : stepName(step, live.firstSide)}
-            </div>
-            <div className="timer">
-              <div className="timer-track">
-                <div className={timerLow ? 'timer-fill low' : 'timer-fill'} style={{ width: `${(secondsLeft / STEP_SECONDS) * 100}%` }} />
-              </div>
-              <span className={`mono timer-text ${timerLow ? 'c-red' : 'c-amber'}`}>{timerText}</span>
-              <button className="btn btn-ghost btn-sm" onClick={() => setTimerOn(!timerOn)}>
-                {timerOn ? 'Pause' : 'Start timer'}
-              </button>
-            </div>
-            <Fold
-              id="win-chance"
-              title="What moves the win chance"
-              className="fold-plain win-chance-fold"
-              summary={(
-                <span className="win-chance-summary">
-                  <span className="win-chance-label">Win chance: {myTeam} {Math.round(myWinChance * 100)}%</span>
-                  <span className="win-chance-fold-title">What moves the win chance</span>
-                  <span className="win-chance-bar" role="img" aria-label={`${blueTeam} ${Math.round(blueWinChance * 100)}%, ${redTeam} ${Math.round((1 - blueWinChance) * 100)}%`}>
-                    <span className="win-chance-blue" style={{ width: `${blueWinChance * 100}%` }} />
-                    <span className="win-chance-red" style={{ width: `${(1 - blueWinChance) * 100}%` }} />
-                  </span>
+          <DraftTimer secondsLeft={secondsLeft} total={STEP_SECONDS} running={timerOn} done={draftDone} onToggle={() => setTimerOn(!timerOn)} />
+          <Fold
+            id="win-chance"
+            title="What moves the win chance"
+            className="fold-plain win-chance-fold"
+            summary={(
+              <span className="win-chance-summary" title="What moves the win chance">
+                <span className="win-chance-label">
+                  Win chance {winChanceWhen}: {myTeam} <b className="mono">{myPct}%</b>
                 </span>
-              )}
-            >
-              <p className="muted small fold-first">How many points each part adds or takes away:</p>
-              <ul className="win-chance-parts">
-                {winChanceResult.parts.map((part) => <li key={part.label}><span>{part.label}</span><b>{formatPart(part.value)}</b></li>)}
-              </ul>
-              {props.isDemo && <p className="muted small">Here it uses the made-up demo games. The test below was on real pro games.</p>}
-              <p className="muted small">{winChanceTestSentence()} Teams from different leagues rarely play each other, so compare them with care.</p>
-            </Fold>
-          </div>
-          <div className="banner-side right">
-            <div className="label c-red">Red side{live.firstSide === 'red' && <span className="wide-only">, drafts first</span>}</div>
-            <div className="banner-team">{redTeam}</div>
-          </div>
+                <span className="mono c-blue">{myPct}%</span>
+                <span className="win-chance-bar" role="img" aria-label={`${myTeam} ${myPct}%, ${opponent} ${100 - myPct}%`}>
+                  <span className="win-chance-blue" style={{ width: `${myWinChance * 100}%` }} />
+                  <span className="win-chance-red" style={{ width: `${(1 - myWinChance) * 100}%` }} />
+                </span>
+                <span className="mono c-red">{100 - myPct}%</span>
+                <span className="win-chance-more" aria-hidden="true" />
+                <span className="sr-only">What moves the win chance</span>
+              </span>
+            )}
+          >
+            <p className="muted small fold-first">
+              An estimate from past games, not a promise. Blue is {myTeam}, coral is {opponent}.
+              {WIN_CHANCE_WEIGHTS.wChampion === 0 && ' The picks in this draft do not change it.'} How many points each part adds or takes away:
+            </p>
+            <ul className="win-chance-parts">
+              {winChanceResult.parts.map((part) => <li key={part.label}><span>{part.label}</span><b>{formatPart(part.value)}</b></li>)}
+            </ul>
+            {props.isDemo && <p className="muted small">Here it uses the made-up demo games. The test below was on real pro games.</p>}
+            <p className="muted small">{winChanceTestSentence()} Teams from different leagues rarely play each other, so compare them with care.</p>
+          </Fold>
+        </div>
+        <div className="banner-side right">
+          <div className="label c-red">Red side{live.firstSide === 'red' && <span className="wide-only"> · first</span>}</div>
+          <div className="banner-team">{redTeam}</div>
+          <div className="banner-who">{live.ourSide === 'red' ? 'My team' : 'Opponent'}</div>
         </div>
       </section>
 
@@ -416,78 +450,38 @@ export function DraftRoom(props: Props) {
 
       {!hasProgress(series) && !props.inExample && !props.practice && (
         <p className="first-run">
-          <span>New series: choose the teams at the top, set who drafts first in Series options, then type the first ban below.</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => props.setPractice(true)}>
-            Practice against {opponent}
-          </button>
-          {props.onExample && (
-            <button className="btn btn-ghost btn-sm" onClick={props.onExample}>
-              See an example series
+          <span>New series: check the teams at the top, set who drafts first in Series options, then type the first ban below.</span>
+          <span className="first-run-actions">
+            <button className="btn btn-ghost btn-sm" onClick={() => props.setPractice(true)}>
+              Practice against {opponent}
             </button>
-          )}
+            {props.onExample && (
+              <button className="btn btn-ghost btn-sm" onClick={props.onExample}>
+                See an example series
+              </button>
+            )}
+          </span>
         </p>
       )}
 
-      {draftDone ? (
-        <section>
-          <h2>{suggestionTitle}</h2>
-          <p className="muted fold-first">
-            {seriesOver ? `${seriesResult}.` : 'Choose who won in the bar below. The 10 picks then lock for the rest of the series.'}
-          </p>
-        </section>
-      ) : (
-        <>
-          <BanPlan plan={banPlan} isAvailable={isAvailable} onChange={setBanPlan} onSelect={select} onReset={props.resetBanPlan} />
-
-          <GuessPanel
-            opponent={opponent}
-            type={theirStep === -1 ? null : order[theirStep].type}
-            guesses={guesses}
-            roles={roles}
-            selected={selected}
-            onSelect={select}
-          />
-
-          {/* Ideas for our next step. Closed, it still names them. */}
-          <Fold id="ideas" title={suggestionTitle} hint={suggestions.map((s) => s.champion).join(', ') || (ourStep === -1 ? '' : 'No open champions in this pool')}>
-            {ourStep !== -1 && <p className="muted small fold-first">
-              From the last {sampleSize} games of {sampleTeam} in the {props.isDemo ? 'demo data' : 'GRID data'}
-            </p>}
-            <div className="sug-row">
-              {suggestions.map((s, i) => (
-                <button key={s.champion} className={selected === s.champion ? 'sug on' : 'sug'} aria-pressed={selected === s.champion} onClick={() => select(s.champion)}>
-                  <span className="sug-top">
-                    <span className="mono muted">{i + 1}</span>
-                    <b className="sug-name">{s.champion}</b>
-                    <span className="muted small">{roles[s.champion] ?? ''}</span>
-                    {saved.has(s.champion) && <span className="save-tag">Save for later</span>}
-                  </span>
-                  <span className="muted small sug-why">{s.reason}</span>
-                  {s.limited && <span className="evidence-tag">Limited evidence</span>}
-                </button>
-              ))}
-            </div>
-            {banIdeas.length > 0 && <ScoreTable bans={banIdeas} />}
-          </Fold>
-        </>
-      )}
-
-      {/* Blue column | champion pool | red column */}
+      {/* Three columns: blue side | champion pool | red side */}
       <div className="draft-main">
-        <SideColumn side="blue" teamName={blueTeam} firstSide={live.firstSide} pools={openByRole.blue} slots={live.slots} currentStep={currentStep} poppedStep={poppedStep} />
+        <SideColumn side="blue" teamName={blueTeam} isMyTeam={live.ourSide === 'blue'} roles={roles} firstSide={live.firstSide} pools={openByRole.blue} slots={live.slots} currentStep={currentStep} poppedStep={poppedStep} />
 
         <section className="draft-center" aria-label="Champion pool">
           <ChampionGrid
+            quick={quick}
             champions={champions}
             roles={roles}
             statusOf={statusOf}
             selected={selected}
+            newest={newest}
             highlightGame={highlightGame}
             freshlyLocked={freshlyLocked}
             query={query}
             onQuery={setQuery}
             searchRef={searchRef}
-            onSelect={setSelected}
+            onSelect={select}
             onEnter={(c) => {
               // Draw the selection now, because the button only takes focus once it is switched on.
               flushSync(() => select(c));
@@ -495,43 +489,96 @@ export function DraftRoom(props: Props) {
             }}
             onScout={setScouted}
           />
-          <Fold id="scout" title={`Scout card: ${scoutName}`} hint={`${opponent} picked it in ${scout.picked} of ${scout.games} games`}>
-            <ScoutCard
-              champion={scoutName}
-              role={roles[scoutName] ?? 'Unknown role'}
-              status={statusText}
-              statusClass={scoutStatus.kind === 'open' ? 'c-blue' : 'muted'}
-              opponent={opponent}
-              scout={scout}
-            />
-          </Fold>
         </section>
 
-        <SideColumn side="red" teamName={redTeam} firstSide={live.firstSide} pools={openByRole.red} slots={live.slots} currentStep={currentStep} poppedStep={poppedStep} />
+        <SideColumn side="red" teamName={redTeam} isMyTeam={live.ourSide === 'red'} roles={roles} firstSide={live.firstSide} pools={openByRole.red} slots={live.slots} currentStep={currentStep} poppedStep={poppedStep} />
       </div>
 
-      {!draftDone && <SavePanel plan={savePlan} team={myTeam} game={gameIndex + 1} />}
+      {/* Below the draft: the ban plan, then the strategy panels in two groups */}
+      <div className="draft-lower">
+        {draftDone ? (
+          <section className="panel draft-done">
+            <h2>{seriesOver ? 'Series over' : 'Draft complete'}</h2>
+            <p className="muted fold-first">
+              {seriesOver ? `${seriesResult}.` : 'Choose who won in the bar below. The 10 picks then lock for the rest of the series.'}
+            </p>
+          </section>
+        ) : (
+          <BanPlan
+            plan={banPlan}
+            lookOf={(c) => tileLook(statusOf(c), roles[c])}
+            isAvailable={isAvailable}
+            evidence={banEvidence}
+            sampleText={`From the last ${opponentGames.length} games of ${opponent}`}
+            onChange={setBanPlan}
+            onSelect={select}
+            onReset={props.resetBanPlan}
+          />
+        )}
 
-      <PoolPanel
-        teams={[
-          { name: myTeam, pool: ourPool, ours: true },
-          { name: opponent, pool: opponentPool, ours: false },
-        ]}
-        roles={roles}
-        series={series}
-        unavailable={unavailable}
-      />
+        <div className="strategy">
+          <Fold id="grp-intel" className="fold-group" defaultOpen title="Draft intelligence" hint={intelHint}>
+            {!draftDone && (
+              <GuessPanel opponent={opponent} type={theirType} guesses={guesses} roles={roles} selected={selected} onSelect={select} />
+            )}
+            {!draftDone && (
+              <Fold id="ideas" headingLevel={3} defaultOpen title={suggestionTitle} hint={listHint(suggestions.map((s) => s.champion)) || (ourStep === -1 ? '' : 'No open champions in this pool')}>
+                {ourStep !== -1 && <p className="muted small fold-first">
+                  From the last {sampleSize} games of {sampleTeam} in the {props.isDemo ? 'demo data' : 'GRID data'}
+                </p>}
+                <div className="sug-row">
+                  {suggestions.map((s, i) => (
+                    <button key={s.champion} className={selected === s.champion ? 'sug on' : 'sug'} aria-pressed={selected === s.champion} onClick={() => select(s.champion)}>
+                      <span className="sug-top">
+                        <span className="mono muted">{i + 1}</span>
+                        <b className="sug-name">{s.champion}</b>
+                        <span className="muted small">{roles[s.champion] ?? ''}</span>
+                        {saved.has(s.champion) && <span className="save-tag">Save for later</span>}
+                      </span>
+                      <span className="muted small sug-why">{s.reason}</span>
+                      {s.limited && <span className="evidence-tag">Limited evidence</span>}
+                    </button>
+                  ))}
+                </div>
+                {banIdeas.length > 0 && <ScoreTable bans={banIdeas} />}
+              </Fold>
+            )}
+            <Fold id="scout" headingLevel={3} title={`Scout card: ${scoutName}`} hint={`${opponent} picked it in ${scout.picked} of ${scout.games} games`}>
+              <ScoutCard
+                champion={scoutName}
+                role={roles[scoutName] ?? 'Unknown role'}
+                status={statusText}
+                statusClass={scoutStatus.kind === 'open' ? 'c-blue' : 'muted'}
+                opponent={opponent}
+                scout={scout}
+              />
+            </Fold>
+          </Fold>
 
-      <FearlessRing
-        opponent={opponent}
-        open={poolOpen}
-        total={opponentPool.length}
-        history={series.filter((g) => g.result !== null).map((g, i) => ({ game: i + 1, picks: picksOf(g) }))}
-        highlightGame={highlightGame}
-      />
+          <Fold id="grp-plan" className="fold-group" defaultOpen title="Planning" hint={planningHint}>
+            {!draftDone && <SavePanel plan={savePlan} team={myTeam} game={gameIndex + 1} />}
+            <PoolPanel
+              teams={[
+                { name: myTeam, pool: ourPool, ours: true },
+                { name: opponent, pool: opponentPool, ours: false },
+              ]}
+              roles={roles}
+              series={series}
+              unavailable={unavailable}
+            />
+            <FearlessRing
+              opponent={opponent}
+              open={poolOpen}
+              total={opponentPool.length}
+              history={series.filter((g) => g.result !== null).map((g, i) => ({ game: i + 1, picks: picksOf(g) }))}
+              highlightGame={highlightGame}
+            />
+          </Fold>
+        </div>
+      </div>
 
       <LockBar
-        step={draftDone ? null : { name: stepName(step, live.firstSide), ...order[step] }}
+        step={draftDone ? null : { name: stepName(step, live.firstSide), ...order[step], phase: phaseOf(step + 1) }}
         selected={selected}
         selectedRole={selected ? (roles[selected] ?? 'Unknown role') : ''}
         warning={warning}
@@ -539,8 +586,7 @@ export function DraftRoom(props: Props) {
         myTeam={myTeam}
         opponent={opponent}
         seriesResult={seriesResult}
-        reducedMotion={reducedMotion}
-        undoLabel={canReopen ? `Undo Game ${live.result !== null ? gameIndex + 1 : gameIndex} result` : 'Undo'}
+        undoLabel={undoLabel}
         canUndo={!notStarted || canReopen}
         holdRef={holdRef}
         onLock={lockIn}

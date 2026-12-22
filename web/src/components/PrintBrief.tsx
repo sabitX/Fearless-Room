@@ -4,7 +4,8 @@
 import type { Game, GameDraft } from '../types';
 import { canShowBanSuggestions, PHASES } from '../lib/draft';
 import { planSaves } from '../lib/savePlan';
-import { championPool, lockedBefore, poolByRole, rankBans, record, tendenciesByPhase, type ChampionCount } from '../lib/stats';
+import { championPool, lockedBefore, picksOf, poolByRole, rankBans, record, tendenciesByPhase, type ChampionCount } from '../lib/stats';
+import { DATA_NOTICE, RIOT_NOTICE } from '../lib/legal';
 
 interface Props {
   myTeam: string;
@@ -41,12 +42,17 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
     ]),
   );
 
+  // Every game already played, with the 10 picks it locked for the rest of the series.
+  const finishedGames = series.flatMap((game, i) => (game.result !== null ? [{ game: i + 1, picks: picksOf(game) }] : []));
+  const lockedTotal = finishedGames.reduce((sum, g) => sum + g.picks.length, 0);
+
   return (
     <section className="brief">
       <div className="no-print">
         <button className="btn btn-amber" onClick={() => window.print()}>Print / Save as PDF</button>
       </div>
 
+      <p className="brief-brand">FEARLESS ROOM · Match preparation</p>
       <h2>
         Pre-match brief: {myTeam} vs {opponent}
       </h2>
@@ -108,10 +114,11 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
                             <li key={champion}>
                               <strong>{champion}</strong>{' '}
                               {suggestion && (
-                                <>
-                                  <span className="evidence">score {Math.round(suggestion.score)}</span>{' '}
-                                  <span className="reason">{suggestion.reason}{suggestion.limited && ' Limited evidence.'}</span>
-                                </>
+                                <span className="reason">
+                                  picked <span className="mono">{suggestion.picked}/{suggestion.available}</span> when open, won{' '}
+                                  <span className="mono">{suggestion.wins}</span> · score <span className="mono">{Math.round(suggestion.score)}</span>/100
+                                  {suggestion.limited && ' · limited evidence'}
+                                </span>
                               )}
                             </li>
                           );
@@ -135,9 +142,25 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
         </tbody>
       </table>
 
+      {finishedGames.length > 0 && (
+        <>
+          <h3>Locked by Fearless: {lockedTotal} champions, for both teams</h3>
+          <table className="brief-locked">
+            <tbody>
+              {finishedGames.map((g) => (
+                <tr key={g.game}>
+                  <th scope="row">Game {g.game}</th>
+                  <td>{g.picks.join(', ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
       {seriesRunning && (
         <>
-          <h3>Our comfort picks still open in Game {series.length} (games picked, won)</h3>
+          <h3>Our most played champions still open in Game {series.length} (games picked, won)</h3>
           <table className="even">
             <thead>
               <tr>
@@ -168,8 +191,9 @@ export function PrintBrief({ myTeam, opponent, allGames, roles, opponentGames, o
         </>
       )}
 
-      <h3>Notes</h3>
+      <h3>Coach notes</h3>
       <div className="notes-box" />
+      <p className="brief-notice">FEARLESS ROOM · {DATA_NOTICE} {RIOT_NOTICE}</p>
     </section>
   );
 }

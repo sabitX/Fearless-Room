@@ -117,6 +117,8 @@ export interface StageChampionCount {
 
 export interface StageTendencies {
   games: number;
+  from: string; // date of the oldest game in this stage's sample, '' when none
+  to: string; // date of the newest one
   picks: StageChampionCount[];
   bans: StageChampionCount[];
 }
@@ -144,8 +146,11 @@ export function draftByStage(
 ): Record<GameStage, StageTendencies> {
   const summarize = (stage: GameStage): StageTendencies => {
     const teamGames = gamesOf(filterGames(allGames, team, { ...filter, stage }), team, sample);
+    const dates = teamGames.map((g) => g.date).sort();
     return {
       games: teamGames.length,
+      from: dates[0] ?? '',
+      to: dates.at(-1) ?? '',
       picks: topActions(teamGames, team, 'pick'),
       bans: topActions(teamGames, team, 'ban'),
     };

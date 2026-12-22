@@ -1,59 +1,138 @@
-// HoldButton.tsx - "hold to lock in": press and hold for 0.7 s to confirm.
-// This stops a coach from locking a champion by a quick mis-click.
-// Keyboard users press Enter or Space, which locks at once.
-// With reduced motion turned on, a normal click locks at once too.
+// HoldButton.tsx - "hold to confirm": press and hold for 0.7 s to lock in a ban or pick.
+// A quick click never locks, so a mis-click cannot cost a champion.
+//   - Mouse, pen or touch: press to start; letting go early, or the browser cancelling the touch, stops it.
+//   - Keyboard: hold Enter or Space; letting go early stops it.
+// A ring (CSS conic-gradient) fills while holding. It is set straight on the element, so the
+// page does not re-render 60 times a second. One hold = one lock: a second one needs a new press.
+// Screen readers (NVDA, JAWS in browse mode) turn Enter into a plain click, which cannot be held.
+// Such a click opens a small "Ban Jax? Confirm / Cancel" box instead, so they can still lock, in two steps.
 
-import { useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
 
 interface Props {
   label: string;
+  question: string; // for the confirm box, e.g. Ban Jax?
   disabled: boolean;
-  instant: boolean; // true = no hold needed (reduced motion)
   onConfirm: (byKeyboard: boolean) => void;
   ref?: Ref<HTMLButtonElement>;
 }
 
-const HOLD_MS = 700;
+export const HOLD_MS = 700;
 
-export function HoldButton({ label, disabled, instant, onConfirm, ref }: Props) {
-  const [holding, setHolding] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
+export function HoldButton({ label, question, disabled, onConfirm, ref }: Props) {
+  const [asking, setAsking] = useState(false);
+  const [askedFor, setAskedFor] = useState(question);
+  if (askedFor !== question) {
+    // A different champion or step: close the box (state adjusted during render, no effect needed).
+    setAskedFor(question);
+    setAsking(false);
+  }
+  const ringRef = useRef<HTMLSpanElement>(null);
+  const frame = useRef(0);
+  const holding = useRef<null | 'pointer' | 'key'>(null);
+  const fired = useRef(false); // locked during this press: wait for the release
+  const confirmRef = useRef(onConfirm);
+  useEffect(() => {
+    confirmRef.current = onConfirm;
+  });
 
-  function start() {
-    if (disabled) return;
-    if (instant) return onConfirm(false);
-    setHolding(true);
-    timer.current = window.setTimeout(() => {
-      setHolding(false);
-      onConfirm(false);
-    }, HOLD_MS);
+  function setProgress(p: number) {
+    const ring = ringRef.current;
+    if (!ring) return;
+    ring.style.setProperty('--p', String(p));
+    ring.parentElement?.classList.toggle('is-holding', p > 0);
   }
 
-  function cancel() {
-    window.clearTimeout(timer.current);
-    setHolding(false);
+  function start(by: 'pointer' | 'key') {
+    if (disabled || holding.current || fired.current) return;
+    holding.current = by;
+    const began = performance.now();
+    // One clock for start and progress (the frame's own timestamp can come from a different clock).
+    const tick = () => {
+      const p = Math.min(1, (performance.now() - began) / HOLD_MS);
+      setProgress(p);
+      if (p < 1) {
+        frame.current = requestAnimationFrame(tick);
+        return;
+      }
+      fired.current = true;
+      holding.current = null;
+      setProgress(0);
+      confirmRef.current(by === 'key');
+    };
+    frame.current = requestAnimationFrame(tick);
   }
+
+  /** Let go: stop a hold that has not finished, and allow the next press. */
+  function release() {
+    cancelAnimationFrame(frame.current);
+    holding.current = null;
+    fired.current = false;
+    setProgress(0);
+  }
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  // Switched off mid-hold (the champion was taken): stop.
+  useEffect(() => {
+    if (disabled) release();
+  }, [disabled]);
+
+  const isHoldKey = (e: KeyboardEvent) => e.key === 'Enter' || e.key === ' ';
 
   return (
+    <>
     <button
       ref={ref}
+      type="button"
       className="btn btn-amber hold"
       disabled={disabled}
-      onPointerDown={start}
-      onPointerUp={cancel}
-      onPointerLeave={cancel}
-      // e.detail === 0 means the "click" came from the keyboard, not a mouse.
-      onClick={(e) => {
-        if (e.detail === 0 && !disabled) onConfirm(true);
+      aria-describedby="hold-help"
+      onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId); // keep the hold even if the finger drifts a little
+        start('pointer');
       }}
-      // Holding Enter down must not lock by repeating.
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={() => holding.current === 'pointer' && release()}
       onKeyDown={(e) => {
-        if (e.repeat) e.preventDefault();
+        if (!isHoldKey(e)) return;
+        e.preventDefault(); // no click from the key: only the hold locks
+        if (!e.repeat) start('key');
+      }}
+      onKeyUp={(e) => {
+        if (!isHoldKey(e)) return;
+        e.preventDefault();
+        release();
+      }}
+      onBlur={release}
+      // A click with no mouse press behind it (detail 0) comes from a screen reader or another tool, not a hold.
+      onClick={(e) => {
+        if (e.detail === 0 && !disabled) setAsking(true);
       }}
       onContextMenu={(e) => e.preventDefault()} // a long press on a phone would open a menu
     >
-      <span className={holding ? 'hold-fill on' : 'hold-fill'} style={{ transitionDuration: holding ? `${HOLD_MS}ms` : '150ms' }} aria-hidden="true" />
-      <span className="hold-text">{holding ? 'Keep holding...' : label}</span>
+      <span ref={ringRef} className="hold-ring" aria-hidden="true" />
+      <span className="hold-text">{label}</span>
+      <span id="hold-help" className="sr-only">Press and hold, with the mouse or the Enter key, to confirm.</span>
     </button>
+    {asking && !disabled && (
+      <span className="hold-confirm" role="group" aria-label={question}>
+        <span className="hold-confirm-q">{question}</span>
+        <button
+          type="button"
+          className="btn btn-amber btn-sm"
+          autoFocus
+          onClick={() => {
+            setAsking(false);
+            onConfirm(true);
+          }}
+        >
+          Confirm
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAsking(false)}>Cancel</button>
+      </span>
+    )}
+    </>
   );
 }

@@ -52,8 +52,10 @@ export function BanSuggestions({ opponent, series, gamesInSeries, allGames, role
                 <span className="reason">
                   {b.reason} {b.limited && <span className="evidence-tag">Limited evidence</span>}
                 </span>
-                <span className="ban-score">
-                  <span className="muted small">Score</span> <b>{Math.round(b.score)}</b>
+                <span className="ban-score" aria-label={`Ban score ${Math.round(b.score)} out of 100`}>
+                  <b className="mono">{Math.round(b.score)}</b>
+                  <span className="muted small">/100</span>
+                  <span className="score-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, b.score)}%` }} /></span>
                 </span>
               </li>
             ))}

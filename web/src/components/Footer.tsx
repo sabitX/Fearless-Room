@@ -1,5 +1,7 @@
 // Footer.tsx - the links at the bottom of every page, and the data notice. Not printed.
 
+import { DATA_NOTICE, RIOT_NOTICE } from '../lib/legal';
+
 const REPO = 'https://github.com/sabitX/Fearless-Room';
 
 const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
@@ -63,7 +65,7 @@ export function Footer({ isDemo }: { isDemo: boolean }) {
       <div className="foot-legal">
         <p>© 2026 sabitX</p>
         <p>
-          Match data provided by GRID. Fearless Room isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+          {DATA_NOTICE} {RIOT_NOTICE}
         </p>
       </div>
     </footer>

@@ -1,6 +1,7 @@
 // GuessPanel.tsx - what the opponent may ban or pick next. The maths is in lib/predict.ts.
 
 import type { Guess } from '../lib/predict';
+import { listHint } from '../lib/tiles';
 import { Fold } from './Fold';
 
 interface Props {
@@ -16,9 +17,9 @@ interface Props {
 const TESTED = { pick: 33, ban: 37 };
 
 export function GuessPanel({ opponent, type, guesses, roles, selected, onSelect }: Props) {
-  if (!type) return <Fold id="guess" title={`What ${opponent} may do next`} hint="They have no bans or picks left in this game">{null}</Fold>;
+  if (!type) return <Fold id="guess" headingLevel={3} title={`What ${opponent} may do next`} hint="They have no bans or picks left in this game">{null}</Fold>;
   return (
-    <Fold id="guess" title={`What ${opponent} may ${type} next`} hint={guesses.map((g) => g.champion).join(', ') || 'Not enough games to guess'}>
+    <Fold id="guess" headingLevel={3} title={`What ${opponent} may ${type} next`} hint={listHint(guesses.map((g) => g.champion)) || 'Not enough games to guess'}>
       <p className="muted small fold-first">
         A chance is a game where the champion was still open{type === 'pick' ? ' and they still needed the role' : ''}. These are guesses: in our
         test on real pro drafts, the real {type} was one of the three in {TESTED[type]} of 100 cases.

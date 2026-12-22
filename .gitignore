@@ -34,3 +34,6 @@ venv/
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
+
+# Design-check hook: keep its settings (config.json), not its cache
+web/.impeccable/hook.cache.json

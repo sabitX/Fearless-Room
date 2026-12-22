@@ -14,13 +14,13 @@ interface Props {
 
 export function PoolPanel({ teams, roles, series, unavailable }: Props) {
   return (
-    <Fold id="pools" title="Champion pools by role" hint="Both teams, what is still open">
+    <Fold id="pools" headingLevel={3} title="Champion pools by role" hint="Both teams, what is still open">
       <p className="muted small">
         Champions each team picked in the sample that are still open right now. Amber means {LOW_POOL} or fewer are left in that role.
       </p>
       <div className="pools">
         {teams.map((team) => (
-          <div key={team.name}>
+          <div key={team.name} className={team.ours ? 'pool-team ours' : 'pool-team theirs'}>
             <h3>
               {team.name} <span className="muted small">{team.ours ? 'my team' : 'opponent'}</span>
             </h3>

@@ -1,7 +1,7 @@
 // App.tsx - the main screen: loads the data, holds the shared settings
 // (my team, opponent, sample size, series plan) and shows one feature tab at a time.
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
 import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans, sampleWarning } from './lib/stats';
@@ -128,6 +128,18 @@ export default function App() {
   useEffect(() => {
     if (loaded) void Promise.allSettled([loadTendencies(), loadDraftRoom()]);
   }, [loaded]);
+
+  // A new page opens at its top, however it was opened (menu, button, link or Back).
+  // The browser would put Back at an old, half-loaded position instead, so it is told not to.
+  const shownTab = useRef(tab);
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  }, []);
+  useLayoutEffect(() => {
+    if (shownTab.current === tab) return;
+    shownTab.current = tab;
+    window.scrollTo(0, 0);
+  }, [tab]);
 
   // On a phone the tabs scroll sideways, so bring the open one into view.
   const tabsRef = useRef<HTMLElement>(null);
@@ -267,6 +279,12 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  /** Menu click. On the page already open, go back to its top (a new page does this by itself). */
+  function openPage(next: Tab) {
+    if (next === tab) window.scrollTo(0, 0);
+    setTab(next);
+  }
+
   const infoTab = INFO_TABS.find((t) => t === tab);
   const planning = tab !== 'home' && !infoTab; // the pages that use the team settings
 
@@ -280,12 +298,12 @@ export default function App() {
           <img src="./favicon.svg" alt="" width={32} height={32} />
         </a>
         <nav className="tabs" aria-label="Pages" ref={tabsRef}>
-          <button className={tab === 'home' ? 'active' : ''} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => setTab('home')}>
+          <button className={tab === 'home' ? 'active' : ''} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => openPage('home')}>
             <NavIcon page="home" />
             <span>Home</span>
           </button>
           {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+            <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => openPage(t.id)}>
               <NavIcon page={t.id} />
               <span>{t.label}</span>
             </button>
@@ -299,16 +317,24 @@ export default function App() {
             {planning ? (
               <>
                 <h1 className="sr-only">Fearless Room</h1>
-                <div className="scoreboard" aria-label="Series">
-                  <span className="sb-team">{myTeam}</span>
+                <div className="scoreboard" aria-label="Series score">
+                  <div className="sb-side sb-mine">
+                    <span className="sb-label">My team</span>
+                    <span className="sb-team">{myTeam}</span>
+                  </div>
                   <span className="sb-score" aria-label={`${ourWins} to ${theirWins}`}>
-                    {ourWins}<span aria-hidden="true">–</span>{theirWins}
+                    <span>{ourWins}</span>
+                    <span className="sb-dash" aria-hidden="true">–</span>
+                    <span>{theirWins}</span>
                   </span>
-                  <span className="sb-team">{opponent}</span>
+                  <div className="sb-side sb-them">
+                    <span className="sb-label">Opponent</span>
+                    <span className="sb-team">{opponent}</span>
+                  </div>
                   <span className="sb-state">
-                    {seriesOver ? <b>Final</b> : <><span className="sb-dot" aria-hidden="true" /><b>Game {series.length} live</b></>}
+                    {seriesOver ? <b>Final</b> : <><span className="live-dot" aria-hidden="true" /><b>Game {series.length} live</b></>}
                     <span aria-hidden="true">·</span>
-                    <span>{lockedCount} locked</span>
+                    <span><span className="mono">{lockedCount}</span> locked</span>
                   </span>
                 </div>
               </>
@@ -327,8 +353,8 @@ export default function App() {
           {inExample && example && planning && (
             <p className="example-note">
               <span>
-                <b>Example series:</b> {example.myTeam} vs {example.opponent}, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1 to 3 are filled in.{' '}
-                <span className="wide-only">Everything here uses only earlier games.</span>
+                <b>Example series:</b> {example.myTeam} vs {example.opponent}
+                <span className="wide-only">, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1 to 3 are filled in. Everything here uses only earlier games.</span>
               </span>
               <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>Start my own series</button>
             </p>
@@ -382,6 +408,9 @@ export default function App() {
                 <option value={0}>All games</option>
               </select>
             </label>
+            <span className="controls-note" title={`${opponent} games used for the opponent numbers`}>
+              Sample: <span className="mono">{opponentGames.length}</span> {opponent} {opponentGames.length === 1 ? 'game' : 'games'}
+            </span>
             <label>
               Series
               <select

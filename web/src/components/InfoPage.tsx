@@ -27,7 +27,7 @@ function Help({ isDemo }: { isDemo: boolean }) {
         <li>Choose your team and the opponent at the top of any planning page.</li>
         <li>Read how the opponent drafts in <a href="#tendencies">Opponent tendencies</a>.</li>
         <li>Open the <a href="#planner">Draft room</a> and set which side drafts first in Series options.</li>
-        <li>Type a champion, press Enter to choose it, then press Enter again or hold the button to lock it.</li>
+        <li>Type a champion, press Enter to choose it, then hold Enter (or hold the button) until the ring fills to lock it. A quick press never locks.</li>
         <li>After 20 steps, say who won. The 10 picks lock for the rest of the series and the next game opens.</li>
         <li>Print the <a href="#brief">Pre-match brief</a> for your players.</li>
         <li>In Series options, use Save file to keep the series or send it to another coach, who can open it with Open file.</li>
