@@ -59,6 +59,7 @@ interface Props {
   onSaveFile: () => void;
   onOpenFile: (file: File) => void;
   onExample: (() => void) | null; // open the example series; null when there is none
+  onOpenData: () => void; // open Match data, to load real GRID data in place of the demo
 }
 
 export function DraftRoom(props: Props) {
@@ -458,6 +459,11 @@ export function DraftRoom(props: Props) {
             {props.onExample && (
               <button className="btn btn-ghost btn-sm" onClick={props.onExample}>
                 See an example series
+              </button>
+            )}
+            {props.isDemo && (
+              <button className="link-btn" onClick={props.onOpenData}>
+                Load real data
               </button>
             )}
           </span>

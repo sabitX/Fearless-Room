@@ -410,7 +410,14 @@ export default function App() {
                 <b>Example series:</b> {example.myTeam} vs {example.opponent}
                 <span className="wide-only">, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1 to 3 are filled in. Everything here uses only earlier games.</span>
               </span>
-              <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>Start my own series</button>
+              <span className="example-note-actions">
+                {isDemo && (
+                  <button className="link-btn" onClick={() => setDataOpen(true)}>
+                    Load real data
+                  </button>
+                )}
+                <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>Start my own series</button>
+              </span>
             </p>
           )}
 
@@ -532,6 +539,7 @@ export default function App() {
             ourPool={ourPool}
             ourSampleSize={myGames.length}
             isDemo={isDemo}
+            onOpenData={() => setDataOpen(true)}
           />
         )}
         </Suspense>
