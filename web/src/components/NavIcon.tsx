@@ -2,7 +2,7 @@
 // the champion board, the four parts of a draft, the 5-against-5 slots, a ban slot, a reflection and the printed brief.
 // The part marked "accent" turns amber on the open page (see index.css), the colour the app uses for what is live.
 
-export type NavPage = 'home' | 'tendencies' | 'planner' | 'bans' | 'mirror' | 'brief';
+export type NavPage = 'home' | 'tendencies' | 'planner' | 'bans' | 'mirror' | 'brief' | 'tour';
 
 const DRAWINGS: Record<NavPage, { base: string; accent: string; dashed?: boolean }> = {
   // The champion board: open tiles, and one locked by Fearless (crossed out).
@@ -35,6 +35,11 @@ const DRAWINGS: Record<NavPage, { base: string; accent: string; dashed?: boolean
   brief: {
     base: 'M4.5 2.5h7.5l3.5 3.5v11.5h-11zM12 2.5V6h3.5M7 11h6.5M7 14h6.5',
     accent: 'M7 8h6.5',
+  },
+  // "New here?": a question mark in a circle.
+  tour: {
+    base: 'M10 2.5a7.5 7.5 0 110 15 7.5 7.5 0 010-15z',
+    accent: 'M7.8 7.8a2.3 2.3 0 114 1.5c-.9.6-1.8 1.1-1.8 2.3M10 14.2v.3',
   },
 };
 

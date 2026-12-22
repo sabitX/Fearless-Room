@@ -12,6 +12,8 @@ interface Props {
   roles: Record<string, string>;
   example: ExampleSeries | null;
   isDemo: boolean;
+  showDataStrip: boolean; // demo only: point to Match data
+  onOpenData: () => void;
   continueLabel: string; // the series in progress, '' when there is none
   onStart: () => void;
   onExample: () => void;
@@ -20,7 +22,7 @@ interface Props {
 const STEP_MS = 900; // time between games while the board plays
 const SAMPLE = 20;
 
-export function Home({ champions, roles, example, isDemo, continueLabel, onStart, onExample }: Props) {
+export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenData, continueLabel, onStart, onExample }: Props) {
   const reducedMotion = usePrefersReducedMotion();
   const last = example ? example.series.length - 1 : 0; // index of Game 4
   const [shown, setShown] = useState(reducedMotion ? last : 0);
@@ -116,6 +118,17 @@ export function Home({ champions, roles, example, isDemo, continueLabel, onStart
           );
         })}
       </section>
+
+      {showDataStrip && (
+        <p className="data-strip">
+          <span>
+            <b>You're seeing made-up teams.</b> Have the GRID files from the hackathon?
+          </span>
+          <button type="button" className="link-btn" onClick={onOpenData}>
+            Load real data →
+          </button>
+        </p>
+      )}
 
       <section className="how">
         <h2>How it works</h2>

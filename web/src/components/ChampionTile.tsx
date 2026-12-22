@@ -10,6 +10,7 @@
 import type { ButtonHTMLAttributes, Ref } from 'react';
 import type { TileState } from '../lib/tiles';
 import { BanGlyph, LockGlyph } from './Glyphs';
+import { InfoTip } from './InfoTip';
 
 interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   name: string;
@@ -27,10 +28,28 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'
 export function TileLegend({ picked = true }: { picked?: boolean }) {
   return (
     <ul className="tile-legend" aria-label="Tile key">
-      <li><ChampionTile static name="Open" /></li>
-      <li><ChampionTile static name="Locked" state="locked" /><span className="sr-only">: picked in an earlier game</span></li>
-      <li><ChampionTile static name="Banned" state="banned" /></li>
-      {picked && <li><ChampionTile static name="Picked" state="picked-blue" /></li>}
+      <li>
+        <InfoTip className="legend-btn" label={<ChampionTile static name="Open" />} title="Open">
+          <p>Can still be banned or picked in this game.</p>
+        </InfoTip>
+      </li>
+      <li>
+        <InfoTip className="legend-btn" label={<ChampionTile static name="Locked" state="locked" />} title="Locked by Fearless">
+          <p>Picked in an earlier game of this series, so neither team can pick it again. The tile says which game, for example G2.</p>
+        </InfoTip>
+      </li>
+      <li>
+        <InfoTip className="legend-btn" label={<ChampionTile static name="Banned" state="banned" />} title="Banned">
+          <p>Banned in this game. A ban lasts one game only, so it is open again in the next game.</p>
+        </InfoTip>
+      </li>
+      {picked && (
+        <li>
+          <InfoTip className="legend-btn" label={<ChampionTile static name="Picked" state="picked-blue" />} title="Picked">
+            <p>Picked in this game: a blue edge for the blue side, a coral edge for the red side. After the game it becomes locked.</p>
+          </InfoTip>
+        </li>
+      )}
     </ul>
   );
 }

@@ -11,12 +11,14 @@
     "backtest": "tsx scripts/backtest.ts",
     "backtest:draft": "tsx scripts/backtest-draft.ts",
     "backtest:win": "tsx scripts/backtest-win.ts",
+    "check:grid": "tsx scripts/check-grid-import.ts",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/chakra-petch": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "fzstd": "^0.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

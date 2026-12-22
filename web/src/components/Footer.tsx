@@ -28,7 +28,7 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
   },
 ];
 
-export function Footer({ isDemo }: { isDemo: boolean }) {
+export function Footer({ isDemo, onOpenData }: { isDemo: boolean; onOpenData: () => void }) {
   return (
     <footer className="site-foot no-print">
       <div className="foot-main">
@@ -59,7 +59,12 @@ export function Footer({ isDemo }: { isDemo: boolean }) {
       </div>
       {isDemo && (
         <p className="foot-demo">
-          <b>Demo version:</b> all teams and matches here are made up, because GRID match data can't be published.
+          <b>Demo version:</b> all teams and matches here are made up, because GRID match data can't be published. Have the
+          GRID files?{' '}
+          <button type="button" className="link-btn" onClick={onOpenData}>
+            Load real data
+          </button>
+          .
         </p>
       )}
       <div className="foot-legal">

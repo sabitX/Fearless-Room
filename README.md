@@ -26,15 +26,19 @@ In Fearless draft, a champion picked in one game of a series cannot be picked ag
 | | **Data warnings** | Says when a team's last game is more than 180 days older than the newest game in the data, or when there are few games to go on. Older teams are grouped apart in the menus. |
 | | **Saved series** | The series is kept in your own browser, so a refresh does not lose it. The app asks before clearing a draft. |
 | | **Share a series** | **Save file** puts the series on your computer. **Open file** opens it again, also on another coach's computer with the same match data. Nothing is uploaded. |
+| | **Match data** | In the top bar: shows the data in use (games, series, leagues, dates). Drop the GRID `lol` folder on its box, or click **Choose folder**, and it reads the GRID starter files (`series.csv` and the `.jsonl.zst` feeds) **in the browser**, in about a minute for all 745 series, and every page then uses those games. Nothing is uploaded. New series work the same way: add their files and load the folder again. A ready-made `stats.json` can be loaded too, and **Remove loaded data** goes back. On the demo, **Load real data** on the home page opens it. |
+| | **New here?** | The question mark at the bottom of the menu starts a one-minute guided tour: it opens each page, lights up its main part and explains it in a sentence or two. First-time visitors are offered it once. |
 
 ## How it works
 
 ```
 GRID League feeds (.jsonl.zst)  ──►  scripts/build_stats.py  ──►  web/public/data/stats.json  ──►  React app
+                                └──►  "Match data" in the browser (same steps)  ──►  ┘
 ```
 
 1. **`scripts/build_stats.py`** streams each GRID series file, keeps the last full state snapshot (GRID's final box score) and writes one small JSON file with, for each game: teams, patch, game number in the series, every pick and ban in order, and the winner.
-2. **The web app** (`web/`, React + TypeScript + Vite) loads that file. All the maths is in `web/src/lib/`, written as small pure functions.
+2. **Or in the browser:** "Match data" in the top bar does the same steps in TypeScript (`web/src/lib/gridImport.ts`). The `.zst` files are unpacked with [fzstd](https://github.com/101arrowz/fzstd), a small MIT-licensed decoder, by a few background workers. The result is kept in the browser's IndexedDB; nothing is sent anywhere. On the 745 starter series it gives **exactly the same file** as the Python script, every game and every role: `npm run check:grid` (in `web`) runs the browser code on the real files and compares.
+3. **The web app** (`web/`, React + TypeScript + Vite) uses, in this order: data loaded in the browser, then `stats.json`, then the demo file. All the maths is in `web/src/lib/`, written as small pure functions, and it is worked out again from the games each time, so newer games need no code change.
 
 ### Champion roles (how we work them out)
 
@@ -61,19 +65,25 @@ web/src/
   lib/champions.ts     the full champion list and the name search
   lib/session.ts       keeps the series in the browser (localStorage), and the series file
   lib/example.ts       finds the past series shown as the example
-  lib/loadData.ts      loads stats.json, falls back to the demo file
+  lib/loadData.ts      picks the data: loaded in the browser, else stats.json, else the demo file
+  lib/gridImport.ts    the build_stats.py steps in TypeScript (series.csv, final states, games, roles)
+  lib/gridFeed.ts      unpacks one .jsonl.zst feed piece by piece (fzstd)
+  lib/gridLoad.ts      shares the feeds among background workers (gridWorker.ts)
+  lib/dataStore.ts     keeps loaded data in the browser (IndexedDB)
+  lib/matchData.ts     the facts about the data in use, and reading a dropped folder
   lib/hooks.ts         usePrefersReducedMotion, useCountdown, useHashTab
   lib/tiles.ts         the champion tile states (open, locked, banned, picked) and short panel summaries
   components/          one file per feature, plus the draft room's parts
                        (Home, SideColumn, ChampionGrid, ChampionTile, DraftTimer, ScoutCard, LockBar, HoldButton, BanPlan, FearlessRing, PoolPanel, SavePanel, GuessPanel),
                        Glyphs (small drawings: lock, ban, pause...),
                        Fold (a panel that opens and closes), ScoreTable (the parts of each ban score),
-                       Footer, and InfoPage (help, terms of use, privacy)
+                       MatchData (the data in use, and loading GRID data), Footer, and InfoPage (help, terms of use, privacy)
   App.tsx              shared settings and the tabs
 web/scripts/
   backtest.ts          checks the ban score against real past drafts
   backtest-draft.ts    checks the next-step guesses and "Use now or save"
   backtest-win.ts      tunes and tests live win chance on earlier games
+  check-grid-import.ts proves the browser import gives the same file as build_stats.py
 ```
 
 ### The ban score
@@ -198,9 +208,11 @@ Open http://localhost:5173. To print the brief, open **Pre-match brief** and cli
 
 **No GRID data?** The app falls back to `web/public/data/demo-stats.json` (four made-up teams, random drafts) and says so in the footer. Rebuild it with `python scripts/make_demo_data.py`.
 
+**Without Python:** open the app (also the [public demo](https://sabitx.github.io/Fearless-Room/)), click **Match data** in the top bar (on the demo also **Load real data** on the home page) and drop the `lol` folder of the GRID starter on the box. It is read in your browser in about a minute and kept there until you click **Remove loaded data**.
+
 ## Data and licence
 
-- The GRID data is licensed for this hackathon only. **It is never committed here**, and neither is anything made from it: `.gitignore` excludes `*.zst`, `*.jsonl`, the starter repo folder and `web/public/data/stats.json`.
+- The GRID data is licensed for this hackathon only. **It is never committed here or hosted**, and neither is anything made from it ("Match data" reads it only in the visitor's own browser): `.gitignore` excludes `*.zst`, `*.jsonl`, the starter repo folder and `web/public/data/stats.json`.
 - Check before every push (should print nothing):
   ```bash
   git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter|(^|/)stats\.json$'

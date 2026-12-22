@@ -4,6 +4,9 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Game, GameDraft } from './types';
 import { loadData } from './lib/loadData';
+import { loadNote, type LoadedInfo } from './lib/dataStore';
+import { dataFacts } from './lib/matchData';
+import { MatchDataControl, MatchDataDialog } from './components/MatchData';
 import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans, sampleWarning } from './lib/stats';
 import { allChampions, USUAL_ROLES } from './lib/champions';
 import { loadSession, parseSession, saveSession, seriesFile, seriesFileName, type Session } from './lib/session';
@@ -12,6 +15,7 @@ import { findExampleSeries } from './lib/example';
 import { Home } from './components/Home';
 import { Footer } from './components/Footer';
 import { NavIcon } from './components/NavIcon';
+import { Tour, type TourPage } from './components/Tour';
 import { HomeHeader } from './components/HomeHeader';
 import { InfoPage, type InfoTab } from './components/InfoPage';
 import { hasProgress, newGameDraft } from './lib/draft';
@@ -37,6 +41,15 @@ const TABS: { id: Exclude<Tab, InfoTab | 'home'>; label: string }[] = [
 
 const INFO_TABS: InfoTab[] = ['help', 'terms', 'privacy'];
 const TAB_IDS: Tab[] = ['home', ...TABS.map((t) => t.id), ...INFO_TABS];
+const TOUR_SEEN = 'fearless-room-tour'; // set once the tour was started or turned down
+
+function tourSeen(): boolean {
+  try {
+    return localStorage.getItem(TOUR_SEEN) !== null;
+  } catch {
+    return true; // storage blocked: do not offer it on every visit
+  }
+}
 
 /** Teams with recent games first, so a team from last year is never the default. */
 function sortTeams(games: Game[]): { recent: string[]; older: string[] } {
@@ -67,8 +80,13 @@ export default function App() {
   const [allGames, setGames] = useState<Game[]>([]);
   const [roles, setRoles] = useState<Record<string, string>>({});
   const [isDemo, setIsDemo] = useState(false);
+  const [loadedInfo, setLoadedInfo] = useState<LoadedInfo | null>(null); // data the coach loaded (Match data)
+  const [dataOpen, setDataOpen] = useState(() => loadNote() !== ''); // open again after a load, to confirm it
   const [error, setError] = useState('');
   const [tab, setTab] = useHashTab<Tab>(TAB_IDS, 'home');
+  const [tourStep, setTourStep] = useState<number | null>(null); // the "New here?" tour, open at this step
+  const [tourOffer, setTourOffer] = useState(() => !tourSeen()); // first visit: offer the tour
+  const tourGoTo = useCallback((page: TourPage) => setTab(page), [setTab]);
   const [myTeam, setMyTeam] = useState('');
   const [opponent, setOpponent] = useState('');
   const [sample, setSample] = useState(20); // last N games of the opponent (0 = all)
@@ -96,10 +114,11 @@ export default function App() {
   // --- Load data once when the page opens ------------------------------------
   useEffect(() => {
     loadData()
-      .then(({ stats, isDemo }) => {
+      .then(({ stats, isDemo, loaded }) => {
         setGames(stats.games);
         setRoles({ ...USUAL_ROLES, ...stats.roles });
         setIsDemo(isDemo);
+        setLoadedInfo(loaded);
         const { recent, older } = sortTeams(stats.games);
         const teams = [...recent, ...older];
 
@@ -171,6 +190,7 @@ export default function App() {
   const example = useMemo(() => findExampleSeries(allGames), [allGames]);
   // The example only uses games played before it, so it cannot "know" the result.
   const games = inExample && example ? example.gamesBefore : allGames;
+  const facts = useMemo(() => dataFacts(allGames), [allGames]); // all the data, not just the example's earlier games
   const opponentGames = useMemo(() => gamesOf(games, opponent, sample), [games, opponent, sample]);
   const pool = useMemo(() => championPool(opponentGames, opponent), [opponentGames, opponent]);
   const myGames = useMemo(() => gamesOf(games, myTeam, sample), [games, myTeam, sample]);
@@ -279,6 +299,32 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  /** "New here?": the guided tour. With no series in progress it opens the example series,
+   *  so the draft room shows a real Fearless situation (locked champions) instead of an empty board. */
+  function startTour() {
+    if (!unsavedWork && example) {
+      setInExample(true);
+      setPractice(false);
+      setMyTeam(example.myTeam);
+      setOpponent(example.opponent);
+      setGamesInSeries(5);
+      setSample(20);
+      setSavedBanPlan(null);
+      setSeries(example.series);
+    }
+    markTourSeen();
+    setTourOffer(false);
+    setTourStep(0);
+  }
+
+  function markTourSeen() {
+    try {
+      localStorage.setItem(TOUR_SEEN, '1');
+    } catch {
+      // storage blocked: the offer just shows again next time
+    }
+  }
+
   /** Menu click. On the page already open, go back to its top (a new page does this by itself). */
   function openPage(next: Tab) {
     if (next === tab) window.scrollTo(0, 0);
@@ -286,6 +332,9 @@ export default function App() {
   }
 
   const infoTab = INFO_TABS.find((t) => t === tab);
+  const dataSource = loadedInfo ? 'loaded' : isDemo ? 'demo' : 'built';
+  const confirmReplace = () =>
+    !unsavedWork || window.confirm('Your series in progress is cleared if its teams are not in the new data. Continue?');
   const planning = tab !== 'home' && !infoTab; // the pages that use the team settings
 
   if (error) return <main className="error">{error}</main>;
@@ -310,6 +359,10 @@ export default function App() {
           ))}
           <span className="tab-line" aria-hidden="true" />
         </nav>
+        <button className="side-tour" aria-label="New here? Take a short tour" onClick={startTour}>
+          <NavIcon page="tour" />
+          <span>New here?</span>
+        </button>
       </aside>
       <main>
         <header className="no-print">
@@ -337,6 +390,7 @@ export default function App() {
                     <span><span className="mono">{lockedCount}</span> locked</span>
                   </span>
                 </div>
+                <MatchDataControl className="wide-only" source={dataSource} facts={facts} fromFile={loadedInfo?.from === 'file'} onOpen={() => setDataOpen(true)} />
               </>
             ) : (
               <HomeHeader
@@ -425,6 +479,7 @@ export default function App() {
                 <option value={5}>Best of 5</option>
               </select>
             </label>
+            <MatchDataControl className="phone-only" source={dataSource} facts={facts} fromFile={loadedInfo?.from === 'file'} onOpen={() => setDataOpen(true)} />
           </div>}
 
           {planning && (warnings.opponent || warnings.myTeam) && (
@@ -441,6 +496,8 @@ export default function App() {
             roles={roles}
             example={example}
             isDemo={isDemo}
+            showDataStrip={isDemo}
+            onOpenData={() => setDataOpen(true)}
             continueLabel={unsavedWork ? `${myTeam} vs ${opponent}, Game ${series.length}` : ''}
             onStart={startPlanning}
             onExample={openExample}
@@ -506,7 +563,40 @@ export default function App() {
           />
         )}
         {infoTab && <InfoPage page={infoTab} isDemo={isDemo} />}
-        <Footer isDemo={isDemo} />
+        <Footer isDemo={isDemo} onOpenData={() => setDataOpen(true)} />
+        <MatchDataDialog
+          open={dataOpen}
+          onClose={() => setDataOpen(false)}
+          source={dataSource}
+          facts={facts}
+          loaded={loadedInfo}
+          confirmReplace={confirmReplace}
+        />
+        {tourOffer && tab === 'home' && tourStep === null && !dataOpen && (
+          <aside className="tour-offer no-print" aria-label="Tour">
+            <p>
+              <strong>New here?</strong> Take a one-minute tour of Fearless Room.
+            </p>
+            <div className="tour-offer-actions">
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  markTourSeen();
+                  setTourOffer(false);
+                }}
+              >
+                No thanks
+              </button>
+              <button type="button" className="btn btn-amber btn-sm" onClick={startTour}>
+                Start the tour
+              </button>
+            </div>
+          </aside>
+        )}
+        {tourStep !== null && (
+          <Tour step={tourStep} page={tab} onStep={setTourStep} onClose={() => setTourStep(null)} goTo={tourGoTo} />
+        )}
       </main>
     </div>
   );

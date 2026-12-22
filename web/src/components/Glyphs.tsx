@@ -1,4 +1,4 @@
-// Glyphs.tsx - the small drawings used across the app: lock, ban, won, lost, pause, play, grip, undo.
+// Glyphs.tsx - the small drawings used across the app: lock, ban, won, lost, pause, play, grip, undo, folder.
 // Our own shapes in the text colour (currentColor), so the CSS decides the colour.
 
 interface GlyphProps {
@@ -82,6 +82,16 @@ export function ChevronGlyph({ className = 'glyph', size = 14, up = false }: Gly
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
       <path d={up ? 'M3 9l4-4 4 4' : 'M3 5l4 4 4-4'} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A folder: where match data files go. */
+export function FolderGlyph({ className = 'glyph', size = 28 }: GlyphProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
+      <path d="M3 8.5a2 2 0 012-2h5.6l2.4 2.6H23a2 2 0 012 2V21a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M14 18.5v-6M11.2 15l2.8-2.8 2.8 2.8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

@@ -22,6 +22,13 @@ function Help({ isDemo }: { isDemo: boolean }) {
     <>
       <h2>Help and questions</h2>
 
+      <h3>New to Fearless Room?</h3>
+      <p>
+        Click <strong>New here?</strong>, the question mark at the bottom of the menu. A one-minute tour opens each page,
+        lights up its main part and explains it. Use Next and Back, or the arrow keys, and press Esc to stop at any
+        time. Anywhere in the app, click a tile, step or count to see what it means.
+      </p>
+
       <h3>Plan a series</h3>
       <ol>
         <li>Choose your team and the opponent at the top of any planning page.</li>
@@ -103,6 +110,28 @@ function Help({ isDemo }: { isDemo: boolean }) {
           : 'Yes. This copy has GRID match data loaded, so please do not publish it.'}
       </p>
 
+      <h3>How do I use real GRID data, or newer games?</h3>
+      <ol>
+        <li>
+          <b>Get the data.</b> League of Legends match data comes from <a href="https://grid.gg">GRID</a>, the official
+          esports data provider. Your organisation needs its own GRID data licence; Fearless Room does not supply data.
+        </li>
+        <li>
+          <b>Prepare one folder.</b> It holds <code>series.csv</code>, with one row per series (series_id, event,
+          scheduled_start, teams, file), and the <code>.jsonl.zst</code> event feed of each series named in it.
+        </li>
+        <li>
+          <b>Load it.</b> Click Match data in the top bar of any planning page (in the demo, also Load real data on the home
+          page). Drop the folder on the box, or click Choose folder. About 750 series take a minute. The files are read in
+          your browser and never uploaded.
+        </li>
+        <li>
+          <b>Keep it current.</b> After new matches, add their feeds and rows to <code>series.csv</code> and load the folder
+          again. The new data replaces the old and stays in this browser until you click Remove loaded data.
+        </li>
+      </ol>
+      <p>A stats.json file made by the project's build script can be loaded too: click Load a stats.json instead.</p>
+
       <h3>Something is wrong, or you have an idea</h3>
       <p>
         <a href={ISSUES}>Report it on GitHub</a>. Say what you did, what you expected and what happened. You need a free
@@ -116,7 +145,7 @@ function Terms() {
   return (
     <>
       <h2>Terms of use</h2>
-      <p className="muted small">Last updated 21 December 2026</p>
+      <p className="muted small">Last updated 22 December 2026</p>
 
       <h3>Using Fearless Room</h3>
       <p>Fearless Room is free and needs no account. It is a hackathon project, so it may change or stop at any time.</p>
@@ -130,7 +159,8 @@ function Terms() {
       <h3>Match data</h3>
       <p>
         Match data is provided by GRID and licensed for the hackathon only. Do not copy it from a version that has it loaded,
-        publish it or sell it. The public demo has only made-up teams.
+        publish it or sell it. The public demo has only made-up teams. If you load GRID files yourself, they are read only in
+        your browser, and you are responsible for having the right to use them.
       </p>
 
       <h3>Code</h3>
@@ -152,7 +182,7 @@ function Privacy() {
   return (
     <>
       <h2>Privacy</h2>
-      <p className="muted small">Last updated 21 December 2026</p>
+      <p className="muted small">Last updated 22 December 2026</p>
 
       <h3>What we collect</h3>
       <p>Nothing. There are no accounts, no cookies, no ads and no visitor tracking in the app.</p>
@@ -162,9 +192,18 @@ function Privacy() {
         Your teams, drafts and ban order are saved in this browser, so a refresh does not lose them. They are not sent
         anywhere. Other people using the same browser can see them. Save file puts a copy of your series on your computer. It is shared only if you send it to someone.
       </p>
+      <p>
+        If you load GRID files in Match data, they are read on your computer and are not uploaded, even though your
+        browser may call it uploading. Only the games taken from them (teams, picks, bans and results) are kept, in this
+        browser's storage.
+      </p>
+      <p>This browser also remembers whether you have seen the New here? tour, so it is offered only once.</p>
 
       <h3>How to delete it</h3>
-      <p>New series clears the draft. To remove everything, clear this site's data in your browser settings.</p>
+      <p>
+        New series clears the draft. Remove loaded data, in Match data, deletes the match data you loaded. To remove
+        everything, clear this site's data in your browser settings.
+      </p>
 
       <h3>Other services</h3>
       <p>

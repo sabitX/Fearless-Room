@@ -4,6 +4,7 @@
 import { draftOrder, type Side } from '../lib/draft';
 import { LOW_POOL, type RolePool } from '../lib/stats';
 import { BanGlyph } from './Glyphs';
+import { InfoTip } from './InfoTip';
 
 const SHORT_ROLE: Record<string, string> = { Top: 'TOP', Jungle: 'JNG', Mid: 'MID', Bot: 'BOT', Support: 'SUP' };
 
@@ -41,14 +42,30 @@ export function SideColumn({ side, teamName, isMyTeam, pools, slots, roles, firs
         <div className="label">Still open by role</div>
         <ul className="role-counts">
           {pools.map((r) => (
-            <li
-              key={r.role}
-              className={r.open.length <= LOW_POOL ? 'low' : ''}
-              title={`${r.role}: ${r.open.length} of ${r.total} open${r.open.length > 0 ? ` (${r.open.join(', ')})` : ''}`}
-            >
-              <b className="mono">{r.open.length}</b>
-              <span>{SHORT_ROLE[r.role] ?? r.role}</span>
-              <span className="sr-only">{` ${r.role}, of ${r.total}`}</span>
+            <li key={r.role}>
+              <InfoTip
+                className={r.open.length <= LOW_POOL ? 'role-count low' : 'role-count'}
+                label={
+                  <>
+                    <b className="mono">{r.open.length}</b>
+                    <span>{SHORT_ROLE[r.role] ?? r.role}</span>
+                    <span className="sr-only">{` ${r.role}, of ${r.total}`}</span>
+                  </>
+                }
+                title={`${teamName}, ${r.role}: ${r.open.length} of ${r.total} open`}
+              >
+                <p>
+                  {teamName} played {r.total} {r.role} {r.total === 1 ? 'champion' : 'champions'} in the sample games.{' '}
+                  {r.open.length} {r.open.length === 1 ? 'is' : 'are'} still open in this game: not locked by Fearless, and not
+                  banned or picked yet.
+                </p>
+                {r.open.length > 0 && (
+                  <p>
+                    <b>Open:</b> {r.open.join(', ')}
+                  </p>
+                )}
+                {r.open.length <= LOW_POOL && <p>Amber: {LOW_POOL} or fewer left, so this role is running out of options.</p>}
+              </InfoTip>
             </li>
           ))}
         </ul>
