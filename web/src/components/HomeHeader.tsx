@@ -67,7 +67,12 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
 
       <ul className="head-tiles" aria-label="Newest champions in this series">
         {tiles.length === 0
-          ? Array.from({ length: MAX_TILES }, (_, i) => <li key={i} className="head-tile empty" aria-hidden="true" />)
+          ? (
+              <li className="head-tile empty">
+                <LockMark />
+                Start a series: your picks, bans and locked champions show here.
+              </li>
+            )
           : tiles.map((t) => (
               <li key={`${t.kind}-${t.champion}`} className={`head-tile ${t.kind}`} title={`${t.champion}, ${TILE_WORDS[t.kind]} Game ${t.game}`}>
                 <span className="tile-name">{t.champion}</span>
