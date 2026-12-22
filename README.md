@@ -1,5 +1,7 @@
 # Fearless Room
 
+<p align="center"><img src="web/public/logo.jpg" alt="Fearless Room logo" width="480"></p>
+
 **Draft prep for Fearless best-of series in League of Legends.**
 Entry for Category 2 (League of Legends coaching) of the Cloud9 x JetBrains *Sky's the Limit* hackathon.
 
@@ -217,7 +219,7 @@ Open http://localhost:5173. To print the brief, open **Pre-match brief** and cli
   ```bash
   git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter|(^|/)stats\.json$'
   ```
-- The app shows champion **names only**, in text tiles: no Riot images or art. The logo is our own drawing (`web/public/favicon.svg`).
+- The app shows champion **names only**, in text tiles: no Riot images or art. The Fearless Room logo was made for this project and uses no Riot art (`web/public/logo.jpg`; the icons are cut from it).
 - Fonts (Chakra Petch, Barlow, JetBrains Mono) are open-licence fonts bundled through `@fontsource`, so the app needs no internet at a venue.
 - Accessibility: every control is a real button or input. To lock a ban or pick, hold the button (mouse, touch, or Enter/Space) for 0.7 seconds; a ring shows the progress and letting go early cancels. A screen reader's plain click opens a small Confirm / Cancel box instead, so it can still lock in two steps. The ban plan can be reordered with the arrow keys. With "reduce motion" switched on, the timer starts paused and the animations are off.
 - Code: [MIT](LICENSE). Match data provided by GRID. Fearless Room isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

@@ -40,7 +40,7 @@ export function Footer({ isDemo, dataLine, onOpenData }: Props) {
       <div className="foot-main">
         <div className="foot-about">
           <a className="foot-brand" href="#home" onClick={() => window.scrollTo(0, 0)}>
-            <img src="./favicon.svg" alt="" width={28} height={28} />
+            <img src="./logo-mark.png" alt="" width={32} height={32} />
             <span className="brand-name">FEARLESS ROOM</span>
           </a>
           <p>Plan every pick and ban of a Fearless series.</p>

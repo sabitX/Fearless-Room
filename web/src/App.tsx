@@ -394,7 +394,7 @@ export default function App() {
     <div className="shell">
       <aside className="sidebar no-print">
         <a className="side-logo" href="#home" aria-label="Fearless Room, home">
-          <img src="./favicon.svg" alt="" width={32} height={32} />
+          <img src="./logo-mark.png" alt="" width={40} height={40} />
         </a>
         <nav className="tabs" aria-label="Pages" ref={tabsRef}>
           <button className={tab === 'home' ? 'active' : ''} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => openPage('home')}>
