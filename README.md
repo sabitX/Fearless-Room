@@ -204,7 +204,7 @@ Open http://localhost:5173. To print the brief, open **Pre-match brief** and cli
   git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter|(^|/)stats\.json$'
   ```
 - The app shows champion **names and initials only**: no Riot images or art. The logo is our own drawing (`web/public/favicon.svg`).
-- Fonts (Chakra Petch, Inter, JetBrains Mono) are open-licence fonts bundled through `@fontsource`, so the app needs no internet at a venue.
+- Fonts (Chakra Petch, Barlow, JetBrains Mono) are open-licence fonts bundled through `@fontsource`, so the app needs no internet at a venue.
 - Accessibility: every control is a real button or input, Enter/Space locks a pick, and with "reduce motion" switched on the timer starts paused and the animations are off.
 - Code: [MIT](LICENSE). Match data provided by GRID. Fearless Room isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 

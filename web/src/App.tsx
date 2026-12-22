@@ -134,14 +134,16 @@ export default function App() {
     tabsRef.current?.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [tab, loaded]);
 
-  // The amber line under the menu slides to the open page. Measured again when the menu changes size.
+  // A soft box slides behind the open page in the menu. Measured again when the menu changes size.
   useEffect(() => {
     const nav = tabsRef.current;
     if (!nav) return;
     const place = () => {
       const active = nav.querySelector<HTMLElement>('.active');
       nav.style.setProperty('--line-x', `${active?.offsetLeft ?? 0}px`);
-      nav.style.setProperty('--line-w', String(active?.offsetWidth ?? 0));
+      nav.style.setProperty('--line-y', `${active?.offsetTop ?? 0}px`);
+      nav.style.setProperty('--line-w', `${active?.offsetWidth ?? 0}px`);
+      nav.style.setProperty('--line-h', `${active?.offsetHeight ?? 0}px`);
     };
     place();
     const observer = new ResizeObserver(place);
@@ -161,6 +163,12 @@ export default function App() {
   const myGames = useMemo(() => gamesOf(games, myTeam, sample), [games, myTeam, sample]);
   const ourPool = useMemo(() => championPool(myGames, myTeam), [myGames, myTeam]);
   const currentGameLocked = lockedBefore(series, series.length - 1);
+  // The scoreboard at the top: series score, which game is live, how many champions Fearless has locked.
+  const winsNeeded = Math.ceil(gamesInSeries / 2);
+  const ourWins = series.filter((g) => g.result === 'won').length;
+  const theirWins = series.filter((g) => g.result === 'lost').length;
+  const seriesOver = ourWins >= winsNeeded || theirWins >= winsNeeded;
+  const lockedCount = seriesOver ? lockedBefore(series, series.length).size : currentGameLocked.size;
   const currentGameLockedKey = [...currentGameLocked.keys()].sort().join('\u0000');
   const suggestedBanPlan = useMemo(
     () =>
@@ -265,182 +273,206 @@ export default function App() {
   if (allGames.length === 0) return <main>Loading data...</main>;
 
   return (
-    <main>
-      <header className="no-print">
-        <div className="topbar">
-          <a className="brand" href="#home">
-            <img src="./favicon.svg" alt="" width={32} height={32} />
-            {/* The home page has its own h1, so the name is only a heading on the other pages. */}
-            {tab === 'home' ? <span className="brand-name">FEARLESS ROOM</span> : <h1 className="brand-name">FEARLESS ROOM</h1>}
-          </a>
-          <nav className="tabs" aria-label="Pages" ref={tabsRef}>
-            <button className={tab === 'home' ? 'active' : ''} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => setTab('home')}>
-              <NavIcon page="home" />
-              Home
-            </button>
-            {TABS.map((t) => (
-              <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-                <NavIcon page={t.id} />
-                {t.label}
-              </button>
-            ))}
-            <span className="tab-line" aria-hidden="true" />
-          </nav>
-        </div>
-        {inExample && example && planning && (
-          <p className="example-note">
-            <span>
-              <b>Example series:</b> {example.myTeam} vs {example.opponent}, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1 to 3 are filled in.{' '}
-              <span className="wide-only">Everything here uses only earlier games.</span>
-            </span>
-            <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>Start my own series</button>
-          </p>
-        )}
-
-        {/* Shared settings used by every feature */}
-        {planning && (
-          <button className="btn btn-ghost settings-toggle" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
-            <span>{myTeam} vs {opponent}</span>
-            <span className="c-amber">{settingsOpen ? 'Close' : 'Change'}</span>
+    <div className="shell">
+      <aside className="sidebar no-print">
+        <a className="side-logo" href="#home" aria-label="Fearless Room, home">
+          <img src="./favicon.svg" alt="" width={32} height={32} />
+        </a>
+        <nav className="tabs" aria-label="Pages" ref={tabsRef}>
+          <button className={tab === 'home' ? 'active' : ''} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => setTab('home')}>
+            <NavIcon page="home" />
+            <span>Home</span>
           </button>
-        )}
-        {planning && <div className={settingsOpen ? 'controls open' : 'controls'}>
-          <label>
-            My team
-            <select
-              value={myTeam}
-              onChange={(e) => {
-                if (!okToClear()) return;
-                const nextMyTeam = e.target.value;
-                setMyTeam(nextMyTeam);
-                if (nextMyTeam === opponent) setOpponent(myTeam);
-                restart();
-              }}
-            >
-              <TeamOptions teams={teams} />
-            </select>
-          </label>
-          <label>
-            Opponent
-            <select
-              value={opponent}
-              onChange={(e) => {
-                if (!okToClear()) return;
-                setOpponent(e.target.value);
-                restart(); // a new opponent means a new series
-              }}
-            >
-              <TeamOptions teams={teams} except={myTeam} />
-            </select>
-          </label>
-          <label>
-            Sample
-            <select
-              value={sample}
-              onChange={(e) => setSample(Number(e.target.value))}
-            >
-              <option value={10}>Last 10 games</option>
-              <option value={20}>Last 20 games</option>
-              <option value={50}>Last 50 games</option>
-              <option value={0}>All games</option>
-            </select>
-          </label>
-          <label>
-            Series
-            <select
-              value={gamesInSeries}
-              onChange={(e) => {
-                if (!okToClear()) return;
-                setGamesInSeries(Number(e.target.value));
-                restart();
-              }}
-            >
-              <option value={3}>Best of 3</option>
-              <option value={5}>Best of 5</option>
-            </select>
-          </label>
-        </div>}
-
-        {planning && (warnings.opponent || warnings.myTeam) && (
-          <div className="data-warning" role="status">
-            {warnings.opponent && <p>{warnings.opponent}</p>}
-            {warnings.myTeam && <p>{warnings.myTeam}</p>}
+          {TABS.map((t) => (
+            <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+              <NavIcon page={t.id} />
+              <span>{t.label}</span>
+            </button>
+          ))}
+          <span className="tab-line" aria-hidden="true" />
+        </nav>
+      </aside>
+      <main>
+        <header className="no-print">
+          <div className="topbar">
+            {planning ? (
+              <>
+                <h1 className="sr-only">Fearless Room</h1>
+                <div className="scoreboard" aria-label="Series">
+                  <span className="sb-team">{myTeam}</span>
+                  <span className="sb-score" aria-label={`${ourWins} to ${theirWins}`}>
+                    {ourWins}<span aria-hidden="true">–</span>{theirWins}
+                  </span>
+                  <span className="sb-team">{opponent}</span>
+                  <span className="sb-state">
+                    {seriesOver ? <b>Final</b> : <><span className="sb-dot" aria-hidden="true" /><b>Game {series.length} live</b></>}
+                    <span aria-hidden="true">·</span>
+                    <span>{lockedCount} locked</span>
+                  </span>
+                </div>
+              </>
+            ) : (
+              <a className="brand" href="#home">
+                {/* The home page has its own h1, so the name is only a heading on the other pages. */}
+                {tab === 'home' ? <span className="brand-name">FEARLESS ROOM</span> : <h1 className="brand-name">FEARLESS ROOM</h1>}
+              </a>
+            )}
           </div>
-        )}
-      </header>
+          {inExample && example && planning && (
+            <p className="example-note">
+              <span>
+                <b>Example series:</b> {example.myTeam} vs {example.opponent}, {isDemo ? 'made-up' : `played on ${example.date}`}. Games 1 to 3 are filled in.{' '}
+                <span className="wide-only">Everything here uses only earlier games.</span>
+              </span>
+              <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>Start my own series</button>
+            </p>
+          )}
 
-      {tab === 'home' && (
-        <Home
-          champions={champions}
-          roles={roles}
-          example={example}
-          isDemo={isDemo}
-          continueLabel={unsavedWork ? `${myTeam} vs ${opponent}, Game ${series.length}` : ''}
-          onStart={startPlanning}
-          onExample={openExample}
-        />
-      )}
-      <Suspense fallback={<p className="muted page-loading">Loading...</p>}>
-      {tab === 'tendencies' && <Tendencies key={opponent} opponent={opponent} allGames={games} sample={sample} />}
-      {tab === 'planner' && (
-        <DraftRoom
-          key={draftKey}
-          myTeam={myTeam}
-          opponent={opponent}
-          series={series}
-          setSeries={updateSeries}
-          banPlan={banPlan}
-          setBanPlan={updateBanPlan}
-          resetBanPlan={savedBanPlan ? () => setSavedBanPlan(null) : null}
-          onNewSeries={newSeriesByCoach}
-          onSaveFile={saveSeriesFile}
-          onOpenFile={openSeriesFile}
-          onExample={example ? openExample : null}
-          inExample={inExample}
-          practice={practice}
-          setPractice={setPractice}
-          fileError={seriesFileError}
-          gamesInSeries={gamesInSeries}
-          champions={champions}
-          roles={roles}
-          allGames={games}
-          opponentGames={opponentGames}
-          opponentPool={pool}
-          ourPool={ourPool}
-          ourSampleSize={myGames.length}
-          isDemo={isDemo}
-        />
-      )}
-      </Suspense>
-      {tab === 'bans' && (
-        <BanSuggestions
-          opponent={opponent}
-          series={series}
-          gamesInSeries={gamesInSeries}
-          allGames={games}
-          roles={roles}
-          sampleSize={opponentGames.length}
-        />
-      )}
-      {tab === 'mirror' && (
-        <Mirror myTeam={myTeam} opponent={opponent} allGames={games} roles={roles} sample={sample} series={series} />
-      )}
-      {tab === 'brief' && (
-        <PrintBrief
-          myTeam={myTeam}
-          opponent={opponent}
-          allGames={games}
-          roles={roles}
-          opponentGames={opponentGames}
-          ourPool={ourPool}
-          warning={warnings.opponent}
-          series={series}
-          banPlan={banPlan}
-          gamesInSeries={gamesInSeries}
-        />
-      )}
-      {infoTab && <InfoPage page={infoTab} isDemo={isDemo} />}
-      <Footer isDemo={isDemo} />
-    </main>
+          {/* Shared settings used by every feature */}
+          {planning && (
+            <button className="btn btn-ghost settings-toggle" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
+              <span>Teams, sample and series</span>
+              <span className="c-amber">{settingsOpen ? 'Close' : 'Change'}</span>
+            </button>
+          )}
+          {planning && <div className={settingsOpen ? 'controls open' : 'controls'}>
+            <label>
+              My team
+              <select
+                value={myTeam}
+                onChange={(e) => {
+                  if (!okToClear()) return;
+                  const nextMyTeam = e.target.value;
+                  setMyTeam(nextMyTeam);
+                  if (nextMyTeam === opponent) setOpponent(myTeam);
+                  restart();
+                }}
+              >
+                <TeamOptions teams={teams} />
+              </select>
+            </label>
+            <label>
+              Opponent
+              <select
+                value={opponent}
+                onChange={(e) => {
+                  if (!okToClear()) return;
+                  setOpponent(e.target.value);
+                  restart(); // a new opponent means a new series
+                }}
+              >
+                <TeamOptions teams={teams} except={myTeam} />
+              </select>
+            </label>
+            <label>
+              Sample
+              <select
+                value={sample}
+                onChange={(e) => setSample(Number(e.target.value))}
+              >
+                <option value={10}>Last 10 games</option>
+                <option value={20}>Last 20 games</option>
+                <option value={50}>Last 50 games</option>
+                <option value={0}>All games</option>
+              </select>
+            </label>
+            <label>
+              Series
+              <select
+                value={gamesInSeries}
+                onChange={(e) => {
+                  if (!okToClear()) return;
+                  setGamesInSeries(Number(e.target.value));
+                  restart();
+                }}
+              >
+                <option value={3}>Best of 3</option>
+                <option value={5}>Best of 5</option>
+              </select>
+            </label>
+          </div>}
+
+          {planning && (warnings.opponent || warnings.myTeam) && (
+            <div className="data-warning" role="status">
+              {warnings.opponent && <p>{warnings.opponent}</p>}
+              {warnings.myTeam && <p>{warnings.myTeam}</p>}
+            </div>
+          )}
+        </header>
+
+        {tab === 'home' && (
+          <Home
+            champions={champions}
+            roles={roles}
+            example={example}
+            isDemo={isDemo}
+            continueLabel={unsavedWork ? `${myTeam} vs ${opponent}, Game ${series.length}` : ''}
+            onStart={startPlanning}
+            onExample={openExample}
+          />
+        )}
+        <Suspense fallback={<p className="muted page-loading">Loading...</p>}>
+        {tab === 'tendencies' && <Tendencies key={opponent} opponent={opponent} allGames={games} sample={sample} />}
+        {tab === 'planner' && (
+          <DraftRoom
+            key={draftKey}
+            myTeam={myTeam}
+            opponent={opponent}
+            series={series}
+            setSeries={updateSeries}
+            banPlan={banPlan}
+            setBanPlan={updateBanPlan}
+            resetBanPlan={savedBanPlan ? () => setSavedBanPlan(null) : null}
+            onNewSeries={newSeriesByCoach}
+            onSaveFile={saveSeriesFile}
+            onOpenFile={openSeriesFile}
+            onExample={example ? openExample : null}
+            inExample={inExample}
+            practice={practice}
+            setPractice={setPractice}
+            fileError={seriesFileError}
+            gamesInSeries={gamesInSeries}
+            champions={champions}
+            roles={roles}
+            allGames={games}
+            opponentGames={opponentGames}
+            opponentPool={pool}
+            ourPool={ourPool}
+            ourSampleSize={myGames.length}
+            isDemo={isDemo}
+          />
+        )}
+        </Suspense>
+        {tab === 'bans' && (
+          <BanSuggestions
+            opponent={opponent}
+            series={series}
+            gamesInSeries={gamesInSeries}
+            allGames={games}
+            roles={roles}
+            sampleSize={opponentGames.length}
+          />
+        )}
+        {tab === 'mirror' && (
+          <Mirror myTeam={myTeam} opponent={opponent} allGames={games} roles={roles} sample={sample} series={series} />
+        )}
+        {tab === 'brief' && (
+          <PrintBrief
+            myTeam={myTeam}
+            opponent={opponent}
+            allGames={games}
+            roles={roles}
+            opponentGames={opponentGames}
+            ourPool={ourPool}
+            warning={warnings.opponent}
+            series={series}
+            banPlan={banPlan}
+            gamesInSeries={gamesInSeries}
+          />
+        )}
+        {infoTab && <InfoPage page={infoTab} isDemo={isDemo} />}
+        <Footer isDemo={isDemo} />
+      </main>
+    </div>
   );
 }

@@ -13,8 +13,8 @@
   --amber: #f5c451; /* the main action, and in the draft room only what is live, chosen or a warning */
   --head: 'Chakra Petch', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
-  font-family: Inter, system-ui, sans-serif;
-  font-size: 15px;
+  font-family: Barlow, system-ui, sans-serif;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -22,14 +22,15 @@
 
 html { scroll-padding-bottom: 110px; } /* keep focused items clear of the lock bar */
 body { margin: 0; }
-main { max-width: 1360px; margin: 0 auto; padding: 8px 24px 48px; box-sizing: border-box; }
+main { max-width: 1360px; margin: 0 auto; padding: 0 32px 48px; box-sizing: border-box; }
 h1, h2, h3 { font-family: var(--head); font-weight: 700; }
 h1 { margin: 0; }
 .brand-name { font-family: var(--head); font-weight: 700; font-size: 22px; letter-spacing: 0.04em; line-height: 1.1; }
 ::selection { background: var(--amber); color: var(--bg); }
 h2 { margin: 0 0 8px; font-size: 20px; }
 h3 { margin: 0 0 8px; font-size: 17px; }
-.brand { display: flex; align-items: center; gap: 12px; min-height: 60px; color: inherit; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .mono { font-family: var(--mono); }
@@ -40,7 +41,16 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .error { color: var(--red); padding: 40px; }
 .btn.settings-toggle { display: none; }
 .example-note.practice-note { margin: 0; border-color: #806a20; }
-.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; border-bottom: 1px solid var(--line); }
+.topbar { display: flex; align-items: center; min-height: 68px; border-bottom: 1px solid var(--line); }
+
+/* The scoreboard on the planning pages: my team, the series score, the opponent, then which game is live. */
+.scoreboard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; width: 100%; padding: 12px 0; }
+.sb-team { font-family: var(--head); font-weight: 700; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
+.sb-score { display: inline-flex; gap: 8px; padding: 3px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-family: var(--mono); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sb-score > span { color: var(--muted); font-weight: 400; }
+.sb-state { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sb-state b { color: var(--amber); font-weight: 600; }
+.sb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
 .data-warning { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #806a20; border-radius: 8px; background: #2a2410; font-size: 14px; }
 .data-warning p { margin: 0; }
 
@@ -143,33 +153,32 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .btn:not(.hold):active:not(:disabled), .sug:active, .tile:active:not(:disabled) { transform: scale(0.97); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-/* Plain words on the header line. The open page gets an amber bar, so the only filled button is the page's own action. */
-nav.tabs { display: flex; align-self: stretch; gap: 28px; }
+/* The menu: a column on the left, each page an icon above its name. A soft box slides behind the open page. */
+.shell { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: start; }
+.shell > main { min-width: 0; width: 100%; }
+.sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; border-right: 1px solid var(--line); overflow-y: auto; scrollbar-width: none; }
+.side-logo { flex: none; display: flex; align-items: center; justify-content: center; height: 68px; border-bottom: 1px solid var(--line); }
+nav.tabs { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 8px; }
 nav.tabs button {
-  background: none; border: 0; padding: 2px 0 0; min-height: 60px; font-size: 15px; font-weight: 500; white-space: nowrap;
-  color: var(--muted); box-shadow: inset 0 0 0 var(--amber); transition: color 0.15s ease, box-shadow 0.15s ease;
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 72px; padding: 8px 4px; background: none; border: 0; border-radius: 10px;
+  font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; color: var(--muted); transition: color 0.15s ease, background-color 0.15s ease;
 }
-nav.tabs button { display: inline-flex; align-items: center; gap: 8px; }
 nav.tabs button:hover { color: var(--text); }
+nav.tabs button:hover:not(.active) { background: var(--panel); }
+nav.tabs button.active { color: var(--text); }
 /* Menu drawings (NavIcon.tsx): thin lines in the text colour. On the open page, one detail turns amber and appears once. */
-.nav-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nav-icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .nav-accent { transform-box: fill-box; transform-origin: center; transition: stroke 0.15s ease; }
 nav.tabs button.active .nav-accent { stroke: var(--amber); animation: nav-accent-in 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
 nav.tabs button:hover:not(.active) .nav-accent { stroke: var(--text); }
 @keyframes nav-accent-in { from { opacity: 0; transform: scale(0.4); } }
-nav.tabs button.active { color: var(--text); }
-nav.tabs { position: relative; }
-/* 100px wide, then scaled: a 1px line gets rounded on screens at 125% or 150% and comes out too short or too long. */
 .tab-line {
-  position: absolute; left: 0; bottom: 0; width: 100px; height: 3px; background: var(--amber); pointer-events: none;
-  transform: translateX(var(--line-x, 0)) scaleX(calc(var(--line-w, 0) / 100)); transform-origin: left; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  position: absolute; left: 0; top: 0; z-index: 0; width: var(--line-w, 0); height: var(--line-h, 0); border-radius: 10px; background: var(--panel-2); pointer-events: none;
+  transform: translate(var(--line-x, 0), var(--line-y, 0));
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
-nav.tabs button:focus-visible { outline-offset: -4px; }
-
-@media (max-width: 860px) {
-  nav.tabs { width: 100%; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 24px; }
-  nav.tabs::-webkit-scrollbar { display: none; }
-}
+nav.tabs button:focus-visible { outline-offset: -2px; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -365,8 +374,9 @@ li { margin: 6px 0; }
 .is-active { border: 2px solid var(--amber); background: var(--panel-2); }
 .is-filled { background: var(--panel-2); border: 1px solid var(--line); }
 .ban-slot.is-filled { color: var(--muted); text-decoration: line-through; }
-.side-blue .pick-slot.is-filled { border-left: 3px solid var(--blue); }
-.side-red .pick-slot.is-filled { border-left: 3px solid var(--red); }
+/* A picked champion: the whole slot takes a light tint and border in its side's colour. */
+.side-blue .pick-slot.is-filled { border-color: rgb(91 155 255 / 0.45); background: rgb(91 155 255 / 0.1); }
+.side-red .pick-slot.is-filled { border-color: rgb(255 138 107 / 0.45); background: rgb(255 138 107 / 0.1); }
 .pop { animation: pop 0.4s ease; }
 @keyframes pop { 0% { transform: scale(0.8); opacity: 0.3; } 60% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
 
@@ -501,11 +511,17 @@ li { margin: 6px 0; }
 
 /* Phones: stack everything. */
 @media (max-width: 640px) {
-  main { padding: 4px 12px 40px; }
-  .brand { min-height: 52px; }
+  main { padding: 0 12px 40px; }
+  .shell { display: block; }
+  .sidebar { position: static; height: auto; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .side-logo { height: 52px; padding: 0 4px 0 12px; border-bottom: 0; }
+  .topbar { min-height: 52px; }
+  .sb-team, .sb-score { font-size: 16px; }
+  .sb-state { margin-left: 0; flex-basis: 100%; }
   .step-name { font-size: 24px; }
-  nav.tabs { overflow-x: auto; scrollbar-width: none; gap: 24px; margin: 0 -12px; padding: 0 12px; max-width: 100vw; }
-  nav.tabs button { flex: none; min-height: 44px; }
+  nav.tabs { flex: 1; min-width: 0; flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 4px; padding: 6px 12px 6px 8px; mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 24px), transparent); }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  nav.tabs button { flex: none; flex-direction: row; gap: 8px; min-height: 44px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
   .wide-only { display: none; }
   .btn.settings-toggle { display: flex; width: 100%; justify-content: space-between; margin: 10px 0; }
   .controls { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -577,6 +593,7 @@ li { margin: 6px 0; }
   @page { size: A4; margin: 8mm; }
   :root { background: #fff; color: #000; }
   .no-print { display: none !important; }
+  .shell { display: block; }
   main { padding: 0; max-width: none; }
   .brief { font-size: 12px; line-height: 1.2; break-inside: avoid; }
   .brief h2 { margin: 0 0 5px; font-size: 18px; }
