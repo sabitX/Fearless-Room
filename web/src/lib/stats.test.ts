@@ -256,6 +256,24 @@ describe('rankBans', () => {
     }
   });
 
+  it('calculates the exact score from recency, availability, wins, and role share', () => {
+    const allGames = [
+      game(1, [action('pick', 'Blue', 'A')], { seriesId: 'fearless', winner: 'Blue' }),
+      game(2, [action('pick', 'Blue', 'B')], { seriesId: 'fearless', winner: 'Red' }),
+      game(1, [action('pick', 'Blue', 'B')], { seriesId: 'open', winner: 'Red' }),
+      game(1, [action('pick', 'Blue', 'B'), action('pick', 'Red', 'A')], { seriesId: 'opponent-pick', winner: 'Blue' }),
+      game(1, [action('pick', 'Blue', 'A')], { seriesId: 'last', winner: 'Red' }),
+    ];
+
+    const result = rankBans(allGames, 'Blue', 0, { A: 'Top', B: 'Top' }, new Set()).find(({ champion }) => champion === 'A')!;
+
+    expect(result).toMatchObject({ picked: 2, wins: 1, available: 3 });
+    expect(result.pickRate).toBeCloseTo(0.37979753767107194);
+    expect(result.winRate).toBe(0.5);
+    expect(result.roleShare).toBeCloseTo(0.48062933941485764);
+    expect(result.score).toBeCloseTo(18.744645910443623, 12);
+  });
+
   it('marks evidence as limited below five available games', () => {
     const games = (count: number) => Array.from({ length: count }, (_, i) => game(i + 1, [action('pick', 'Blue', 'A')], { seriesId: `s${i}` }));
 
@@ -273,6 +291,16 @@ describe('rankBans', () => {
     const [result] = rankBans(allGames, 'Blue', 2, { A: 'Top' }, new Set());
 
     expect(result).toMatchObject({ champion: 'A', picked: 1, wins: 1, available: 1 });
+  });
+
+  it('counts a ban as unavailable only in its own game', () => {
+    const first = game(1, [action('pick', 'Blue', 'A')], { seriesId: 'first' });
+    const second = game(1, [action('ban', 'Red', 'A')], { seriesId: 'second' });
+    const withBan = rankBans([first, second], 'Blue', 0, { A: 'Top' }, new Set()).find(({ champion }) => champion === 'A')!;
+    const withoutBan = rankBans([first, { ...second, actions: [] }], 'Blue', 0, { A: 'Top' }, new Set()).find(({ champion }) => champion === 'A')!;
+
+    expect(withBan.available).toBe(1);
+    expect(withoutBan.available).toBe(2);
   });
 
   it('does not count banned games as available', () => {

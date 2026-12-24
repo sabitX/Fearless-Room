@@ -35,6 +35,22 @@ describe('parseDataLink: links that work', () => {
     expect(parseDataLink(`${RAW}/main/lol/series.csv`)).toMatchObject({ kind: 'csv', candidates: [`${RAW}/main/lol/series.csv`] });
     expect(parseDataLink('https://data.example.org/lol/stats.json')).toMatchObject({ kind: 'stats', label: 'data.example.org/lol/stats.json' });
   });
+
+  it('encodes decoded GitHub path segments in download addresses', () => {
+    expect(parseDataLink('https://github.com/a/b/blob/main/x%23y/stats.json')).toMatchObject({
+      kind: 'stats',
+      url: 'https://raw.githubusercontent.com/a/b/main/x%23y/stats.json',
+      label: 'github.com/a/b/x#y/stats.json',
+    });
+    expect(parseDataLink('https://github.com/a/b/tree/main/folder%20name')).toMatchObject({
+      kind: 'csv',
+      candidates: [
+        'https://raw.githubusercontent.com/a/b/main/folder%20name/series.csv',
+        'https://raw.githubusercontent.com/a/b/main/folder%20name/lol/series.csv',
+      ],
+      label: 'github.com/a/b/folder name',
+    });
+  });
 });
 
 describe('parseDataLink: links that are refused, with the reason', () => {
@@ -48,8 +64,13 @@ describe('parseDataLink: links that are refused, with the reason', () => {
     ['https://github.com/onlyowner', 'link of a GitHub repository'],
     ['https://github.com/a/b/issues/1', 'link of a folder or file'],
     ['https://github.com/a/b/blob/main/README.md', 'not series.csv or a stats.json'],
-    ['https://example.org/data/', 'must end in series.csv or .json'],
-    ['https://example.org/other.csv', 'must end in series.csv or .json'],
+    ['https://example.org/data/', 'must end in series.csv or stats.json'],
+    ['https://example.org/other.csv', 'must end in series.csv or stats.json'],
+    ['https://example.org/data/config.json', 'stats.json'],
+    ['https://example.org/a%', 'invalid percent encoding'],
+    ['https://example.org/%zz/stats.json', 'invalid percent encoding'],
+    ['https://github.com/a/b/tree/main/100%/x', 'invalid percent encoding'],
+    ['https://github.com/a/b/tree/main/..%2F..%2F..%2Fc%2Fd', "cannot contain '..' path parts"],
   ])('%s', (link, reason) => {
     const result = parseDataLink(link);
     expect(typeof result).toBe('string');

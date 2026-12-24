@@ -8,7 +8,7 @@ export type DataLink = { kind: 'csv'; candidates: string[]; label: string } | { 
 const RAW = 'https://raw.githubusercontent.com';
 const NAME = /^[A-Za-z0-9._-]+$/; // a GitHub owner, repository or branch name
 const isCsv = (path: string) => /(^|\/)series\.csv$/i.test(path);
-const isJson = (path: string) => /\.json$/i.test(path);
+const isJson = (path: string) => /(^|\/)stats\.json$/i.test(path);
 const join = (...parts: string[]) => parts.filter(Boolean).join('/');
 
 export const LINK_HELP =
@@ -27,9 +27,17 @@ export function parseDataLink(input: string): DataLink | string {
   if (url.username || url.password) return 'Links with a user name or password in them are not accepted.';
 
   const host = url.hostname.toLowerCase();
-  const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  let segments: string[];
+  try {
+    segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  } catch {
+    return 'This link has invalid percent encoding.';
+  }
 
   if (host === 'github.com' || host === 'www.github.com') {
+    if (segments.some((segment) => segment.split('/').includes('..'))) {
+      return "This GitHub link cannot contain '..' path parts.";
+    }
     const [owner, repoName = '', mode, ref, ...rest] = segments;
     const repo = repoName.replace(/\.git$/i, '');
     if (!owner || !repo || !NAME.test(owner) || !NAME.test(repo)) {
@@ -45,13 +53,14 @@ export function parseDataLink(input: string): DataLink | string {
       return 'Paste the repository link, or the link of a folder or file in it.';
     }
     const path = rest.join('/');
+    const downloadPath = rest.map(encodeURIComponent).join('/');
     const at = `${label}${path ? `/${path}` : ''}`;
     if (mode === 'tree') {
-      const folder = join(root, ref, path);
+      const folder = join(root, ref, downloadPath);
       return { kind: 'csv', candidates: [`${folder}/series.csv`, `${folder}/lol/series.csv`], label: at };
     }
-    if (isCsv(path)) return { kind: 'csv', candidates: [join(root, ref, path)], label: at };
-    if (isJson(path)) return { kind: 'stats', url: join(root, ref, path), label: at };
+    if (isCsv(path)) return { kind: 'csv', candidates: [join(root, ref, downloadPath)], label: at };
+    if (isJson(path)) return { kind: 'stats', url: join(root, ref, downloadPath), label: at };
     return 'This link opens a file that is not series.csv or a stats.json.';
   }
 
@@ -59,7 +68,7 @@ export function parseDataLink(input: string): DataLink | string {
   const label = `${host}${url.pathname}`;
   if (isCsv(url.pathname)) return { kind: 'csv', candidates: [url.href], label };
   if (isJson(url.pathname)) return { kind: 'stats', url: url.href, label };
-  return 'Outside GitHub, the link must end in series.csv or .json.';
+  return 'Outside GitHub, the link must end in series.csv or stats.json.';
 }
 
 /** The folder a series.csv sits in, so its feeds can be found next to it. */

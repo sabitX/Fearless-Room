@@ -7,7 +7,7 @@
 // Screen readers (NVDA, JAWS in browse mode) turn Enter into a plain click, which cannot be held.
 // Such a click opens a small "Ban Jax? Confirm / Cancel" box instead, so they can still lock, in two steps.
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
 
 interface Props {
   label: string;
@@ -27,6 +27,8 @@ export function HoldButton({ label, question, disabled, onConfirm, ref }: Props)
     setAskedFor(question);
     setAsking(false);
   }
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useImperativeHandle(ref, () => buttonRef.current!, []);
   const ringRef = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
   const holding = useRef<null | 'pointer' | 'key'>(null);
@@ -79,10 +81,15 @@ export function HoldButton({ label, question, disabled, onConfirm, ref }: Props)
 
   const isHoldKey = (e: KeyboardEvent) => e.key === 'Enter' || e.key === ' ';
 
+  function cancelConfirmation() {
+    setAsking(false);
+    buttonRef.current?.focus();
+  }
+
   return (
     <>
     <button
-      ref={ref}
+      ref={buttonRef}
       type="button"
       className="btn btn-amber hold"
       disabled={disabled}
@@ -117,7 +124,17 @@ export function HoldButton({ label, question, disabled, onConfirm, ref }: Props)
       <span id="hold-help" className="sr-only">Press and hold, with the mouse or the Enter key, to confirm.</span>
     </button>
     {asking && !disabled && (
-      <span className="hold-confirm" role="group" aria-label={question}>
+      <span
+        className="hold-confirm"
+        role="group"
+        aria-label={question}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          e.preventDefault();
+          e.stopPropagation();
+          cancelConfirmation();
+        }}
+      >
         <span className="hold-confirm-q">{question}</span>
         <button
           type="button"
@@ -130,7 +147,7 @@ export function HoldButton({ label, question, disabled, onConfirm, ref }: Props)
         >
           Confirm
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAsking(false)}>Cancel</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={cancelConfirmation}>Cancel</button>
       </span>
     )}
     </>
