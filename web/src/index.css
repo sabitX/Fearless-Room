@@ -185,7 +185,7 @@ main > header:has(.controls) + :not(.draft-room) { margin-top: 20px; }
 .board .ctile { min-height: 0; padding: 2px 6px; align-items: center; overflow: hidden; font-size: 12px; font-weight: 500; line-height: 1.1; text-align: center; }
 .board .ctile.is-locked { padding-right: 16px; }
 .board .ctile-name { text-align: center; }
-.board-more { display: none; }
+.board > .board-more { display: none; }
 .board .ctile-glyph { top: 4px; right: 4px; }
 /* Locked in the game just shown: the tiles flip over one after another. */
 .board .ctile.is-newest { animation: flap 0.45s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--flip) * 35ms) backwards; }
@@ -925,7 +925,7 @@ button.ctile[aria-disabled='true'] { cursor: not-allowed; }
 @media (max-width: 640px) {
   /* Phones: 173 tiles are 20 screens of names. Show the locked ones, which tell the story, and a button for the rest. */
   .board:not(.show-all) > .ctile:not(.is-locked) { display: none; }
-  .board-more { display: inline-flex; grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
+  .board > .board-more { display: inline-flex; grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
   .home-head { flex-wrap: wrap; padding: 10px 0 12px; }
   .home-head .head-actions { flex-wrap: wrap; margin-left: 0; padding-left: 0; border-left: 0; width: 100%; }
   .head-status { flex: 1 1 auto; min-width: 0; min-height: 44px; }
