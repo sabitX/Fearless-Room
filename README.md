@@ -73,6 +73,7 @@ web/src/
   lib/gridLoad.ts      shares the feeds among background workers (gridWorker.ts)
   lib/dataStore.ts     keeps loaded data in the browser (IndexedDB)
   lib/matchData.ts     the facts about the data in use, and reading a dropped folder
+  lib/dataLink.ts      checks a pasted link before anything is downloaded
   lib/hooks.ts         usePrefersReducedMotion, useCountdown, useHashTab
   lib/tiles.ts         the champion tile states (open, locked, banned, picked) and short panel summaries
   components/          one file per feature, plus the draft room's parts
@@ -172,6 +173,7 @@ To repeat the tests, build `stats.json` (below), then run `npm run backtest`, `n
 
 - **WebStorm** is the project's editor. Its shared project files are in `.idea/`.
 - **Junie**, the JetBrains coding agent, wrote the Fearless-aware ban score and its tests (`rankBans` in `web/src/lib/stats.ts`), the backtest (`web/scripts/backtest.ts`), the ban plan that survives switching tabs, the team selection fixes, the change that keeps the brief on one page, "Share a series" (save and open a series file), the comparison of Games 1, 2 and 3 to 5 in Opponent tendencies (`draftByStage`), the first version of the Mirror page with its tests (`web/src/lib/mirror.ts`), and Win chance with its tests and real-game test (`web/src/lib/winChance.ts`, `web/scripts/backtest-win.ts`). Its project rules are in `.junie/guidelines.md`.
+- **Junie also ran 15 checks before submission:** the test numbers, the ban score formula, keyboard use, phone sizes, loading from a link, series files, the printed brief, long texts, colour contrast, unused code, data loading, the Privacy page, GRID data safety, page speed and this README. It fixed problems it found and added tests for the draft room, the link form, series files, the brief and data loading.
 
 The first version and most of the later screens were built with Claude Code, which also reviewed Junie's changes.
 
