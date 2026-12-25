@@ -39,6 +39,15 @@ describe('HoldButton', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it('locks after a full hold even when the browser draws no frames', async () => {
+    const frames = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+    const { onConfirm, button } = setup();
+    fireEvent.keyDown(button, { key: 'Enter' });
+    await wait(HOLD_MS + 150);
+    frames.mockRestore();
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
   it('does not lock when the browser cancels the touch', async () => {
     const { onConfirm, button } = setup();
     fireEvent.pointerDown(button, { button: 0, pointerId: 1 });

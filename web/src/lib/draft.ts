@@ -21,6 +21,9 @@ export function phaseOf(seq: number): Phase {
   return 'Pick phase 2';
 }
 
+/** Written in a ban slot when a team did not ban in time. It is not a champion, so it locks nothing. */
+export const NO_BAN = 'No ban';
+
 export interface DraftStep {
   side: Side;
   type: 'ban' | 'pick';

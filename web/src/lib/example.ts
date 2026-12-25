@@ -13,6 +13,8 @@ export interface ExampleSeries {
   gamesBefore: Game[];
   /** Games 1 to 3 as they were really drafted, then an empty Game 4. */
   series: GameDraft[];
+  /** Game 4 as it was really played, and the final score, for "What really happened". */
+  real: { game: Game; ourWins: number; theirWins: number };
 }
 
 /** Which side drafted first, or null when the draft does not have our 20 steps in order. */
@@ -51,6 +53,11 @@ export function findExampleSeries(allGames: Game[]): ExampleSeries | null {
     opponent,
     date: first.date,
     gamesBefore: allGames.slice(0, allGames.indexOf(first)),
+    real: {
+      game: games[FINISHED_GAMES],
+      ourWins: games.filter((g) => g.winner === myTeam).length,
+      theirWins: games.filter((g) => g.winner === opponent).length,
+    },
     series: [
       ...games.slice(0, FINISHED_GAMES).map((g): GameDraft => ({
         slots: g.actions.map((a) => a.champion),

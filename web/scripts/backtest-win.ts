@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Game, StatsFile } from '../src/types';
-import { blueSideEdge, championEdge, teamRatings, type WinChanceWeights } from '../src/lib/winChance';
+import { blueSideEdge, championEdge, MAX_SHOWN_CHANCE, shownChance, teamRatings, type WinChanceWeights } from '../src/lib/winChance';
 import { orderedGames, tuningSeries } from './backtest';
 
 const SAMPLE_SIZE = 20;
@@ -23,6 +23,8 @@ interface Metrics {
   brier: number;
   confidentFavoriteWins: number;
   confidentFavorites: number;
+  strongFavoriteWins: number; // the favourite had MAX_SHOWN_CHANCE or more
+  strongFavorites: number;
 }
 
 function featuresFor(games: Game[]): Features[] {
@@ -59,6 +61,8 @@ function metrics(features: Features[], predict: (feature: Features) => number): 
   let brierTotal = 0;
   let confidentFavorites = 0;
   let confidentFavoriteWins = 0;
+  let strongFavorites = 0;
+  let strongFavoriteWins = 0;
 
   for (const feature of features) {
     const chance = predict(feature);
@@ -71,6 +75,10 @@ function metrics(features: Features[], predict: (feature: Features) => number): 
       confidentFavorites += 1;
       if ((chance > 0.5) === (feature.result === 1)) confidentFavoriteWins += 1;
     }
+    if (chance !== shownChance(chance)) {
+      strongFavorites += 1;
+      if ((chance > 0.5) === (feature.result === 1)) strongFavoriteWins += 1;
+    }
   }
 
   return {
@@ -79,6 +87,8 @@ function metrics(features: Features[], predict: (feature: Features) => number): 
     brier: features.length === 0 ? 0 : brierTotal / features.length,
     confidentFavoriteWins,
     confidentFavorites,
+    strongFavoriteWins,
+    strongFavorites,
   };
 }
 
@@ -126,6 +136,7 @@ function main(): void {
   console.log(formatMetrics('Ratings + side (unit weights)', ratingSide));
   console.log(formatMetrics('Full model before draft', beforeDraft));
   console.log(formatMetrics('Full model after draft', afterDraft));
+  console.log(`Above the ${100 * MAX_SHOWN_CHANCE}% the app shows at most: the favourite won ${beforeDraft.strongFavoriteWins}/${beforeDraft.strongFavorites}`);
   console.log(`Baseline Brier: ${BASELINE_BRIER.toFixed(4)}`);
 }
 

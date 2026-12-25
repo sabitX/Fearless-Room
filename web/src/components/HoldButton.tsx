@@ -31,6 +31,7 @@ export function HoldButton({ label, question, disabled, onConfirm, ref }: Props)
   useImperativeHandle(ref, () => buttonRef.current!, []);
   const ringRef = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
+  const timer = useRef(0);
   const holding = useRef<null | 'pointer' | 'key'>(null);
   const fired = useRef(false); // locked during this press: wait for the release
   const confirmRef = useRef(onConfirm);
@@ -51,29 +52,33 @@ export function HoldButton({ label, question, disabled, onConfirm, ref }: Props)
     const began = performance.now();
     // One clock for start and progress (the frame's own timestamp can come from a different clock).
     const tick = () => {
-      const p = Math.min(1, (performance.now() - began) / HOLD_MS);
-      setProgress(p);
-      if (p < 1) {
-        frame.current = requestAnimationFrame(tick);
-        return;
-      }
+      setProgress(Math.min(1, (performance.now() - began) / HOLD_MS));
+      frame.current = requestAnimationFrame(tick);
+    };
+    frame.current = requestAnimationFrame(tick);
+    // A timer locks, not the drawing: a busy browser may draw no frames for a while.
+    timer.current = window.setTimeout(() => {
+      cancelAnimationFrame(frame.current);
       fired.current = true;
       holding.current = null;
       setProgress(0);
       confirmRef.current(by === 'key');
-    };
-    frame.current = requestAnimationFrame(tick);
+    }, HOLD_MS);
   }
 
   /** Let go: stop a hold that has not finished, and allow the next press. */
   function release() {
+    clearTimeout(timer.current);
     cancelAnimationFrame(frame.current);
     holding.current = null;
     fired.current = false;
     setProgress(0);
   }
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    cancelAnimationFrame(frame.current);
+  }, []);
   // Switched off mid-hold (the champion was taken): stop.
   useEffect(() => {
     if (disabled) release();

@@ -24,6 +24,7 @@ describe('findExampleSeries', () => {
     expect(example.series.map((g) => g.result)).toEqual(['lost', 'won', 'won', null]);
     expect(example.series[3].slots.every((s) => s === null)).toBe(true);
     expect(example.gamesBefore).toHaveLength(2);
+    expect(example.real).toMatchObject({ game: { gameNumber: 4 }, ourWins: 3, theirWins: 1 });
     expect(lockedBefore(example.series, 3).size).toBe(30);
   });
 

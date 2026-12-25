@@ -38,7 +38,7 @@ export interface StatsFile {
 
 /** One game the coach drafts in the Fearless draft room. */
 export interface GameDraft {
-  slots: (string | null)[]; // 20 entries, one per draft step (see DRAFT_ORDER); null = not done yet
+  slots: (string | null)[]; // 20 entries, one per draft step (see draftOrder); null = not done yet; a ban can be NO_BAN
   ourSide: Side; // which side my team plays this game
   firstSide: Side; // which side bans and picks first (red can, since teams choose side and draft order separately)
   result: 'won' | 'lost' | null; // null = still drafting / not finished

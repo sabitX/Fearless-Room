@@ -1,19 +1,11 @@
 // champions.ts - the full champion list, so any champion can be banned or picked in the
 // draft room, even one that no pro team has drafted in the loaded games. Also the name search.
 
-/** Every champion under the role they are usually played in. Roles worked out from the data win over this. */
-const BY_ROLE: Record<string, string> = {
-  Top: "Aatrox, Ambessa, Camille, Cho'Gath, Darius, Dr. Mundo, Fiora, Gangplank, Garen, Gnar, Gragas, Gwen, Illaoi, Irelia, Jax, Jayce, K'Sante, Kayle, Kennen, Kled, Malphite, Mordekaiser, Nasus, Olaf, Ornn, Quinn, Renekton, Riven, Rumble, Sett, Shen, Singed, Sion, Teemo, Tryndamere, Urgot, Volibear, Warwick, Yorick, Zaahen",
-  Jungle:
-    "Amumu, Bel'Veth, Briar, Diana, Ekko, Elise, Evelynn, Fiddlesticks, Graves, Hecarim, Ivern, Jarvan IV, Karthus, Kayn, Kha'Zix, Kindred, Lee Sin, Lillia, Maokai, Master Yi, Naafiri, Nidalee, Nocturne, Nunu & Willump, Pantheon, Poppy, Rammus, Rek'Sai, Rengar, Sejuani, Shaco, Shyvana, Skarner, Taliyah, Trundle, Udyr, Vi, Viego, Wukong, Xin Zhao, Zac",
-  Mid: 'Ahri, Akali, Akshan, Anivia, Annie, Aurelion Sol, Aurora, Azir, Cassiopeia, Fizz, Galio, Heimerdinger, Hwei, Kassadin, Katarina, LeBlanc, Lissandra, Lux, Malzahar, Mel, Neeko, Orianna, Qiyana, Ryze, Swain, Sylas, Syndra, Talon, Twisted Fate, Veigar, Vex, Viktor, Vladimir, Xerath, Yasuo, Yone, Zed, Zoe',
-  Bot: "Aphelios, Ashe, Caitlyn, Corki, Draven, Ezreal, Jhin, Jinx, Kai'Sa, Kalista, Kog'Maw, Lucian, Miss Fortune, Nilah, Samira, Senna, Sivir, Smolder, Tristana, Twitch, Varus, Vayne, Xayah, Yunara, Zeri, Ziggs",
-  Support:
-    "Alistar, Bard, Blitzcrank, Brand, Braum, Janna, Karma, Leona, Lulu, Milio, Morgana, Nami, Nautilus, Pyke, Rakan, Rell, Renata Glasc, Seraphine, Sona, Soraka, Tahm Kench, Taric, Thresh, Vel'Koz, Yuumi, Zilean, Zyra",
-};
+import BY_ROLE from './usualRoles.json'; // also read by scripts/build_stats.py
 
+/** Every champion and the role it is usually played in. Roles worked out from the data win over this. */
 export const USUAL_ROLES: Record<string, string> = Object.fromEntries(
-  Object.entries(BY_ROLE).flatMap(([role, names]) => names.split(', ').map((name) => [name, role])),
+  Object.entries(BY_ROLE).flatMap(([role, names]) => names.map((name) => [name, role])),
 );
 
 /** The full list plus any newer champion found in the data, A to Z. */

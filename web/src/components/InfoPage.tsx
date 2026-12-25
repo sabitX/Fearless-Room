@@ -35,6 +35,7 @@ function Help({ isDemo }: { isDemo: boolean }) {
         <li>Read how the opponent drafts in <a href="#tendencies">Opponent tendencies</a>.</li>
         <li>Open the <a href="#planner">Draft room</a> and set which side drafts first in Series options.</li>
         <li>Type a champion, press Enter to choose it, then hold Enter (or hold the button) until the ring fills to lock it. A quick press never locks.</li>
+        <li>Did a team miss a ban? Click No ban and hold to skip that step. Undo brings it back.</li>
         <li>After 20 steps, say who won. The 10 picks lock for the rest of the series and the next game opens.</li>
         <li>Print the <a href="#brief">Pre-match brief</a> for your players.</li>
         <li>In Series options, use Save file to keep the series or send it to another coach, who can open it with Open file.</li>
@@ -51,8 +52,8 @@ function Help({ isDemo }: { isDemo: boolean }) {
       <h3>How does it guess the opponent's next ban or pick?</h3>
       <p>
         It counts how often they took a champion at this part of the draft when they could, and what all teams do in recent
-        games. In our test on real pro drafts, the real pick was one of the three guesses in 33 of 100 cases, and the real ban
-        in 37 of 100. Use it to prepare for likely choices, not as a fact.
+        games. In our test on real pro drafts, the real pick was one of the three guesses in 35 of 100 cases, and the real ban
+        in 38 of 100. Use it to prepare for likely choices, not as a fact.
       </p>
 
       <h3>What does the ban score mean?</h3>
@@ -104,6 +105,26 @@ function Help({ isDemo }: { isDemo: boolean }) {
         "Not recent" means the team's newest game is more than two months older than the newest game in the data, so it
         names both patches. "Old" means half a year or more, and those teams are listed under Older data only in the team
         menus. "Thin" means fewer than 20 games. The numbers are still correct, but they may not describe the team today.
+      </p>
+
+      <h3>What does "Line-up change" mean?</h3>
+      <p>
+        The five players of the team's last game played less than half of the chosen games together. The note names the new
+        players. Some picks in the numbers may belong to a player who is no longer in the team, so choose fewer games or
+        check with your own notes.
+      </p>
+
+      <h3>How do you know each champion's role?</h3>
+      <p>
+        The data does not name roles, so we work them out. Every team has one player in each role, so for each line-up the app
+        looks for the split that fits its five players and champions best. A champion played in two roles shows the one it is
+        played in most.
+      </p>
+
+      <h3>What does "What really happened" show?</h3>
+      <p>
+        The example series stops before Game 4. This button shows the picks and bans of the game that was really played, next
+        to the five ban ideas the app gives before it. It is one game, not a test. The test on many games is on the Home page.
       </p>
 
       <h3>Are these real teams?</h3>

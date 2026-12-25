@@ -10,30 +10,19 @@ import type { Game, GameDraft, StatsFile } from '../src/types';
 import { USUAL_ROLES } from '../src/lib/champions';
 import { draftOrder, newGameDraft, type Side } from '../src/lib/draft';
 import { draftHabits, guessStep } from '../src/lib/predict';
+import { championRoles } from '../src/lib/roles';
 import { planSaves } from '../src/lib/savePlan';
 import { championPool, earlierPicksOf, gamesOf, rankBans } from '../src/lib/stats';
 import { orderedGames, tuningSeries } from './backtest';
 
 const SAMPLE = 20;
 const MINIMUM_HISTORY_GAMES = 10;
-const ROLES = ['Top', 'Jungle', 'Mid', 'Bot', 'Support'];
 
 type Roles = Record<string, string>;
 
-/** Champion roles worked out from these games only (the same two steps as build_stats.py), so newer games stay unseen. */
+/** Champion roles worked out from these games only, so newer games stay unseen. */
 export function rolesFrom(games: Game[]): Roles {
-  const lineups = games.flatMap((g) => [g.blueLineup, g.redLineup]);
-  const add = (map: Map<string, number[]>, key: string, i: number) => {
-    const row = map.get(key) ?? ROLES.map(() => 0);
-    row[i] += 1;
-    map.set(key, row);
-  };
-  const best = (row: number[]) => row.indexOf(Math.max(...row));
-  const players = new Map<string, number[]>();
-  for (const lineup of lineups) lineup.slice(0, 5).forEach(([player], i) => add(players, player, i));
-  const champions = new Map<string, number[]>();
-  for (const lineup of lineups) for (const [player, champion] of lineup.slice(0, 5)) add(champions, champion, best(players.get(player)!));
-  return { ...USUAL_ROLES, ...Object.fromEntries([...champions].map(([c, row]) => [c, ROLES[best(row)]])) };
+  return { ...USUAL_ROLES, ...championRoles(games) };
 }
 
 /** A past game as a draft-room game for one team, or null when it does not have our 20 steps in order. */

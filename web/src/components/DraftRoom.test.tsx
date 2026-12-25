@@ -4,8 +4,8 @@
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { newGameDraft } from '../lib/draft';
-import type { GameDraft } from '../types';
+import { newGameDraft, NO_BAN } from '../lib/draft';
+import type { Game, GameDraft } from '../types';
 import { DraftRoom } from './DraftRoom';
 import { HOLD_MS } from './HoldButton';
 
@@ -28,7 +28,7 @@ afterEach(cleanup);
 
 const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
 
-function setup(initialSeries: GameDraft[] = [newGameDraft('blue')]) {
+function setup(initialSeries: GameDraft[] = [newGameDraft('blue')], allGames: Game[] = []) {
   function TestRoom() {
     const [series, setSeries] = useState(initialSeries);
     return (
@@ -44,7 +44,7 @@ function setup(initialSeries: GameDraft[] = [newGameDraft('blue')]) {
         gamesInSeries={3}
         champions={CHAMPIONS}
         roles={ROLES}
-        allGames={[]}
+        allGames={allGames}
         opponentGames={[]}
         opponentPool={[]}
         ourPool={[]}
@@ -149,5 +149,43 @@ describe('DraftRoom keyboard access', () => {
 
     expect(screen.queryByRole('group', { name: 'Ban Ahri?' })).toBeNull();
     expect(document.activeElement).toBe(hold);
+  });
+});
+
+describe('DraftRoom sides and missed bans', () => {
+  // Blue Team won every earlier game, so it is the clear favourite.
+  const games = Array.from({ length: 12 }, (_, i): Game => ({
+    seriesId: String(i), event: 'E', date: `2026-01-${10 + i}`, format: 'best-of-1', gameNumber: 1, patch: '1',
+    blue: 'Blue Team', red: 'Red Team', winner: 'Blue Team', blueLineup: [], redLineup: [], actions: [],
+  }));
+  const widthOf = (container: HTMLElement, part: string) => parseFloat(container.querySelector<HTMLElement>(`.win-chance-${part}`)!.style.width);
+
+  it.each(['blue', 'red'] as const)('paints our win chance in the colour of our side (%s)', (side) => {
+    const { container } = setup([newGameDraft(side)], games);
+    const ours = widthOf(container, side);
+    const theirs = widthOf(container, side === 'blue' ? 'red' : 'blue');
+    expect(ours).toBeGreaterThan(theirs);
+    expect(ours).toBeLessThanOrEqual(70);
+    expect(screen.getByText(side === 'blue' ? /Blue is Blue Team, coral is Red Team/ : /Blue is Red Team, coral is Blue Team/)).toBeTruthy();
+  });
+
+  it('lets a team miss a ban, twice, and locks nothing', () => {
+    setup();
+    for (const next of ['Red ban 1', 'Blue ban 2']) {
+      fireEvent.click(screen.getByRole('button', { name: 'No ban' }));
+      fireEvent.click(screen.getByRole('button', { name: /Hold to skip this ban/ }));
+      screen.getByRole('group', { name: 'Skip this ban?' });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(screen.getAllByText(next).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByRole('button', { name: 'Undo: no ban' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /, open$/ })).toHaveLength(CHAMPIONS.length);
+  });
+
+  it('has no No ban button for a pick', () => {
+    const live = newGameDraft('blue');
+    live.slots.fill(NO_BAN, 0, 6);
+    setup([live]);
+    expect(screen.queryByRole('button', { name: 'No ban' })).toBeNull();
   });
 });

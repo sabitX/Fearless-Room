@@ -10,13 +10,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { GameDraft } from '../types';
-import { draftOrder, hasProgress, newGameDraft, otherSide, phaseOf, stepName, undoStep } from '../lib/draft';
+import { draftOrder, hasProgress, newGameDraft, NO_BAN, otherSide, phaseOf, stepName, undoStep } from '../lib/draft';
 import { lockedBefore, picksOf, poolByRole, rankBans, rankPool, scoutChampion, type BanSuggestion, type ChampionCount } from '../lib/stats';
 import type { Game } from '../types';
 import { ourMainPicks, pickWarning, planSaves, playItTooNote } from '../lib/savePlan';
 import { draftHabits, guessStep, nextStepOf, practiceChoice } from '../lib/predict';
 import { useCountdown, usePrefersReducedMotion } from '../lib/hooks';
-import { WIN_CHANCE_SAMPLE_SIZE, WIN_CHANCE_WEIGHTS, winChance, winChanceTestSentence } from '../lib/winChance';
+import { shownChance, WIN_CHANCE_SAMPLE_SIZE, WIN_CHANCE_WEIGHTS, winChance, winChanceTestSentence } from '../lib/winChance';
 import { SideColumn } from './SideColumn';
 import { ChampionGrid } from './ChampionGrid';
 import { listHint, tileLook, type TileStatus } from '../lib/tiles';
@@ -97,7 +97,8 @@ export function DraftRoom(props: Props) {
       weights: WIN_CHANCE_WEIGHTS,
     });
   }, [allGames, blueTeam, live.firstSide, live.ourSide, live.slots, myTeam, opponent, redTeam]);
-  const myWinChance = winChanceResult.chance;
+  const myWinChance = shownChance(winChanceResult.chance);
+  const blueWinChance = live.ourSide === 'blue' ? myWinChance : 1 - myWinChance;
   const formatPart = (value: number) => {
     const points = Math.round(value * 100);
     return `${points > 0 ? '+' : points < 0 ? '−' : ''}${Math.abs(points)}`;
@@ -122,7 +123,7 @@ export function DraftRoom(props: Props) {
   const locked = useMemo(() => lockedBefore(series, gameIndex), [series, gameIndex]); // Fearless locks
   const takenNow = new Map<string, TileStatus>(); // banned or picked in THIS game
   live.slots.forEach((c, i) => {
-    if (c) takenNow.set(c, order[i].type === 'ban' ? { kind: 'ban' } : { kind: order[i].side });
+    if (c && c !== NO_BAN) takenNow.set(c, order[i].type === 'ban' ? { kind: 'ban' } : { kind: order[i].side });
   });
   const statusOf = (c: string): TileStatus => {
     const game = locked.get(c);
@@ -183,6 +184,7 @@ export function DraftRoom(props: Props) {
     ...comfortPicks.map(({ champion, reason }) => ({ champion, reason, limited: false, ours: 0 })),
   ];
   const oursNote = playItTooNote(myTeam, opponent);
+  const planExplainsOurs = banPlan.some((c) => ours.has(c) && isAvailable(c)); // the ban plan next to it already says it
 
   // --- Use now or save: which comfort picks to keep for a later game -----------
   const savePlan = planSaves(ourPool, opponentPool, roles, series, gamesInSeries);
@@ -197,6 +199,7 @@ export function DraftRoom(props: Props) {
 
   function lockIn(byKeyboard: boolean) {
     if (!selected || draftDone || computerTurn || !isAvailable(selected)) return;
+    if (selected === NO_BAN && order[step].type !== 'ban') return;
     const slots = [...live.slots];
     slots[step] = selected;
     updateLive({ slots });
@@ -254,7 +257,7 @@ export function DraftRoom(props: Props) {
   }
 
   // --- Scout card -----------------------------------------------------------
-  const scoutName = scouted ?? selected ?? banPlan[0] ?? champions[0];
+  const scoutName = scouted ?? (selected === NO_BAN ? null : selected) ?? banPlan[0] ?? champions[0];
   const scoutStatus = statusOf(scoutName);
   const scout = scoutChampion(opponentGames, opponent, scoutName);
   const statusText =
@@ -285,7 +288,7 @@ export function DraftRoom(props: Props) {
     ? `Undo Game ${live.result !== null ? gameIndex + 1 : gameIndex} result`
     : notStarted
       ? 'Undo'
-      : `Undo: ${live.slots[undoTo]} ${order[undoTo].type}`;
+      : `Undo: ${live.slots[undoTo] === NO_BAN ? 'no ban' : `${live.slots[undoTo]} ${order[undoTo].type}`}`;
   const theirType = theirStep === -1 ? null : order[theirStep].type;
   const intelHint = [
     theirType ? `${opponent} may ${theirType}: ${listHint(guesses.map((g) => g.champion))}` : '',
@@ -294,6 +297,7 @@ export function DraftRoom(props: Props) {
   const savedNames = savePlan.roles.flatMap(({ save }) => (save ? [save.champion] : []));
   const planningHint = `${savedNames.length > 0 ? `Save: ${listHint(savedNames)}` : 'Nothing to save'}  ·  their pool ${poolOpen} of ${opponentPool.length} open`;
   const myPct = Math.round(myWinChance * 100);
+  const bluePct = live.ourSide === 'blue' ? myPct : 100 - myPct;
   // The model ignores picks when their weight is 0, so the number is the chance before the draft.
   const winChanceWhen = WIN_CHANCE_WEIGHTS.wChampion === 0 ? 'before the draft' : 'now';
 
@@ -414,19 +418,19 @@ export function DraftRoom(props: Props) {
                 <span className="win-chance-label">
                   Win chance {winChanceWhen}: {myTeam} <b className="mono">{myPct}%</b>
                 </span>
-                <span className="mono c-blue">{myPct}%</span>
+                <span className="mono c-blue">{bluePct}%</span>
                 <span className="win-chance-bar" role="img" aria-label={`${myTeam} ${myPct}%, ${opponent} ${100 - myPct}%`}>
-                  <span className="win-chance-blue" style={{ width: `${myWinChance * 100}%` }} />
-                  <span className="win-chance-red" style={{ width: `${(1 - myWinChance) * 100}%` }} />
+                  <span className="win-chance-blue" style={{ width: `${blueWinChance * 100}%` }} />
+                  <span className="win-chance-red" style={{ width: `${(1 - blueWinChance) * 100}%` }} />
                 </span>
-                <span className="mono c-red">{100 - myPct}%</span>
+                <span className="mono c-red">{100 - bluePct}%</span>
                 <span className="win-chance-more" aria-hidden="true" />
                 <span className="sr-only">What moves the win chance</span>
               </span>
             )}
           >
             <p className="muted small fold-first">
-              An estimate from past games, not a promise. Blue is {myTeam}, coral is {opponent}.
+              An estimate from past games, not a promise. Blue is {blueTeam}, coral is {redTeam}.
               {WIN_CHANCE_WEIGHTS.wChampion === 0 && ' The picks in this draft do not change it.'} How many points each part adds or takes away:
             </p>
             <ul className="win-chance-parts">
@@ -552,7 +556,7 @@ export function DraftRoom(props: Props) {
                     </button>
                   ))}
                 </div>
-                {suggestions.some((s) => s.ours > 0) && <p className="ours-note small">{oursNote}</p>}
+                {suggestions.some((s) => s.ours > 0) && !planExplainsOurs && <p className="ours-note small">{oursNote}</p>}
                 {banIdeas.length > 0 && <ScoreTable bans={banIdeas} />}
               </Fold>
             )}
@@ -593,7 +597,7 @@ export function DraftRoom(props: Props) {
       <LockBar
         step={draftDone ? null : { name: stepName(step, live.firstSide), ...order[step], phase: phaseOf(step + 1) }}
         selected={selected}
-        selectedRole={selected ? (roles[selected] ?? 'Unknown role') : ''}
+        selectedRole={selected && selected !== NO_BAN ? (roles[selected] ?? 'Unknown role') : ''}
         warning={warning}
         waitingFor={computerTurn ? opponent : ''}
         myTeam={myTeam}
@@ -602,6 +606,11 @@ export function DraftRoom(props: Props) {
         undoLabel={undoLabel}
         canUndo={!notStarted || canReopen}
         holdRef={holdRef}
+        ourSide={live.ourSide}
+        onNoBan={(byKeyboard) => {
+          flushSync(() => setSelected(NO_BAN));
+          if (byKeyboard) holdRef.current?.focus({ preventScroll: true });
+        }}
         onLock={lockIn}
         onUndo={undo}
         onFinish={finishGame}

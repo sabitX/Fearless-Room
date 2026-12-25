@@ -7,7 +7,7 @@ import { loadData } from './lib/loadData';
 import { loadNote, type LoadedInfo } from './lib/dataStore';
 import { dataFacts, dataSourceLine } from './lib/matchData';
 import { MatchDataControl, MatchDataDialog } from './components/MatchData';
-import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lockedBefore, rankBans, sampleWarning } from './lib/stats';
+import { championPool, checkSample, gamesOf, initialTeamSelection, listChampions, listTeams, lineupWarning, lockedBefore, rankBans, sampleWarning } from './lib/stats';
 import { allChampions, USUAL_ROLES } from './lib/champions';
 import { loadRecent, loadSession, parseSession, saveRecent, saveSession, seriesFile, seriesFileName, withRecent, type RecentSeries, type Session } from './lib/session';
 import { useHashTab } from './lib/hooks';
@@ -19,9 +19,10 @@ import { NavIcon } from './components/NavIcon';
 import { Tour, type TourPage } from './components/Tour';
 import { HomeHeader } from './components/HomeHeader';
 import { InfoPage, type InfoTab } from './components/InfoPage';
-import { hasProgress, newGameDraft } from './lib/draft';
+import { hasProgress, newGameDraft, otherSide } from './lib/draft';
 import { BanSuggestions } from './components/BanSuggestions';
 import { PrintBrief } from './components/PrintBrief';
+import { RealGame } from './components/RealGame';
 import { Mirror } from './components/Mirror';
 
 // The two biggest pages load after the first screen, so the home page opens sooner.
@@ -102,6 +103,7 @@ export default function App() {
   const [series, setSeries] = useState<GameDraft[]>(newSeries);
   const [draftKey, setDraftKey] = useState(0);
   const [inExample, setInExample] = useState(false); // the example series from the home page is open
+  const [realOpen, setRealOpen] = useState(false); // example series: "What really happened" is open
   const [practice, setPractice] = useState(false); // the computer drafts for the opponent
   const [settingsOpen, setSettingsOpen] = useState(false); // phones only: the settings fold away
   const [savedBanPlan, setSavedBanPlan] = useState<string[] | null>(null);
@@ -141,7 +143,7 @@ export default function App() {
           restoreSession(saved);
           return;
         }
-        const selection = initialTeamSelection(teams);
+        const selection = initialTeamSelection(teams, stats.games);
         setMyTeam(selection.myTeam);
         setOpponent(selection.opponent);
       })
@@ -218,6 +220,7 @@ export default function App() {
   const myGames = useMemo(() => gamesOf(games, myTeam, sample), [games, myTeam, sample]);
   const ourPool = useMemo(() => championPool(myGames, myTeam), [myGames, myTeam]);
   const currentGameLocked = lockedBefore(series, series.length - 1);
+  const ourSide = series[series.length - 1].ourSide; // blue and coral always mean the side, never the team
   // The scoreboard at the top: series score, which game is live, how many champions Fearless has locked.
   const winsNeeded = Math.ceil(gamesInSeries / 2);
   const ourWins = series.filter((g) => g.result === 'won').length;
@@ -238,7 +241,10 @@ export default function App() {
     [games, opponent, opponentGames.length, roles, currentGameLockedKey],
   );
   const warnings = useMemo(
-    () => ({ opponent: sampleWarning(games, opponent, sample), myTeam: sampleWarning(games, myTeam, sample) }),
+    () => {
+      const of = (team: string) => [sampleWarning(games, team, sample), lineupWarning(games, team, sample)].filter(Boolean).join(' ');
+      return { opponent: of(opponent), myTeam: of(myTeam) };
+    },
     [games, opponent, myTeam, sample],
   );
   // Work the coach would lose by starting over. The example as we opened it does not count.
@@ -421,7 +427,7 @@ export default function App() {
               <>
                 <h1 className="sr-only">Fearless Room</h1>
                 <div className="scoreboard" aria-label="Series score">
-                  <div className="sb-side sb-mine">
+                  <div className="sb-side sb-mine" data-side={ourSide}>
                     <span className="sb-label">My team</span>
                     <span className="sb-team">{myTeam}</span>
                   </div>
@@ -430,7 +436,7 @@ export default function App() {
                     <span className="sb-dash" aria-hidden="true">–</span>
                     <span>{theirWins}</span>
                   </span>
-                  <div className="sb-side sb-them">
+                  <div className="sb-side" data-side={otherSide(ourSide)}>
                     <span className="sb-label">Opponent</span>
                     <span className="sb-team">{opponent}</span>
                   </div>
@@ -457,8 +463,8 @@ export default function App() {
           {inExample && example && planning && (
             <p className="example-note">
               <span>
-                <b>Example series:</b> {example.myTeam} vs {example.opponent}
-                <span className="wide-only">, {isDemo ? 'made-up' : `played on ${formatDate(example.date)}`}. Games 1 to 3 are filled in. Everything here uses only earlier games.</span>
+                <b>Example<span className="wide-only"> series</span></b>
+                <span className="wide-only">: {example.myTeam} vs {example.opponent}, {isDemo ? 'made-up' : `played on ${formatDate(example.date)}`}. Games 1 to 3 are filled in. Everything here uses only earlier games.</span>
               </span>
               <span className="example-note-actions">
                 {isDemo && (
@@ -466,10 +472,15 @@ export default function App() {
                     Load real data
                   </button>
                 )}
+                <button className="btn btn-ghost btn-sm" aria-expanded={realOpen} onClick={() => setRealOpen(!realOpen)}>
+                  {realOpen ? 'Hide the real game' : 'What really happened'}
+                </button>
                 <button className="btn btn-ghost btn-sm" onClick={newSeriesByCoach}>New series</button>
               </span>
             </p>
           )}
+
+          {inExample && example && planning && realOpen && <RealGame example={example} roles={roles} isDemo={isDemo} />}
 
           {/* Shared settings used by every feature */}
           {planning && (

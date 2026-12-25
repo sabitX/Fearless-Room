@@ -3,7 +3,7 @@
 // When the 20 steps are done, the middle asks who won. It never scrolls away while drafting.
 
 import type { Ref } from 'react';
-import type { Side } from '../lib/draft';
+import { NO_BAN, otherSide, type Side } from '../lib/draft';
 import { HoldButton } from './HoldButton';
 import { UndoGlyph } from './Glyphs';
 
@@ -15,10 +15,12 @@ interface Props {
   waitingFor: string; // practice: the computer is choosing for this team, '' when it is not
   myTeam: string;
   opponent: string;
+  ourSide: Side; // the winner buttons take the colour of each side
   seriesResult: string; // '' while the series is still going
   undoLabel: string; // e.g. "Undo: Jax ban"
   canUndo: boolean;
   holdRef: Ref<HTMLButtonElement>;
+  onNoBan: (byKeyboard: boolean) => void; // this team did not ban in time
   onLock: (byKeyboard: boolean) => void;
   onUndo: () => void;
   onFinish: (result: 'won' | 'lost') => void;
@@ -28,6 +30,8 @@ interface Props {
 export function LockBar(props: Props) {
   const { step, selected, selectedRole, myTeam, opponent, seriesResult } = props;
   const verb = step?.type === 'ban' ? 'ban' : 'pick';
+  const skipping = selected === NO_BAN;
+  const label = skipping ? 'Hold to skip this ban' : selected ? `Hold to ${verb} ${selected}` : `Hold to ${verb}`;
 
   return (
     <div className="lock-bar" role="region" aria-label="Current decision">
@@ -45,6 +49,16 @@ export function LockBar(props: Props) {
               ) : (
                 <span className="muted">{props.waitingFor ? `${props.waitingFor} are choosing` : 'Choose a champion'}</span>
               )}
+              {step.type === 'ban' && !props.waitingFor && !skipping && (
+                <button
+                  type="button"
+                  className="link-btn no-ban"
+                  title="For a team that did not ban in time"
+                  onClick={(e) => props.onNoBan(e.detail === 0)}
+                >
+                  No ban
+                </button>
+              )}
             </div>
           </>
         ) : (
@@ -57,16 +71,16 @@ export function LockBar(props: Props) {
         {step && (
           <HoldButton
             ref={props.holdRef}
-            label={props.waitingFor ? 'Wait for your turn' : selected ? `Hold to ${verb} ${selected}` : `Hold to ${verb}`}
-            question={`${verb === 'ban' ? 'Ban' : 'Pick'} ${selected ?? ''}?`}
+            label={props.waitingFor ? 'Wait for your turn' : label}
+            question={skipping ? 'Skip this ban?' : `${verb === 'ban' ? 'Ban' : 'Pick'} ${selected ?? ''}?`}
             disabled={!selected || props.waitingFor !== ''}
             onConfirm={props.onLock}
           />
         )}
         {!step && !seriesResult && (
           <div className="finish">
-            <button className="btn btn-ghost btn-mine" onClick={() => props.onFinish('won')}>{myTeam} won</button>
-            <button className="btn btn-ghost btn-them" onClick={() => props.onFinish('lost')}>{opponent} won</button>
+            <button className="btn btn-ghost" data-side={props.ourSide} onClick={() => props.onFinish('won')}>{myTeam} won</button>
+            <button className="btn btn-ghost" data-side={otherSide(props.ourSide)} onClick={() => props.onFinish('lost')}>{opponent} won</button>
           </div>
         )}
         {seriesResult && <button className="btn btn-amber" onClick={props.onNewSeries}>New series</button>}

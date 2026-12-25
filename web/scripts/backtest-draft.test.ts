@@ -23,11 +23,9 @@ describe('toDraft', () => {
 });
 
 describe('rolesFrom', () => {
-  it('uses the usual place of the player', () => {
-    const lineup = (top: string, jungle: string): [string, string][] => [['T', top], ['J', jungle]];
-    const games = [1, 2].map((n) => game(n, {}, { blueLineup: lineup('NewTop', 'NewJungle') }));
-    games.push(game(3, {}, { blueLineup: [['J', 'NewJungle'], ['T', 'NewTop']] }));
-    expect(rolesFrom(games)).toMatchObject({ NewTop: 'Top', NewJungle: 'Jungle' });
+  it('adds the roles from these games to the usual list', () => {
+    const lineup: [string, string][] = [['T', 'NewTop'], ['J', 'Vi'], ['M', 'Ahri'], ['B', 'Jinx'], ['S', 'Nami']];
+    expect(rolesFrom([game(1, {}, { blueLineup: lineup })])).toMatchObject({ NewTop: 'Top', Zilean: 'Support' });
   });
 });
 

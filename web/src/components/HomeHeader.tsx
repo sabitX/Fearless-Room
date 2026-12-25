@@ -92,31 +92,9 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
         </span>
       </div>
 
-      <ul className="head-tiles" aria-label="Newest champions in this series">
-        {tiles.length === 0
-          ? (
-              <li className="head-tile-item grow">
-                <InfoTip
-                  className="head-tile empty"
-                  label={
-                    <>
-                      <LockMark />
-                      Your picks, bans and locked champions show here.
-                    </>
-                  }
-                  title="The champion strip"
-                  action={start}
-                >
-                  <p>Once a series is running, this strip shows its newest champions:</p>
-                  <ul>
-                    <li><b>Picks</b> of the game being drafted now (amber border)</li>
-                    <li>its newest <b>ban</b> (coral, with the ban mark)</li>
-                    <li>champions <b>locked</b> by Fearless in earlier games (lock mark), newest first</li>
-                  </ul>
-                </InfoTip>
-              </li>
-            )
-          : tiles.map((t) => {
+      {tiles.length > 0 && (
+        <ul className="head-tiles" aria-label="Newest champions in this series">
+          {tiles.map((t) => {
               const tip = tileTip(t);
               return (
                 <li key={`${t.kind}-${t.champion}`} className="head-tile-item">
@@ -138,7 +116,8 @@ export function HomeHeader({ isHome, active, series, gamesInSeries, myTeam, oppo
                 </li>
               );
             })}
-      </ul>
+        </ul>
+      )}
 
       <div className="head-series">
         <span className="label">

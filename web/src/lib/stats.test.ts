@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DraftAction, Game } from '../types';
 import { newGameDraft } from './draft';
 import {
-  championPool, checkSample, draftByStage, filterGames, gamesOf, initialTeamSelection, lockedBefore, openPerGame, patchesOf, poolByRole, rankBans, rankPool, sampleWarning, tendenciesByPhase,
+  championPool, checkSample, draftByStage, filterGames, gamesOf, initialTeamSelection, lineupWarning, lockedBefore, openPerGame, patchesOf, poolByRole, rankBans, rankPool, sampleWarning, tendenciesByPhase,
 } from './stats';
 
 function action(type: DraftAction['type'], team: string, champion: string): DraftAction {
@@ -40,6 +40,12 @@ describe('initialTeamSelection', () => {
 
   it('selects the first team and then the next team when Cloud9 is absent', () => {
     expect(initialTeamSelection(['Team A', 'Team B', 'Team C'])).toEqual({ myTeam: 'Team A', opponent: 'Team B' });
+  });
+
+  it('starts with the last team they played, when that team is in the list', () => {
+    const last = { ...game(1, []), blue: 'Team B', red: 'Cloud9 Kia' };
+    expect(initialTeamSelection(['Team A', 'Cloud9 Kia', 'Team B'], [last]).opponent).toBe('Team B');
+    expect(initialTeamSelection(['Team A', 'Cloud9 Kia'], [last]).opponent).toBe('Team A');
   });
 });
 
@@ -363,5 +369,32 @@ describe('rankBans', () => {
 
   it('returns an empty list when the team has no picked champions', () => {
     expect(rankBans([game(1, [])], 'Blue', 0, {}, new Set())).toEqual([]);
+  });
+});
+
+describe('lineupWarning', () => {
+  const five = (...names: string[]): [string, string][] => names.map((name) => [name, 'Ahri']);
+  const old = five('Ann', 'Bob', 'Cem', 'Dee', 'Eli');
+  const now = five('Ann', 'Bob', 'Cem', 'Dee', 'Fay');
+  const games = (before: number, after: number) =>
+    Array.from({ length: before + after }, (_, i) => ({ ...game(i + 1, []), blueLineup: i < before ? old : now }));
+
+  it('names the new player when the last five played few of the games together', () => {
+    expect(lineupWarning(games(8, 2), 'Blue', 20)).toBe(
+      "Line-up change: the five players of the last Blue game played together in only 2 of these 10 games. New: Fay. Some picks may belong to other players.",
+    );
+  });
+
+  it('does not call a test account a new player', () => {
+    const test = games(8, 2).map((g, i) => (i < 8 ? g : { ...g, blueLineup: five('Ann', 'Bob', 'Cem', 'Dee', 'CupTest1') }));
+    expect(lineupWarning(test, 'Blue', 20)).toBe('');
+    expect(lineupWarning([...test, { ...game(11, []), blueLineup: old }], 'Blue', 20)).toBe('');
+  });
+
+  it('says nothing when the same five played most games, or without line-ups', () => {
+    expect(lineupWarning(games(5, 5), 'Blue', 20)).toBe('');
+    expect(lineupWarning(games(8, 2), 'Blue', 2)).toBe('');
+    expect(lineupWarning(games(8, 2), 'Red', 20)).toBe('');
+    expect(lineupWarning([], 'Blue', 20)).toBe('');
   });
 });

@@ -259,7 +259,7 @@ export function Home({ champions, roles, example, isDemo, showDataStrip, onOpenD
         <dl>
           <dt>Fearless Room's top 5 included a champion they went on to pick</dt>
           <dd>
-            <span className="tested-track" aria-hidden="true"><span className="ours" style={{ width: '82.7%' }} /></span>
+            <span className="tested-track" aria-hidden="true"><span className="ours" style={{ width: '83%' }} /></span>
             <b>83% of drafts</b>
           </dd>
           <dt>Counting picks and wins, the simple way</dt>

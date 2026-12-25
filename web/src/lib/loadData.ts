@@ -5,6 +5,7 @@
 
 import type { StatsFile } from '../types';
 import { getLoaded, type LoadedInfo } from './dataStore';
+import { championRoles } from './roles';
 
 export interface LoadedData {
   stats: StatsFile;
@@ -26,7 +27,8 @@ async function tryLoad(url: string): Promise<StatsFile | null> {
 
 export async function loadData(): Promise<LoadedData> {
   const own = await getLoaded();
-  if (own) return { stats: own.stats, isDemo: false, loaded: own.info };
+  // Data kept in this browser may be from an older version of the app, so its roles are worked out again.
+  if (own) return { stats: { ...own.stats, roles: { ...own.stats.roles, ...championRoles(own.stats.games) } }, isDemo: false, loaded: own.info };
   const real = await tryLoad('./data/stats.json');
   if (real) return { stats: real, isDemo: false, loaded: null };
   const demo = await tryLoad('./data/demo-stats.json');

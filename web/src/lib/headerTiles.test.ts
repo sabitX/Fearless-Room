@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGameDraft } from './draft';
+import { newGameDraft, NO_BAN } from './draft';
 import { headerTiles } from './headerTiles';
 import type { GameDraft } from '../types';
 
@@ -50,5 +50,11 @@ describe('headerTiles', () => {
       { champion: 'B', kind: 'locked', game: 2 },
       { champion: 'A', kind: 'locked', game: 1 },
     ]);
+  });
+});
+
+describe('headerTiles with a missed ban', () => {
+  it('leaves it out', () => {
+    expect(headerTiles([game({ 0: 'Vi', 1: NO_BAN })], 6)).toEqual([{ champion: 'Vi', kind: 'ban', game: 1 }]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameDraft } from '../types';
-import { draftOrder, newGameDraft } from './draft';
+import { draftOrder, newGameDraft, NO_BAN } from './draft';
 import { parseRecent, parseSession, RECENT_MAX, seriesFile, seriesFileName, withRecent, type Session } from './session';
 
 const teams = ['A', 'B'];
@@ -129,5 +129,21 @@ describe('recent series', () => {
     expect(parseRecent(text, false, allTeams, champions).map((r) => r.session.opponent)).toEqual(['B']);
     expect(parseRecent('{oops', false, allTeams, champions)).toEqual([]);
     expect(parseRecent(text, true, allTeams, champions)).toEqual([]);
+  });
+});
+
+describe('parseSession with a missed ban', () => {
+  const withNoBan = (...steps: number[]): GameDraft => {
+    const game = fullGame(0, null);
+    for (const step of steps) game.slots[step] = NO_BAN;
+    return game;
+  };
+
+  it('accepts "No ban" in ban steps, more than once', () => {
+    expect(parse({ series: [withNoBan(0, 1, 12)] })?.series[0].slots[0]).toBe(NO_BAN);
+  });
+
+  it('refuses it in a pick step', () => {
+    expect(parse({ series: [withNoBan(6)] })).toBeNull();
   });
 });

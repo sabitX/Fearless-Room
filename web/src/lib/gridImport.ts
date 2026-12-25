@@ -3,10 +3,11 @@
 //   1. series.csv lists the series and the feed file of each one.
 //   2. Each feed is read line by line; we keep the LAST full state of each feed session.
 //   3. From that state we take, for every finished game: teams, patch, game number, picks, bans, winner.
-//   4. Champion roles are worked out from the players' usual list positions.
+//   4. Champion roles are worked out from the line-ups (roles.ts).
 // The files never leave the computer: this code only runs in the coach's own browser (or in Node for the check script).
 
 import type { DraftAction, Game, LineupEntry, StatsFile } from '../types';
+import { byCodePoint, championRoles } from './roles';
 
 /* ------------------------------------------------------------------ series.csv */
 
@@ -204,61 +205,7 @@ export function gamesFromStates(states: GridSeriesState[], row: SeriesRow): Game
   return games;
 }
 
-/* ------------------------------------------------------------------ roles and the file */
-
-const ROLE_NAMES = ['Top', 'Jungle', 'Mid', 'Bot', 'Support'];
-
-/** The key with the highest count; on a tie the one counted first (as Python's Counter.most_common). */
-function mostCommon<K>(counts: Map<K, number>): K | undefined {
-  let best: K | undefined;
-  let bestCount = -1;
-  for (const [key, count] of counts) {
-    if (count > bestCount) {
-      best = key;
-      bestCount = count;
-    }
-  }
-  return best;
-}
-
-function bump<K>(map: Map<string, Map<K, number>>, outer: string, inner: K): void {
-  let counts = map.get(outer);
-  if (!counts) map.set(outer, (counts = new Map()));
-  counts.set(inner, (counts.get(inner) ?? 0) + 1);
-}
-
-/**
- * Each champion's usual role. GRID has no role field, so, like champion_roles():
- * a player's role is the list position (0-4) they appear in most often,
- * and a champion's role is the most common role of the players who picked it.
- */
-export function championRoles(games: Game[]): Record<string, string> {
-  const playerSlots = new Map<string, Map<number, number>>();
-  for (const g of games) {
-    for (const lineup of [g.blueLineup, g.redLineup]) {
-      lineup.slice(0, 5).forEach(([player], index) => bump(playerSlots, player, index));
-    }
-  }
-  const playerRole = new Map([...playerSlots].map(([player, slots]) => [player, mostCommon(slots)!]));
-
-  const champRoles = new Map<string, Map<number, number>>();
-  for (const g of games) {
-    for (const lineup of [g.blueLineup, g.redLineup]) {
-      for (const [player, champion] of lineup) {
-        const role = playerRole.get(player);
-        if (champion && role !== undefined) bump(champRoles, champion, role);
-      }
-    }
-  }
-  const roles: Record<string, string> = {};
-  for (const champion of [...champRoles.keys()].sort(byCodePoint)) roles[champion] = ROLE_NAMES[mostCommon(champRoles.get(champion)!)!];
-  return roles;
-}
-
-/** Plain string order, as Python sorts strings (not the locale's order). */
-function byCodePoint(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
+/* ------------------------------------------------------------------ the file */
 
 /**
  * The stats file from the games of every series, given in series.csv order.

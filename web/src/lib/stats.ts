@@ -19,9 +19,11 @@ export function listTeams(games: Game[]): string[] {
 }
 
 /** Choose default teams, preferring Cloud9 for my team when available. */
-export function initialTeamSelection(teams: string[]): { myTeam: string; opponent: string } {
+export function initialTeamSelection(teams: string[], allGames: Game[] = []): { myTeam: string; opponent: string } {
   const myTeam = teams.find((team) => team.startsWith('Cloud9')) ?? teams[0] ?? '';
-  const opponent = teams.find((team) => team !== myTeam) ?? '';
+  const last = gamesOf(allGames, myTeam, 1)[0]; // their last opponent: same league, recent games
+  const lastOpponent = last ? (last.blue === myTeam ? last.red : last.blue) : '';
+  const opponent = teams.includes(lastOpponent) ? lastOpponent : (teams.find((team) => team !== myTeam) ?? '');
   return { myTeam, opponent };
 }
 
@@ -91,6 +93,27 @@ export function sampleWarning(allGames: Game[], team: string, sample: number): s
   if (stale) return `Not recent: ${team} last played on ${when}. ${runsTo}, so their picks may have changed.`;
   if (small) return `Thin data: ${count}. Treat the numbers as hints.`;
   return '';
+}
+
+/** A name such as "CupTest1" in the data is a tournament test account, so we do not know who played. */
+const TEST_ACCOUNT = /test\d+$/i;
+
+/** A warning when the five players of a team's last game played less than half of the sample together, or ''. */
+export function lineupWarning(allGames: Game[], team: string, sample: number): string {
+  const lineups = gamesOf(allGames, team, sample).map((g) => ((g.blue === team ? g.blueLineup : g.redLineup) ?? []).map(([player]) => player));
+  const now = lineups[lineups.length - 1] ?? [];
+  if (now.length !== 5 || lineups.length < 5) return '';
+  const known = (five: string[]) => five.filter((player) => !TEST_ACCOUNT.test(player));
+  const nowKnown = known(now);
+  // A test account may be anyone, so it never counts as a change.
+  const together = lineups.filter((five) => {
+    const theirs = known(five);
+    return nowKnown.filter((player) => theirs.includes(player)).length >= Math.min(nowKnown.length, theirs.length);
+  }).length;
+  if (together >= lineups.length / 2) return '';
+  const fresh = nowKnown.filter((player) => lineups.filter((five) => five.includes(player)).length < lineups.length / 2);
+  const names = fresh.length > 0 ? ` New: ${fresh.join(', ')}.` : '';
+  return `Line-up change: the five players of the last ${team} game played together in only ${together} of these ${lineups.length} games.${names} Some picks may belong to other players.`;
 }
 
 /** The patches a team played on, newest first, with how many games on each. allGames is oldest first. */

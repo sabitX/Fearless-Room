@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../types';
-import { buildStatsFile, championRoles, FeedReader, gameToRecord, gamesFromStates, parseCsv, readSeriesList, readStatsFile, type SeriesRow } from './gridImport';
+import { buildStatsFile, FeedReader, gameToRecord, gamesFromStates, parseCsv, readSeriesList, readStatsFile, type SeriesRow } from './gridImport';
 
 const row: SeriesRow = { series_id: '9', event: 'Test Cup', scheduled_start: '2026-03-04T10:00:00Z', teams: 'A vs B', file: 'lol/events_9_grid.jsonl.zst' };
 
@@ -89,16 +89,10 @@ describe('gameToRecord', () => {
   });
 });
 
-describe('championRoles and buildStatsFile', () => {
+describe('buildStatsFile', () => {
   const g = (date: string, id: string, n: number, blue: [string, string][]): Game => ({
     seriesId: id, event: 'E', date, format: 'best-of-3', gameNumber: n, patch: '1', blue: 'A', red: 'B', winner: 'A',
     blueLineup: blue, redLineup: [], actions: [],
-  });
-
-  it("gives a champion its players' usual role", () => {
-    const lineup = (c: string): [string, string][] => [['top', c], ['jg', 'Vi'], ['mid', 'Ahri'], ['bot', 'Jinx'], ['sup', 'Nami']];
-    const games = [g('2026-01-01', '1', 1, lineup('Jax')), g('2026-01-02', '2', 1, lineup('Ornn'))];
-    expect(championRoles(games)).toEqual({ Ahri: 'Mid', Jax: 'Top', Jinx: 'Bot', Nami: 'Support', Ornn: 'Top', Vi: 'Jungle' });
   });
 
   it('sorts games oldest first, then by series and game number', () => {

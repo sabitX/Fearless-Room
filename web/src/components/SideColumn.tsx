@@ -1,7 +1,7 @@
 // SideColumn.tsx - one side of the draft (blue or red): how many of the team's champions are
 // still open in each role, then its 5 ban slots and 5 pick slots.
 
-import { draftOrder, type Side } from '../lib/draft';
+import { draftOrder, NO_BAN, type Side } from '../lib/draft';
 import { LOW_POOL, type RolePool } from '../lib/stats';
 import { InfoTip } from './InfoTip';
 
@@ -75,7 +75,9 @@ export function SideColumn({ side, teamName, isMyTeam, pools, slots, roles, firs
         <ol className="ban-row">
           {bans.map((s, n) => (
             <li key={s.i} className={slotClass(s.i, 'ban-slot')}>
-              {slots[s.i] ? (
+              {slots[s.i] === NO_BAN ? (
+                <span className="slot-empty">{NO_BAN}</span>
+              ) : slots[s.i] ? (
                 <span className="ban-slot-name">
                   <span className="sr-only">Banned: </span>{slots[s.i]}
                 </span>

@@ -3,7 +3,7 @@
 // locked by earlier games, newest first. The tiles at the end are the first to go on a narrow screen.
 
 import type { GameDraft } from '../types';
-import { stepType } from './draft';
+import { NO_BAN, stepType } from './draft';
 
 export interface HeaderTile {
   champion: string;
@@ -13,7 +13,7 @@ export interface HeaderTile {
 
 /** The filled steps of one game of this type, newest first. */
 function newestFirst(game: GameDraft, type: 'pick' | 'ban'): string[] {
-  return game.slots.filter((c, i): c is string => c !== null && stepType(i) === type).reverse();
+  return game.slots.filter((c, i): c is string => c !== null && c !== NO_BAN && stepType(i) === type).reverse();
 }
 
 /** At most `max` tiles. Live picks take at most half, unless nothing is locked yet; the oldest locks are dropped first. */

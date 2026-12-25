@@ -20,11 +20,12 @@ Usage:
 
 import argparse
 import csv
+import itertools
 import json
+import math
 import os
 import pathlib
 import sys
-from collections import Counter, defaultdict
 
 # Python 3.14+ can read .zst files with the standard library.
 # Older Python versions need "pip install zstandard". We try both.
@@ -99,8 +100,7 @@ def game_to_record(game, series_row, series_format):
         })
 
     # Each team's players in the order GRID lists them, with the champion each played.
-    # GRID usually lists players Top, Jungle, Mid, Bot, Support. We use this
-    # later (champion_roles) to work out each champion's usual role.
+    # We use this later (champion_roles) to work out each champion's usual role.
     def lineup(team):
         return [[p.get("name") or "", (p.get("character") or {}).get("name") or ""]
                 for p in team.get("players") or []]
@@ -122,35 +122,65 @@ def game_to_record(game, series_row, series_format):
 
 
 ROLE_NAMES = ["Top", "Jungle", "Mid", "Bot", "Support"]
+USUAL_ROLES_FILE = pathlib.Path(__file__).resolve().parent.parent / "web" / "src" / "lib" / "usualRoles.json"
+
+# The points a player or champion has for each role. See champion_roles.
+START_POINTS = 3      # everyone, for every role, so nothing is impossible
+SLOT_POINTS = 1       # a player, for each game in this list position (GRID's order is often mixed)
+USUAL_POINTS = 60     # a champion, for the role it is usually played in
+GAME_POINTS = 10      # for each game in which we gave them the role
+ROUNDS = 6            # the roles stop changing before this
+
+# Every way to give five players the five roles.
+ROLE_ORDERS = list(itertools.permutations(range(5)))
 
 
-def most_common(counter):
-    """The key with the highest count in a Counter (None if empty)."""
-    return counter.most_common(1)[0][0] if counter else None
+def fit(points):
+    """How well each role fits, as whole numbers, so Python and the browser get the same answer."""
+    total = sum(points)
+    return [math.floor(math.log(p / total) * 1_000_000 + 0.5) for p in points]
 
 
 def champion_roles(games):
-    """Work out each champion's usual role. GRID has no role field, so:
+    """Work out each champion's usual role. GRID has no role field, and its player order is often mixed, so:
 
-    1. A player's role = the list position (0-4) they appear in most often.
-       GRID's player order is usually Top, Jungle, Mid, Bot, Support, but not
-       in every game, so we take the most common position over ALL their games.
-    2. A champion's role = the most common role of the players who picked it.
+    1. In every line-up the five players get five different roles: the split that fits best with
+       the roles of these players and these champions in all the other games.
+    2. We start from the usual role of each champion (usualRoles.json) and repeat step 1 a few times,
+       because each round knows the players better.
+    3. A champion's role = the role it got most often. Its usual role counts as 6 extra games,
+       so one strange game does not change it.
+
+    web/src/lib/roles.ts does exactly the same in the browser.
     """
-    player_slots = defaultdict(Counter)
-    for g in games:
-        for side in ("blueLineup", "redLineup"):
-            for index, (player, _champion) in enumerate(g[side][:5]):
-                player_slots[player][index] += 1
-    player_role = {p: most_common(c) for p, c in player_slots.items()}
+    usual = {champion: ROLE_NAMES.index(role)
+             for role, names in json.loads(USUAL_ROLES_FILE.read_text(encoding="utf-8")).items()
+             for champion in names}
+    lineups = [g[side] for g in games for side in ("blueLineup", "redLineup")
+               if len(g[side]) == 5 and all(player and champion for player, champion in g[side])]
 
-    champ_roles = defaultdict(Counter)
-    for g in games:
-        for side in ("blueLineup", "redLineup"):
-            for player, champion in g[side]:
-                if champion and player_role.get(player) is not None:
-                    champ_roles[champion][player_role[player]] += 1
-    return {c: ROLE_NAMES[most_common(r)] for c, r in sorted(champ_roles.items())}
+    player_start, champion_start = {}, {}
+    for lineup in lineups:
+        for slot, (player, champion) in enumerate(lineup):
+            player_start.setdefault(player, [START_POINTS] * 5)[slot] += SLOT_POINTS
+            if champion not in champion_start:
+                champion_start[champion] = [START_POINTS] * 5
+                if champion in usual:
+                    champion_start[champion][usual[champion]] += USUAL_POINTS
+
+    players, champions = player_start, champion_start
+    for _ in range(ROUNDS):
+        player_fit = {name: fit(points) for name, points in players.items()}
+        champion_fit = {name: fit(points) for name, points in champions.items()}
+        players = {name: list(points) for name, points in player_start.items()}
+        champions = {name: list(points) for name, points in champion_start.items()}
+        for lineup in lineups:
+            table = [[player_fit[p][role] + champion_fit[c][role] for role in range(5)] for p, c in lineup]
+            order = max(ROLE_ORDERS, key=lambda roles: sum(table[i][role] for i, role in enumerate(roles)))
+            for (player, champion), role in zip(lineup, order):
+                players[player][role] += GAME_POINTS
+                champions[champion][role] += GAME_POINTS
+    return {c: ROLE_NAMES[points.index(max(points))] for c, points in sorted(champions.items())}
 
 
 def main():

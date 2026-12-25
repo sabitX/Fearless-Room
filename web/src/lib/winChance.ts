@@ -53,6 +53,18 @@ export const WIN_CHANCE_WEIGHTS: WinChanceWeights = {
   wChampion: 0,
 };
 
+/**
+ * The app never shows more than this for the favourite. In the test the big numbers were too sure:
+ * teams given more than 70% (75%, 85%, 90%...) won 70% of their games. See `npm run backtest:win`.
+ */
+export const MAX_SHOWN_CHANCE = 0.7;
+export const STRONG_FAVOURITES = { games: 179, wins: 126 };
+
+/** The chance as the app shows it: never above 70% or below 30%. */
+export function shownChance(chance: number): number {
+  return Math.min(MAX_SHOWN_CHANCE, Math.max(1 - MAX_SHOWN_CHANCE, chance));
+}
+
 export const WIN_CHANCE_SAMPLE_SIZE = 20;
 
 // Held-out results from the newest 30% of local GRID games; 391 games.
@@ -157,5 +169,5 @@ export function winChanceTestSentence(): string {
   const simpler = r.unitRatingSideAccuracy > r.accuracy
     ? ` A simpler version with untuned weights did slightly better (${simple}% of games right, against ${tuned}%).`
     : ` A simpler version with untuned weights got ${simple}% of games right, against ${tuned}%.`;
-  return `Tested on ${r.games} newer pro games, using only the games before each one: the team given 60% or more won ${r.confidentFavoriteWins} of ${r.confidentFavorites} times (${percent}%).${simpler}${picks}`;
+  return `Tested on ${r.games} newer pro games, using only the games before each one: the team given 60% or more won ${r.confidentFavoriteWins} of ${r.confidentFavorites} times (${percent}%).${simpler}${picks} It never shows more than ${Math.round(100 * MAX_SHOWN_CHANCE)}%: teams given more than that won ${STRONG_FAVOURITES.wins} of ${STRONG_FAVOURITES.games} times (${Math.round((100 * STRONG_FAVOURITES.wins) / STRONG_FAVOURITES.games)}%), so a bigger number would be too sure.`;
 }

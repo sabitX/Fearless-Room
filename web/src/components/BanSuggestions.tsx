@@ -69,7 +69,7 @@ export function BanSuggestions({ myTeam, opponent, ourPool, series, gamesInSerie
         )}
         {bans.length > 0 && (
           <p className="muted small ban-bars-note">
-            The bars compare each idea with the top one. In the real match data, a team's top idea scores between about 12 and 35, so 25 is already a strong ban.
+            The bars compare each idea with the top one. In the real match data, a team's top idea scores between about 13 and 32, so 25 is already a strong ban.
           </p>
         )}
         {bans.some((b) => ours.has(b.champion)) && <p className="ours-note small">{playItTooNote(myTeam, opponent)}</p>}

@@ -2,7 +2,7 @@
 // Nothing leaves the computer.
 
 import type { GameDraft } from '../types';
-import { draftOrder } from './draft';
+import { draftOrder, NO_BAN } from './draft';
 
 export interface Session {
   isDemo: boolean; // a series drafted on demo teams makes no sense with real data, and the other way round
@@ -56,7 +56,11 @@ function seriesFits(series: GameDraft[], gamesInSeries: number, known: Set<strin
     const firstEmpty = game.slots.indexOf(null);
     const filled = firstEmpty === -1 ? 20 : firstEmpty;
     if (game.slots.slice(filled).some((c) => c !== null)) return false; // steps are filled in order
-    const names = game.slots.slice(0, filled) as string[];
+    const order = draftOrder(game.firstSide);
+    const steps = (game.slots.slice(0, filled) as string[]).map((c, step) => ({ c, type: order[step].type }));
+    if (steps.some(({ c, type }) => c === NO_BAN && type !== 'ban')) return false; // only a ban can be missed
+    const drafted = steps.filter(({ c }) => c !== NO_BAN);
+    const names = drafted.map(({ c }) => c);
     if (names.some((c) => !known.has(c) || pickedEarlier.has(c))) return false;
     if (new Set(names).size !== names.length) return false;
     if (game.result !== null && filled !== 20) return false; // a result needs a full draft
@@ -65,8 +69,7 @@ function seriesFits(series: GameDraft[], gamesInSeries: number, known: Set<strin
     if (game.result === 'won') won += 1;
     if (game.result === 'lost') lost += 1;
     if (isLast && game.result !== null && won < winsNeeded && lost < winsNeeded) return false; // the next game is missing
-    const order = draftOrder(game.firstSide);
-    names.forEach((c, step) => order[step].type === 'pick' && pickedEarlier.add(c));
+    for (const { c, type } of drafted) if (type === 'pick') pickedEarlier.add(c);
   }
   return true;
 }

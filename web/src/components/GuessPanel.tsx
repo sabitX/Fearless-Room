@@ -14,7 +14,7 @@ interface Props {
 }
 
 // From web/scripts/backtest-draft.ts. Change these when the formula changes.
-const TESTED = { pick: 33, ban: 37 };
+const TESTED = { pick: 35, ban: 38 };
 
 export function GuessPanel({ opponent, type, guesses, roles, selected, onSelect }: Props) {
   if (!type) return <Fold id="guess" headingLevel={3} title={`What ${opponent} may do next`} hint="They have no bans or picks left in this game">{null}</Fold>;

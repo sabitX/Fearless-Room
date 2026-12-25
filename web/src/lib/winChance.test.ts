@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../types';
-import { championEdge, teamRatings, winChance, type WinChanceInput } from './winChance';
+import { championEdge, MAX_SHOWN_CHANCE, shownChance, teamRatings, winChance, type WinChanceInput } from './winChance';
 
 function game(date: string, blue: string, red: string, winner: string, champion?: string): Game {
   return {
@@ -83,5 +83,11 @@ describe('win chance', () => {
       const result = winChance(input({ ...testCase, sample: 20 }));
       expect(result.parts[testCase.part].value).toBeCloseTo(result.chance - 0.5, 12);
     }
+  });
+});
+
+describe('shownChance', () => {
+  it('never shows more than 70% or less than 30%', () => {
+    expect([0.05, 0.3, 0.5, 0.62, 0.95].map(shownChance)).toEqual([1 - MAX_SHOWN_CHANCE, 0.3, 0.5, 0.62, MAX_SHOWN_CHANCE].map((c) => expect.closeTo(c, 10)));
   });
 });
