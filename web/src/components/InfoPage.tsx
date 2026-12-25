@@ -116,14 +116,14 @@ function Help({ isDemo }: { isDemo: boolean }) {
       <h3>How do I use real GRID data, or newer games?</h3>
       <p>
         <b>The quick way:</b> open Match data (in the top bar of any planning page, or Load real data in the demo) and
-        click <b>Load from the official GRID repository</b>. It downloads the League of Legends data of the Cloud9 x
-        JetBrains hackathon (745 series, January 2025 to October 2026, about 356 MB) from GitHub straight into your
-        browser, in 2 to 3 minutes on a fast connection. It is kept in this browser, so it loads only once.
+        click <b>Load from the official GRID repository</b>. That downloads League of Legends data from the Cloud9 x
+        JetBrains hackathon: 745 series from January 2025 to October 2026, about 356 MB. It takes 2 to 3 minutes to
+        download from GitHub to your browser on a fast connection. It is kept in this browser, so it loads only once.
       </p>
       <p>
-        <b>From a link:</b> paste a link in <b>Or load from a link</b> in Match data. It accepts a GitHub repository or
-        a folder in one that holds <code>series.csv</code> and the <code>.jsonl.zst</code> files (for example a copy of
-        the official starter), or a direct https link to a <code>series.csv</code> or a <code>stats.json</code>. Load
+        <b>From a link:</b> paste a link in <b>Or load from a link</b> in Match data. It accepts a GitHub repository or a
+        folder with <code>series.csv</code> and its <code>.jsonl.zst</code> files, such as a copy of the official starter.
+        You can also use a direct https link to <code>series.csv</code> or <code>stats.json</code>. Load
         stays off until the link has that form, and nothing changes unless a real series list or stats file is found there.
         The repository or site must be public.
       </p>
@@ -178,8 +178,8 @@ function Terms() {
       <h3>Match data</h3>
       <p>
         Match data is provided by GRID and licensed for the hackathon only. Do not copy it from a version that has it loaded,
-        publish it or sell it. The public demo has only made-up teams and does not host the data. If you load GRID data,
-        from the official hackathon repository, from a link or from your own files, it is read only in your browser, and you are
+        publish it or sell it. The public demo has only made-up teams and does not host the data. If you load GRID data
+        from the official hackathon repository, a link or your own files, it is read only in your browser. You are
         responsible for having the right to use it under the GRID data licence.
       </p>
 
@@ -202,10 +202,10 @@ function Privacy() {
   return (
     <>
       <h2>Privacy</h2>
-      <p className="muted small">Last updated 22 December 2026</p>
+      <p className="muted small">Last updated 25 December 2026</p>
 
       <h3>What we collect</h3>
-      <p>Nothing. There are no accounts, no cookies, no ads and no visitor tracking in the app.</p>
+      <p>Nothing. The app has no accounts, cookies, ads or visitor tracking. Your drafts and loaded data are not sent to anyone.</p>
 
       <h3>What stays in your browser</h3>
       <p>
@@ -213,11 +213,14 @@ function Privacy() {
         kept the same way, under Recent series on the Home page; Forget removes one. They are not sent anywhere. Other people using the same browser can see them. Save file puts a copy of your series on your computer. It is shared only if you send it to someone.
       </p>
       <p>
-        If you load GRID data in Match data, it is read on your computer and is not uploaded, even though your browser
-        may call it uploading. Only the games taken from it (teams, picks, bans and results) are kept, in this browser's
-        storage.
+        If you load data from your computer in Match data, your files are read in this browser and are not uploaded, even
+        if your browser calls it uploading. The app keeps the games it reads (teams, picks, bans and results), plus where
+        and when you loaded them, in this browser's storage.
       </p>
-      <p>This browser also remembers whether you have seen the New here? tour, so it is offered only once.</p>
+      <p>
+        This browser also remembers whether you have seen the New here? tour, so it is offered only once. After you load
+        data, this tab keeps a short message until it is shown.
+      </p>
 
       <h3>How to delete it</h3>
       <p>
@@ -228,7 +231,8 @@ function Privacy() {
 
       <h3>Other services</h3>
       <p>
-        The public demo is hosted on GitHub Pages. Like any web host, GitHub may record visitor details such as IP addresses.
+        When needed, the app loads its stats or demo data from this website. The public demo is hosted on GitHub Pages. Like
+        any web host, GitHub may record visitor details such as IP addresses.
         See the{' '}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.
         Anything you post in a GitHub report is public. Load from the official GRID repository downloads the files from

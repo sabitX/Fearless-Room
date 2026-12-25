@@ -76,6 +76,7 @@ export function parseSession(text: string | null, isDemo: boolean, teams: string
   if (!text) return null;
   try {
     const s = JSON.parse(text) as Session;
+    const knownChampions = new Set(champions);
     const ok =
       s.isDemo === isDemo &&
       teams.includes(s.myTeam) &&
@@ -87,11 +88,14 @@ export function parseSession(text: string | null, isDemo: boolean, teams: string
       s.series.length >= 1 &&
       s.series.length <= s.gamesInSeries &&
       s.series.every(isGame) &&
-      seriesFits(s.series, s.gamesInSeries, new Set(champions)) &&
+      seriesFits(s.series, s.gamesInSeries, knownChampions) &&
       (s.banPlan === null || (Array.isArray(s.banPlan) && s.banPlan.every((c) => typeof c === 'string'))) &&
       typeof s.inExample === 'boolean' &&
       ['undefined', 'boolean'].includes(typeof s.practice);
-    return ok ? s : null;
+    if (!ok) return null;
+    if (s.banPlan === null || s.banPlan.length === 0) return s;
+    const banPlan = [...new Set(s.banPlan.filter((champion) => knownChampions.has(champion)))];
+    return { ...s, banPlan: banPlan.length > 0 ? banPlan : null };
   } catch {
     return null;
   }

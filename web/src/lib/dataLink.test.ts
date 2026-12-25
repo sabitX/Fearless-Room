@@ -67,10 +67,10 @@ describe('parseDataLink: links that are refused, with the reason', () => {
     ['https://example.org/data/', 'must end in series.csv or stats.json'],
     ['https://example.org/other.csv', 'must end in series.csv or stats.json'],
     ['https://example.org/data/config.json', 'stats.json'],
-    ['https://example.org/a%', 'invalid percent encoding'],
-    ['https://example.org/%zz/stats.json', 'invalid percent encoding'],
-    ['https://github.com/a/b/tree/main/100%/x', 'invalid percent encoding'],
-    ['https://github.com/a/b/tree/main/..%2F..%2F..%2Fc%2Fd', "cannot contain '..' path parts"],
+    ['https://example.org/a%', 'This link has a mistake near a % sign. Copy it again from your browser.'],
+    ['https://example.org/%zz/stats.json', 'This link has a mistake near a % sign. Copy it again from your browser.'],
+    ['https://github.com/a/b/tree/main/100%/x', 'This link has a mistake near a % sign. Copy it again from your browser.'],
+    ['https://github.com/a/b/tree/main/..%2F..%2F..%2Fc%2Fd', 'This GitHub link is not accepted. Open the folder on GitHub and copy its link.'],
   ])('%s', (link, reason) => {
     const result = parseDataLink(link);
     expect(typeof result).toBe('string');

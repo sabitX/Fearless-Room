@@ -12,7 +12,7 @@ const fullGame = (from: number, result: 'won' | 'lost' | null): GameDraft => ({
   result,
 });
 const session: Session = {
-  isDemo: false, myTeam: 'A', opponent: 'B', sample: 20, gamesInSeries: 5, banPlan: ['Vi'], inExample: false,
+  isDemo: false, myTeam: 'A', opponent: 'B', sample: 20, gamesInSeries: 5, banPlan: ['Champ0'], inExample: false,
   series: [fullGame(0, 'won'), newGameDraft('red')],
 };
 const parseText = (text: string | null) => parseSession(text, false, teams, champions);
@@ -23,11 +23,23 @@ describe('parseSession', () => {
     expect(parseText(JSON.stringify(session))).toEqual(session);
   });
 
+  it('cleans invalid and duplicate names from the ban plan', () => {
+    expect(parse({ banPlan: ['Nobody', 'Champ1'] })?.banPlan).toEqual(['Champ1']);
+    expect(parse({ banPlan: ['Champ1', 'Champ1'] })?.banPlan).toEqual(['Champ1']);
+    expect(parse({ banPlan: ['Champ1', ''] })?.banPlan).toEqual(['Champ1']);
+    expect(parse({ banPlan: ['Nobody', 'Unknown'] })?.banPlan).toBeNull();
+    expect(parse({ banPlan: ['Champ2', 'Champ1'] })?.banPlan).toEqual(['Champ2', 'Champ1']);
+    expect(parse({ banPlan: null })?.banPlan).toBeNull();
+    expect(parse({ banPlan: [] })?.banPlan).toEqual([]);
+  });
+
   it('ignores anything that is damaged or does not fit the loaded data', () => {
     expect(parseText(null)).toBeNull();
+    expect(parseText('')).toBeNull();
     expect(parseText('{not json')).toBeNull();
     expect(parseText('null')).toBeNull();
     expect(parse({ isDemo: true })).toBeNull();
+    expect(parse({ myTeam: 'Gone' })).toBeNull();
     expect(parse({ opponent: 'Gone' })).toBeNull();
     expect(parse({ opponent: 'A' })).toBeNull();
     expect(parse({ series: [] })).toBeNull();
@@ -68,10 +80,17 @@ describe('parseSession', () => {
 });
 
 describe('series files', () => {
-  it('writes an indented session that parseSession can read', () => {
+  it('opens a saved series exactly as it was saved', () => {
     const text = seriesFile(session);
     expect(text).toContain('\n  "isDemo"');
     expect(parseText(text)).toEqual(session);
+  });
+
+  it('opens an older series file without the optional practice field', () => {
+    const olderSession: Session = { ...session, practice: true };
+    delete olderSession.practice;
+
+    expect(parseText(seriesFile(olderSession))).toEqual(olderSession);
   });
 
   it('uses the team names and live game number in the file name', () => {

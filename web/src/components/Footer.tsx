@@ -65,8 +65,8 @@ export function Footer({ isDemo, dataLine, onOpenData }: Props) {
       </div>
       {isDemo && (
         <p className="foot-demo">
-          <b>Demo version:</b> Fearless Room is built and tested on professional League of Legends match data from January
-          2025 to October 2026 (LCK, LEC, LTA and LCS), collected by GRID (grid.gg), the official esports data provider.
+          <b>Demo version:</b> GRID (grid.gg), the official esports data provider, collected the professional League of
+          Legends match data used to build and test Fearless Room. It covers January 2025 to October 2026 (LCK, LEC, LTA and LCS).
           It can't be hosted on this site, so all teams and matches here are made up. You can load it from the official
           hackathon repository:{' '}
           <button type="button" className="link-btn" onClick={onOpenData}>

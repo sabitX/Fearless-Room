@@ -3,7 +3,6 @@
 
 import { draftOrder, type Side } from '../lib/draft';
 import { LOW_POOL, type RolePool } from '../lib/stats';
-import { BanGlyph } from './Glyphs';
 import { InfoTip } from './InfoTip';
 
 const SHORT_ROLE: Record<string, string> = { Top: 'TOP', Jungle: 'JNG', Mid: 'MID', Bot: 'BOT', Support: 'SUP' };
@@ -77,10 +76,9 @@ export function SideColumn({ side, teamName, isMyTeam, pools, slots, roles, firs
           {bans.map((s, n) => (
             <li key={s.i} className={slotClass(s.i, 'ban-slot')}>
               {slots[s.i] ? (
-                <>
-                  <BanGlyph className="slot-glyph" />
-                  <span className="ban-slot-name">{slots[s.i]}</span>
-                </>
+                <span className="ban-slot-name">
+                  <span className="sr-only">Banned: </span>{slots[s.i]}
+                </span>
               ) : (
                 <span className="slot-empty">{s.i === currentStep ? 'Now' : `B${n + 1}`}</span>
               )}

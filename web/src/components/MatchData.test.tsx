@@ -42,6 +42,7 @@ describe('MatchData link form', () => {
       ['https://github.com/a', 'Paste the link of a GitHub repository, for example https://github.com/owner/repository'],
       ['https://example.org/data/', 'Outside GitHub, the link must end in series.csv or stats.json.'],
       ['https://user:pass@github.com/a/b', 'Links with a user name or password in them are not accepted.'],
+      ['https://github.com/a/b/tree/main/..%2F..%2Fc%2Fd', 'This GitHub link is not accepted. Open the folder on GitHub and copy its link.'],
     ]) {
       fireEvent.change(input, { target: { value } });
       expect(load.disabled).toBe(true);
@@ -63,6 +64,6 @@ describe('MatchData link form', () => {
 
     expect(screen.getByRole('textbox', { name: 'Or load from a link' })).toBeTruthy();
     expect(load.disabled).toBe(true);
-    expect(screen.getByText('This link has invalid percent encoding.')).toBeTruthy();
+    expect(screen.getByText('This link has a mistake near a % sign. Copy it again from your browser.')).toBeTruthy();
   });
 });

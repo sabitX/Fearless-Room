@@ -25,14 +25,6 @@ export function BanGlyph({ className = 'glyph', size = 12 }: GlyphProps) {
   );
 }
 
-export function CheckGlyph({ className = 'glyph', size = 12 }: GlyphProps) {
-  return (
-    <svg className={className} width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
-      <path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function CrossGlyph({ className = 'glyph', size = 12 }: GlyphProps) {
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">

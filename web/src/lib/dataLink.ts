@@ -31,12 +31,12 @@ export function parseDataLink(input: string): DataLink | string {
   try {
     segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   } catch {
-    return 'This link has invalid percent encoding.';
+    return 'This link has a mistake near a % sign. Copy it again from your browser.';
   }
 
   if (host === 'github.com' || host === 'www.github.com') {
     if (segments.some((segment) => segment.split('/').includes('..'))) {
-      return "This GitHub link cannot contain '..' path parts.";
+      return 'This GitHub link is not accepted. Open the folder on GitHub and copy its link.';
     }
     const [owner, repoName = '', mode, ref, ...rest] = segments;
     const repo = repoName.replace(/\.git$/i, '');

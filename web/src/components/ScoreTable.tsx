@@ -33,8 +33,8 @@ export function ScoreTable({ bans }: { bans: BanSuggestion[] }) {
         </tbody>
       </table>
       <p className="muted small">
-        Weighted means two things: recent games count more, and with few games the pick rate is lowered and the win rate moves
-        towards 50%, so a lucky 3 of 3 does not look like a sure pick.
+        Weighted means that recent games count more. With few games, the pick rate goes down and the win rate moves towards
+        50%, so 3 of 3 does not look like a sure pick.
         {example && (
           <>
             {' '}That is why the numbers differ from the plain counts: {example.champion} was picked in {example.picked} of{' '}
