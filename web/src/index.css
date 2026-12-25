@@ -1010,7 +1010,12 @@ button.ctile[aria-disabled='true'] { cursor: not-allowed; }
   .quick { flex-wrap: nowrap; overflow-x: auto; }
   .quick > * { flex: none; }
   .draft-center .pool-hint { order: 1; }
-  .example-note .btn-sm { padding: 0 12px; white-space: nowrap; }
+  .example-note .btn-sm { padding: 0 10px; white-space: nowrap; }
+  .example-note-actions { flex-wrap: wrap; min-width: 0; }
+  /* The demo has a third button: the label goes above the row. */
+  .example-note:has(.link-btn) { flex-wrap: wrap; gap: 0; }
+  .example-note .link-btn + .btn { margin-left: auto; }
+  .example-note:has(.link-btn) .example-note-actions { flex-basis: 100%; }
   .lock-what { flex-flow: row wrap; align-items: center; gap: 0 10px; min-height: 44px; }
   .lock-phase { display: none; }
   .lock-warning:not(:empty) { flex-basis: 100%; }
